@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,7 @@ function scan(scenarios, flags = []) {
       code: child.status,
       stdout: child.stdout,
       stderr: child.stderr,
-      report: JSON.parse(readFileSync(output, 'utf8')),
+      report: existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : null,
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -47,8 +47,8 @@ test('두 검사를 마친 깨끗한 페이지는 종료코드 0이다', () => {
   assert.match(r.stdout, /켠 규칙에 걸리는 자리 없음/);
 });
 
-for (const [scenario, stage] of [['navigation-error', 'navigation'], ['contrast-error', 'contrast']]) {
-  test(stage + ' 실패는 통과 문구 없이 종료코드 2와 원인을 남긴다', () => {
+for (const [scenario, stage] of [['navigation-error', 'navigation'], ['http-error', 'navigation'], ['contrast-error', 'contrast']]) {
+  test(scenario + ' 실패는 통과 문구 없이 종료코드 2와 원인을 남긴다', () => {
     const r = scan([scenario]);
     assert.equal(r.code, 2);
     assert.equal(r.report.pages[0].status, 'failed');
@@ -119,4 +119,12 @@ test('규칙 판단 불가는 사람 확인 목록에 남긴다', () => {
   assert.equal(r.report.pages[0].axe.review[0].verdict, 'undeterminable');
   assert.match(r.stdout, /사람이 볼 자리/);
   assert.doesNotMatch(r.stdout, /켠 규칙에 걸리는 자리 없음/);
+});
+
+test('잘못된 기준이나 옵션을 지정하면 검사 보고서를 만들기 전에 종료한다', () => {
+  for (const flags of [['--min', '0'], ['--min-large', 'NaN'], ['--min', '22'], ['--mn', '3'], ['--allow', '--no-axe']]) {
+    const r = scan(['clean'], flags);
+    assert.equal(r.code, 2);
+    assert.equal(r.report, null);
+  }
 });

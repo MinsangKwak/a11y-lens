@@ -9,6 +9,7 @@ export const chromium = {
         return {
           async goto(url) {
             scenario = new URL(url).pathname.slice(1);
+            if (scenario === 'http-error') return { status: () => 404 };
             if (scenario === 'navigation-error') throw new Error('이동 실패');
           },
           async addStyleTag() {},

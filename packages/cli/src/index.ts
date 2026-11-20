@@ -21,15 +21,31 @@ const axeMod = await import('axe-core');
 const axeSource: string = (axeMod.default ?? axeMod).source;
 
 const argv = process.argv.slice(2);
-const flag = (name: string): string | undefined => {
-  const i = argv.indexOf('--' + name);
-  return i >= 0 ? argv[i + 1] : undefined;
-};
-// 값을 받지 않는 플래그. 여기 적지 않으면 파서가 뒤의 인자를 값으로 삼켜 URL 이 사라진다
-const BARE = new Set(['--no-axe']);
-const takesValue = (a: string | undefined): boolean => !!a?.startsWith('--') && !BARE.has(a);
-const urls = argv.filter((a, i) => !a.startsWith('--') && !takesValue(argv[i - 1]));
+const values = new Map<string, string>();
+const optionsWithValue = ['--min', '--min-large', '--allow', '--axe-rules', '--axe-allow', '--json'];
+const urls: string[] = [];
+let useAxe = true;
 
+function usageError(message: string): never {
+  console.error(message);
+  process.exit(2);
+}
+
+for (let i = 0; i < argv.length; i++) {
+  const arg = argv[i];
+  if (arg === '--no-axe') { useAxe = false; continue; }
+  if (!arg.startsWith('--')) { urls.push(arg); continue; }
+  if (!optionsWithValue.includes(arg)) usageError(`알 수 없는 옵션 · ${arg}`);
+  const value = argv[++i];
+  if (!value?.trim() || value.startsWith('--')) usageError(`값이 필요한 옵션 · ${arg}`);
+  values.set(arg, value);
+}
+const flag = (name: string) => values.get('--' + name);
+function threshold(name: string, fallback: number): number {
+  const value = Number(flag(name) ?? fallback);
+  if (!Number.isFinite(value) || value < 1 || value > 21) usageError(`--${name} 명암비 기준은 1~21 사이의 수여야 합니다.`);
+  return value;
+}
 if (!urls.length) {
   console.error('쓰는 법: a11y-lens <url...> [--min 4.5] [--min-large 3.0] [--allow "#a8b820,#705848"]');
   console.error('         [--no-axe] [--axe-rules image-alt,label] [--axe-allow bypass] [--json 파일]');
@@ -37,8 +53,8 @@ if (!urls.length) {
 }
 
 const opts: AuditOptions = {
-  minNormal: Number(flag('min') ?? AA.minNormal),
-  minLarge: Number(flag('min-large') ?? AA.minLarge),
+  minNormal: threshold('min', AA.minNormal),
+  minLarge: threshold('min-large', AA.minLarge),
   allowedColors: (flag('allow') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
 };
 
@@ -49,7 +65,6 @@ const line = (f: Finding): string =>
     : `  ${f.ratio} / ${f.required}${f.large ? ' (큰 글씨)' : ''} · ${f.selector} · 글자 ${f.fg} / 바탕 ${f.bg} · "${f.text}"`;
 
 // 접근성 규칙은 기본으로 켠다 — 이름값을 하는 쪽이 기본이어야 한다
-const useAxe = !argv.includes('--no-axe');
 const axeOpts: AxeOptions = {
   rules: (flag('axe-rules') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   allowedRules: (flag('axe-allow') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
@@ -83,7 +98,8 @@ for (const url of urls) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   let stage: ScanStage = 'navigation';
   try {
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
+    const response = await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
+    if (response && response.status() >= 400) throw new Error(`대상 페이지 응답 HTTP ${response.status()}`);
     // content-visibility:auto 로 건너뛴 자리도 전부 켜서 잰다
     await page.addStyleTag({ content: '* { content-visibility: visible !important; }' }).catch(() => {});
     stage = 'contrast';
@@ -133,7 +149,7 @@ for (const page of report) {
   }
   if (unknown.length) {
     // 버리지 않고 사람에게 넘기는 목록 — 히어로 · 배너가 여기 걸린다
-    console.log(`사람이 볼 자리 ${unknown.length}건 (배경 그림 위 글자):`);
+    console.log(`사람이 볼 자리 ${unknown.length}건 (색상 수동 확인):`);
     for (const f of unknown) console.log(line(f));
   }
   if (allowed.length) console.log(`합의된 예외 ${allowed.length}건 (고치지 않는다)`);
