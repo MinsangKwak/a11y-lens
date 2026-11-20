@@ -19,7 +19,11 @@ const url = pathToFileURL(new URL('./fixtures/contrast.html', import.meta.url).p
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
 const page = await browser.newPage({ viewport: { width: 900, height: 1200 } });
 await page.goto(url);
-const result = await page.evaluate(AUDIT, { ...AA, allowedColors: ['#a8b820'] });
+const result = await page.evaluate(AUDIT, { ...AA, allowedColors: ['#a8b820', 'invalid-color'] });
+const located = await page.evaluate((items) => items.map((f) => {
+  const matches = document.querySelectorAll(f.selector);
+  return matches.length === 1 && matches[0].textContent.trim() === f.text;
+}), result.findings.filter((f) => f.text.startsWith('중복')));
 await browser.close();
 
 // 선택자 경로에서 id 를 꺼내 사례별로 묶는다
@@ -65,4 +69,24 @@ test('합의된 예외 색은 allowed 로 가른다', () => {
 
 test('훑은 개수를 보고한다', () => {
   assert.ok(result.scanned >= 9, `훑은 요소 ${result.scanned}개`);
+});
+
+test('불투명한 배경을 가진 카드와 중첩된 카드도 그룹 투명도를 반영한다', () => {
+  assert.equal(by.get('group')?.fg, 'rgb(255, 255, 255)');
+  assert.equal(by.get('group')?.bg, 'rgb(204, 204, 204)');
+  assert.equal(by.get('group')?.ratio, 1.61);
+  assert.equal(by.get('nested')?.bg, 'rgb(191, 191, 191)');
+  assert.equal(by.get('nested')?.verdict, 'fail');
+});
+
+test('비치는 그림과 광색역은 수동 확인으로 보내고 가려진 그림은 측정한다', () => {
+  assert.equal(by.get('exposed')?.verdict, 'undeterminable');
+  assert.equal(by.get('p3')?.ratio, null);
+  assert.equal(by.has('covered'), false);
+  assert.equal(by.get('srgb')?.verdict, 'fail');
+  assert.equal(by.get('almost-clear')?.verdict, 'fail');
+});
+
+test('중복 ID가 있어도 각 결과가 화면의 정확한 요소 하나를 가리킨다', () => {
+  assert.deepEqual(located, [true, true]);
 });
