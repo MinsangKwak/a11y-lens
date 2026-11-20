@@ -19,14 +19,14 @@ function groupOf(f: Finding): string {
   return `${f.selector}|${f.fg}|${f.bg ?? '-'}`;
 }
 
-export function Findings({ items, onPick }: { items: Finding[]; onPick: (f: Finding) => void }) {
+export function Findings({ verdict, items, onPick }: { verdict: Verdict; items: Finding[]; onPick: (f: Finding) => void }) {
   const groups = new Map<string, Finding[]>();
   for (const f of items) {
     const key = groupOf(f);
     groups.set(key, [...(groups.get(key) ?? []), f]);
   }
 
-  if (!groups.size) return <p className="empty">기준 아래로 떨어지는 글자가 없습니다.</p>;
+  if (!groups.size) return <p className="empty">{LABEL[verdict]} 항목이 없습니다.</p>;
 
   return (
     <ul className="findings">

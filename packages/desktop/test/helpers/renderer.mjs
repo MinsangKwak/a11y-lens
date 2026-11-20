@@ -48,9 +48,9 @@ export async function rendererBridge(page, { signedIn = false, authDelay = 0, pr
       navigate: async (url) => { state.navigations.push(url); },
       run: async () => {
         state.scans += 1;
-        return { scanned: 1, findings: [], axe: { issues: [], review: [], rules: { tested: 60, passed: 60, violated: 0 } } };
+        return { url: 'https://example.test/final', scanned: 1, findings: [], axe: { issues: [], review: [], rules: { tested: 60, passed: 60, violated: 0 } } };
       },
-      reveal: async () => {}, shot: async () => '',
+      captureFinding: async () => '', reveal: async () => {}, shot: async () => '',
     };
     window.lensHistory = { projects: async () => projects, addProject: async () => '', save: async () => '', lastTwo: async () => [] };
   }, { signedIn, authDelay, projects });

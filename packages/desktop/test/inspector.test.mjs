@@ -13,7 +13,7 @@ const src = fileURLToPath(new URL('../src/', import.meta.url));
 const options = { minNormal: 4.5, minLarge: 3, allowedColors: [] };
 
 // 실제 IPC와 Inspector 소스를 실행하되 Electron 창과 대상 페이지만 모의 객체로 둔다.
-function appHarness({ failAxe = false } = {}) {
+function appHarness({ failAxe = false, navigateDuringScan = false } = {}) {
   const handlers = new Map();
   const calls = [];
   let preferences;
@@ -22,13 +22,20 @@ function appHarness({ failAxe = false } = {}) {
     constructor(opts) {
       preferences = opts.webPreferences;
       let evaluation = 0;
+      let navigation;
       this.webContents = {
+        on(_event, handler) { navigation = handler; },
+        getURL: () => 'https://example.test/final',
+        isLoadingMainFrame: () => false,
+        async capturePage(rect) { calls.push({ rect }); return { isEmpty: () => false, toDataURL: () => 'local-shot' }; },
         async insertCSS(css) { calls.push({ css }); },
         async executeJavaScriptInIsolatedWorld(world, scripts) {
           calls.push({ world, code: scripts[0].code });
+          if (scripts[0].code.includes('scrollIntoView')) return { x: 8, y: 12, width: 120, height: 44 };
           evaluation += 1;
           if (evaluation === 1) return { scanned: 4, findings: [] };
           if (evaluation === 2) return;
+          if (navigateDuringScan) navigation({ isMainFrame: true });
           if (failAxe) throw new Error('접근성 실행 실패');
           return {
             violations: [{
@@ -98,6 +105,7 @@ test('일반 검사 IPC가 실제 Inspector의 명암비와 접근성 어댑터�
   await Promise.resolve();
   const result = await app.handlers.get('audit:run')(null, options);
   assert.equal(result.scanned, 4);
+  assert.equal(result.url, 'https://example.test/final');
   assert.equal(result.axe.issues[0].rule, 'image-alt');
   assert.equal(result.axe.issues[0].selector, '#image');
   const runs = app.calls.filter((call) => call.code);
@@ -128,4 +136,18 @@ test('첫 프레임의 창 바탕은 공통 CSS와 같고 준비되기 전에는
   assert.equal(app.windowOptions().backgroundColor, background);
   assert.equal(app.windowOptions().show, false);
   assert.equal(basename(app.windowOptions().webPreferences.preload), 'index.mjs');
+});
+
+test('스크롤 뒤에 받은 현재 좌표를 캡처에 사용한다', async () => {
+  const app = appHarness();
+  await Promise.resolve();
+  await app.handlers.get('audit:run')(null, options);
+  assert.equal(await app.handlers.get('audit:captureFinding')(null, '#item'), 'local-shot');
+  assert.deepEqual(app.calls.at(-1).rect, { x: 8, y: 12, width: 120, height: 44 });
+});
+
+test('검사 도중 같은 주소가 다시 열려도 이전 결과를 저장하지 않는다', async () => {
+  const app = appHarness({ navigateDuringScan: true });
+  await Promise.resolve();
+  await assert.rejects(app.handlers.get('audit:run')(null, options), /페이지가 바뀌었습니다/);
 });

@@ -136,3 +136,26 @@ test('프로젝트 선택은 네이티브 키보드 동작과 44px 조작 높이
     assert.ok((await select.boundingBox()).height >= 44);
   } finally { await page.close(); }
 });
+
+test('키보드로 프로젝트를 만들고 실제 검사 주소로 이력을 저장한다', async () => {
+  const page = await browser.newPage();
+  try {
+    await rendererBridge(page, { signedIn: true });
+    await page.goto(server.origin);
+    await page.getByRole('button', { name: '프로젝트 추가' }).click();
+    const name = page.getByRole('textbox', { name: '프로젝트 이름' });
+    await name.fill('외주 검수');
+    await page.evaluate(() => {
+      window.lensHistory.addProject = async () => 'project-1';
+      window.lensHistory.save = async (data) => { window.__rendererTest.saved = data; return 'scan-1'; };
+    });
+    await name.press('Enter');
+    await page.getByRole('option', { name: '외주 검수' }).waitFor({ state: 'attached' });
+    await page.getByRole('textbox', { name: '검사할 URL' }).fill('https://example.test/draft');
+    await page.getByRole('button', { name: '이 화면 검사' }).click();
+    await page.waitForFunction(() => window.__rendererTest.saved);
+    assert.equal(await page.evaluate(() => window.__rendererTest.saved.url), 'https://example.test/final');
+    await page.getByRole('button', { name: '사람이 볼 자리 0' }).click();
+    await page.getByText('사람이 볼 자리 항목이 없습니다.').waitFor();
+  } finally { await page.close(); }
+});

@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useRef, useState } from 'react';
-import type { Finding, Verdict } from '@a11y-lens/core';
+import { AA, type Finding, type Verdict } from '@a11y-lens/core';
 import { contrastOnly, type ScanResult } from '../../shared/scan.js';
 import { AxeFindings } from './AxeFindings.js';
 import type { Project, Snapshot, Who } from '../../preload/api.js';
@@ -18,45 +18,22 @@ import { Compare } from './Compare.js';
 import { Gate } from './Gate.js';
 import { observeTargetBounds } from './targetBounds.js';
 
-const AA = { minNormal: 4.5, minLarge: 3.0, allowedColors: [] as string[] };
 const TABS: Verdict[] = ['fail', 'undeterminable', 'allowed'];
 
 export function App() {
   // undefined = 확인 중. null = 로그아웃 상태. 셋을 구분해야 로그인 화면이 깜빡이지 않는다
   const [me, setMe] = useState<Who | undefined>(undefined);
-  const stage = useRef<HTMLDivElement>(null);
-  const [url, setUrl] = useState('https://');
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(null);
-  const [error, setError] = useState('');
-  const [tab, setTab] = useState<Verdict>('fail');
-  const [shot, setShot] = useState<string | null>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [projectId, setProjectId] = useState('');
-  const [pair, setPair] = useState<Snapshot[] | null>(null);
-
+  const [authError, setAuthError] = useState('');
   useEffect(() => {
-    void window.auth.who().then(setMe);
-    return window.auth.onChange(setMe);
-  }, []);
-
-  // 로그인한 뒤에 프로젝트를 읽는다 — RLS 가 막으므로 미리 불러도 빈 배열이다
-  useEffect(() => {
-    if (!me) { setProjects([]); setProjectId(''); return; }
-    void window.lensHistory.projects().then((list) => {
-      setProjects(list);
-      setProjectId((cur) => cur || list[0]?.id || '');
+    let current = true;
+    const unsubscribe = window.auth.onChange((user) => { current = false; setAuthError(''); setMe(user); });
+    void window.auth.who().then((user) => { if (current) setMe(user); }).catch(() => {
+      if (current) { setAuthError('기존 로그인 상태를 확인하지 못했습니다. 다시 로그인하세요.'); setMe(null); }
     });
-  }, [me]);
-
-  // 대상 뷰의 자리를 알려 준다. 로그인 전에는 0 으로 접어 게이트를 덮지 않게 한다
+    return () => { current = false; unsubscribe(); };
+  }, []);
   useEffect(() => {
-    const el = stage.current;
-    if (!el || !me) {
-      void window.lens.setBounds({ x: 0, y: 0, width: 0, height: 0 });
-      return;
-    }
-    return observeTargetBounds(el, (bounds) => void window.lens.setBounds(bounds));
+    if (!me) void window.lens.setBounds({ x: 0, y: 0, width: 0, height: 0 });
   }, [me]);
 
   if (me === undefined) return (
@@ -65,12 +42,49 @@ export function App() {
       <p className="lead">확인 중…</p>
     </div>
   );
-  if (me === null) return <Gate />;
+  if (me === null) return <><Gate />{authError && <p role="alert">{authError}</p>}</>;
+
+  return <Workspace key={me.email} me={me} />;
+}
+
+function Workspace({ me }: { me: NonNullable<Who> }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [url, setUrl] = useState('https://');
+  const [busy, setBusy] = useState(false);
+  const [scannedUrl, setScannedUrl] = useState('');
+  const [projectName, setProjectName] = useState<string | null>(null);
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [error, setError] = useState('');
+  const [tab, setTab] = useState<Verdict>('fail');
+  const selection = useRef(0);
+  const [shot, setShot] = useState<string | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectId, setProjectId] = useState('');
+  const [pair, setPair] = useState<Snapshot[] | null>(null);
+
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    void window.lensHistory.projects().then((list) => {
+      if (active.current) {
+        setProjects(list);
+        setProjectId((cur) => cur || list[0]?.id || '');
+      }
+    }).catch(() => {
+      if (active.current) setError('프로젝트 목록을 불러오지 못했습니다.');
+    });
+    return () => { active.current = false; };
+  }, []);
+  useEffect(() => {
+    if (stage.current) return observeTargetBounds(stage.current, (bounds) => void window.lens.setBounds(bounds));
+  }, []);
 
   async function open() {
     if (busy) return;
     setBusy(true);
+    setScannedUrl('');
     setResult(null);
+    selection.current += 1;
     setShot(null);
     setPair(null);
     setError('');
@@ -86,17 +100,21 @@ export function App() {
   async function run() {
     if (busy) return;
     setBusy(true);
+    setScannedUrl('');
     setResult(null);
+    selection.current += 1;
     setShot(null);
     setPair(null);
     setError('');
     try {
       const got = await window.lens.run(AA);
+      if (!active.current) return;
       setResult(got);
+      setScannedUrl(got.url);
       // 접근성 결과는 화면에만 표시한다. 이력은 기존 명암비 검사 범위로 유지한다.
       if (projectId) {
         try {
-          await window.lensHistory.save({ projectId, url, opts: AA, result: contrastOnly(got) });
+          await window.lensHistory.save({ projectId, url: got.url, opts: AA, result: contrastOnly(got) });
         } catch (cause) {
           setError(`검사는 완료했지만 명암비 이력을 저장하지 못했습니다: ${cause instanceof Error ? cause.message : String(cause)}`);
         }
@@ -109,22 +127,48 @@ export function App() {
   }
 
   async function compare() {
-    if (!projectId) return;
-    setPair(await window.lensHistory.lastTwo({ projectId, url }));
+    if (!projectId || busy) return;
+    setError('');
+    setPair(null);
+    setBusy(true);
+    try {
+      setPair(await window.lensHistory.lastTwo({ projectId, url: scannedUrl || url.trim() }));
+    } catch (cause) {
+      setError(`이력 비교 실패 · ${cause instanceof Error ? cause.message : String(cause)}`);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function newProject() {
-    const name = window.prompt('프로젝트 이름 (외주사 · 사이트 단위)');
-    if (!name) return;
-    const id = await window.lensHistory.addProject(name);
-    setProjects(await window.lensHistory.projects());
-    setProjectId(id);
+    const name = projectName?.trim();
+    if (!name || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const id = await window.lensHistory.addProject(name);
+      setProjects((list) => [...list, { id, name }]);
+      setProjectId(id);
+      setPair(null);
+      setProjectName(null);
+    } catch (cause) {
+      setError(`프로젝트 추가 실패 · ${cause instanceof Error ? cause.message : String(cause)}`);
+    } finally {
+      setBusy(false);
+    }
   }
 
   // 목록에서 고르면 대상 페이지에서 그 자리를 보여 주고, 증거 사진을 뜬다
   async function pick(f: Finding) {
-    await window.lens.reveal(f.selector);
-    setShot(await window.lens.shot(f.rect));
+    const current = ++selection.current;
+    setShot(null);
+    setError('');
+    try {
+      const image = await window.lens.captureFinding(f.selector);
+      if (selection.current === current) setShot(image);
+    } catch (cause) {
+      if (selection.current === current) setError(`증거 캡처 실패 · ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
   }
 
   const items = result?.findings.filter((f) => f.verdict === tab) ?? [];
@@ -135,16 +179,22 @@ export function App() {
       <aside className="panel">
         <header className="me">
           <span>{me.email ?? '로그인됨'}</span>
-          <button type="button" onClick={() => void window.auth.signOut()}>로그아웃</button>
+          <button type="button" disabled={busy} onClick={() => void window.auth.signOut()}>로그아웃</button>
         </header>
 
         <div className="bar">
-          <select aria-label="프로젝트" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+          <select aria-label="프로젝트" value={projectId} disabled={busy} onChange={(e) => { setProjectId(e.target.value); setPair(null); }}>
             {!projects.length && <option value="">프로젝트 없음</option>}
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <button type="button" aria-label="프로젝트 추가" onClick={() => void newProject()}>＋</button>
+          <button type="button" aria-label="프로젝트 추가" disabled={busy} aria-expanded={projectName !== null} onClick={() => setProjectName(projectName === null ? '' : null)}>＋</button>
         </div>
+
+        {projectName !== null && <form className="bar" onSubmit={(e) => { e.preventDefault(); void newProject(); }}>
+          <input autoFocus aria-label="프로젝트 이름" value={projectName} disabled={busy} onChange={(e) => setProjectName(e.target.value)} />
+          <button type="submit" disabled={busy || !projectName.trim()}>추가</button>
+          <button type="button" disabled={busy} onClick={() => setProjectName(null)}>취소</button>
+        </form>}
 
         <form className="bar" noValidate onSubmit={(e) => { e.preventDefault(); void open(); }}>
           <input aria-label="검사할 URL" disabled={busy} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" />
@@ -164,15 +214,16 @@ export function App() {
         {result && (
           <>
             <h2>명암비</h2>
+            <p className="scanned">검사한 주소 · {scannedUrl}</p>
             <p className="scanned">훑은 글자 {result.scanned}개 · 기준 {AA.minNormal} / {AA.minLarge}</p>
-            <nav className="tabs">
+            <nav className="tabs" aria-label="명암비 결과 필터">
               {TABS.map((v) => (
-                <button key={v} type="button" className={v === tab ? 'on' : ''} onClick={() => setTab(v)}>
+                <button key={v} type="button" aria-pressed={v === tab} className={v === tab ? 'on' : ''} onClick={() => setTab(v)}>
                   {LABEL[v]} {countOf(v)}
                 </button>
               ))}
             </nav>
-            <Findings items={items} onPick={(f) => void pick(f)} />
+            <Findings verdict={tab} items={items} onPick={(f) => void pick(f)} />
             <AxeFindings result={result.axe} />
             <p className="scanned">이력 저장과 지난 검사 대조에는 명암비 결과만 포함됩니다.</p>
           </>

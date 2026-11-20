@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { AuditOptions, AuditResult, Finding } from '@a11y-lens/core';
+import { randomUUID } from 'node:crypto';
 import { db } from './auth.js';
 
 /** 저장된 줄을 core 가 아는 모양으로 되돌린다 */
@@ -46,23 +47,33 @@ export async function addProject(name: string): Promise<string> {
 
 export async function save(projectId: string, url: string, opts: AuditOptions, result: AuditResult): Promise<string> {
   const owner = await ownerId();
+  // 모든 결과가 저장된 뒤에만 실제 URL의 대조 이력에 공개한다.
+  const pending = 'urn:a11y-lens:pending:' + randomUUID();
   const { data, error } = await db
     .from('scans')
     // 어떤 기준으로 쟀는지 함께 남긴다 — 기준이 바뀐 뒤의 대조는 대조가 아니다
-    .insert({ owner, project_id: projectId, url, options: opts, scanned: result.scanned })
+    .insert({ owner, project_id: projectId, url: pending, options: opts, scanned: result.scanned })
     .select('id')
     .single();
   if (error) throw error;
 
   const scanId = data.id as string;
-  if (result.findings.length) {
-    const rows = result.findings.map((f) => ({
-      owner, scan_id: scanId,
-      verdict: f.verdict, ratio: f.ratio, required: f.required, large: f.large,
-      selector: f.selector, fg: f.fg, bg: f.bg, snippet: f.text, font: f.font,
-    }));
-    const { error: bad } = await db.from('findings').insert(rows);
-    if (bad) throw bad;
+  try {
+    if (result.findings.length) {
+      const rows = result.findings.map((f) => ({
+        owner, scan_id: scanId,
+        verdict: f.verdict, ratio: f.ratio, required: f.required, large: f.large,
+        selector: f.selector, fg: f.fg, bg: f.bg, snippet: '', font: f.font,
+      }));
+      const { error } = await db.from('findings').insert(rows);
+      if (error) throw error;
+    }
+    const { error } = await db.from('scans').update({ url }).eq('id', scanId).select('id').single();
+    if (error) throw error;
+  } catch (cause) {
+    // 응답만 유실된 완료 이력은 보존한다.
+    await db.from('scans').delete().eq('id', scanId).eq('url', pending);
+    throw cause;
   }
   return scanId;
 }
@@ -75,17 +86,26 @@ export async function lastTwo(projectId: string, url: string): Promise<{ at: str
     .eq('project_id', projectId)
     .eq('url', url)
     .order('at', { ascending: false })
+    .order('id', { ascending: false })
     .limit(2);
   if (error) throw error;
 
   const out: { at: string; findings: Finding[] }[] = [];
   for (const scan of data ?? []) {
-    const { data: rows, error: bad } = await db
-      .from('findings')
-      .select('verdict, ratio, required, large, selector, fg, bg, snippet, font')
-      .eq('scan_id', scan.id);
-    if (bad) throw bad;
-    out.push({ at: scan.at as string, findings: (rows ?? []).map((r) => toFinding(r as Row)) });
+    const findings: Finding[] = [];
+    for (;;) {
+      const offset = findings.length;
+      const { data: rows, error: bad } = await db
+        .from('findings')
+        .select('verdict, ratio, required, large, selector, fg, bg, snippet, font')
+        .eq('scan_id', scan.id)
+        .order('id')
+        .range(offset, offset + 499);
+      if (bad) throw bad;
+      if (!rows?.length) break;
+      findings.push(...rows.map((r) => toFinding(r as Row)));
+    }
+    out.push({ at: scan.at as string, findings });
   }
   // 오래된 것이 앞 — diff(before, after) 의 순서에 맞춘다
   return out.reverse();

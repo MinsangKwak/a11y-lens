@@ -11,11 +11,12 @@ import type { Snapshot } from '../../preload/api.js';
 const when = (iso: string) => new Date(iso).toLocaleString('ko-KR');
 
 export function Compare({ pair }: { pair: Snapshot[] }) {
+  if (!pair.length) return <p className="empty">이 주소에 저장된 명암비 이력이 없습니다.</p>;
   if (pair.length < 2) return <p className="empty">대조할 이력이 아직 한 차례뿐입니다.</p>;
 
   const [before, after] = pair;
   const d = diff(before.findings, after.findings);
-  const label = (f: Finding) => `${f.selector} · “${f.text}”`;
+  const label = (f: Finding) => f.text ? `${f.selector} · “${f.text}”` : f.selector;
 
   return (
     <section className="compare">

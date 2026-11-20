@@ -22,6 +22,8 @@ const WORLD = 999;
 
 export class Inspector {
   readonly view: WebContentsView;
+  private revision = 0;
+  private scannedRevision = -1;
 
   constructor() {
     this.view = new WebContentsView({
@@ -34,14 +36,25 @@ export class Inspector {
         session: session.fromPartition('persist:target'),
       },
     });
+    const target = this.view.webContents;
+    target.on('did-start-navigation', (event) => {
+      if (event.isMainFrame) this.revision++;
+    });
   }
 
   async go(url: string): Promise<void> {
     await this.view.webContents.loadURL(url);
   }
 
-  async scan(opts: AuditOptions): Promise<ScanResult> {
-    return runScan(this, opts);
+  async scan(opts: AuditOptions): Promise<ScanResult & { url: string }> {
+    const target = this.view.webContents;
+    const url = target.getURL();
+    if (!url || url === 'about:blank' || target.isLoadingMainFrame()) throw new Error('검사할 페이지를 먼저 열어 주세요.');
+    const revision = this.revision;
+    const result = await runScan(this, opts);
+    if (revision !== this.revision || url !== target.getURL()) throw new Error('검사 도중 페이지가 바뀌었습니다. 다시 검사하세요.');
+    this.scannedRevision = revision;
+    return { ...result, url };
   }
 
   /** 엔진을 페이지 안에서 돌린다. 페이지 CSP 가 주입을 막아도 격리 월드는 통과한다 */
@@ -67,13 +80,18 @@ export class Inspector {
   }
 
   /** 목록에서 고른 자리를 대상 페이지에서 보여 준다 — 윤곽은 측정이 끝난 뒤에만 그린다 */
-  async reveal(selector: string): Promise<void> {
+  async reveal(selector: string): Promise<Electron.Rectangle> {
     const code = `
       (() => {
         const el = document.querySelector(${JSON.stringify(selector)});
-        if (!el) return false;
+        if (!el) throw new Error('요소가 변경되었습니다. 화면을 다시 검사하세요.');
         el.scrollIntoView({ block: 'center', behavior: 'instant' });
         const box = el.getBoundingClientRect();
+        const left = Math.max(0, Math.floor(box.left - 8));
+        const top = Math.max(0, Math.floor(box.top - 8));
+        const right = Math.min(innerWidth, Math.ceil(box.right + 8));
+        const bottom = Math.min(innerHeight, Math.ceil(box.bottom + 8));
+        if (!box.width || !box.height || right <= left || bottom <= top) throw new Error('요소가 화면에 보이지 않습니다.');
         // 대상 DOM 을 건드리지 않으려면 겹쳐 그리고 스스로 지워야 한다
         const mark = document.createElement('div');
         mark.style.cssText = [
@@ -84,9 +102,19 @@ export class Inspector {
         ].join(';');
         document.body.appendChild(mark);
         setTimeout(() => mark.remove(), 2000);
-        return true;
+        return { x: left, y: top, width: right - left, height: bottom - top };
       })()`;
-    await this.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]);
+    return this.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]);
+  }
+
+  async captureFinding(selector: string): Promise<string> {
+    const revision = this.scannedRevision;
+    if (revision !== this.revision) throw new Error('페이지가 바뀌었습니다. 화면을 다시 검사하세요.');
+    const rect = await this.reveal(selector);
+    const image = await this.view.webContents.capturePage(rect);
+    if (revision !== this.revision) throw new Error('캡처 도중 페이지가 바뀌었습니다.');
+    if (image.isEmpty()) throw new Error('화면을 캡처하지 못했습니다. 다시 선택하세요.');
+    return image.toDataURL();
   }
 
   /** 증거 사진. 수치만 보낸 보고서와 그 자리가 보이는 보고서는 처리 속도가 다르다 */

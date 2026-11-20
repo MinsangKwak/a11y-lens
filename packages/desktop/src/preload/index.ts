@@ -7,6 +7,7 @@ const lens = {
   setBounds: (b: { x: number; y: number; width: number; height: number }) => ipcRenderer.invoke('target:bounds', b),
   run: (opts: unknown) => ipcRenderer.invoke('audit:run', opts),
   reveal: (selector: string) => ipcRenderer.invoke('audit:reveal', selector),
+  captureFinding: (selector: string) => ipcRenderer.invoke('audit:captureFinding', selector),
   shot: (rect: { x: number; y: number; w: number; h: number }) => ipcRenderer.invoke('audit:shot', rect),
 };
 

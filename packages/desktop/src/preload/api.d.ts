@@ -13,8 +13,9 @@ declare global {
     lens: {
       navigate(url: string): Promise<void>;
       setBounds(b: { x: number; y: number; width: number; height: number }): Promise<void>;
-      run(opts: AuditOptions): Promise<ScanResult>;
+      run(opts: AuditOptions): Promise<ScanResult & { url: string }>;
       reveal(selector: string): Promise<void>;
+      captureFinding(selector: string): Promise<string>;
       shot(rect: { x: number; y: number; w: number; h: number }): Promise<string>;
     };
     auth: {

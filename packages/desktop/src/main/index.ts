@@ -60,6 +60,10 @@ ipcMain.handle('audit:run', (_e, opts: AuditOptions) => {
   return inspector.scan(opts);
 });
 ipcMain.handle('audit:reveal', (_e, selector: string) => inspector?.reveal(selector));
+ipcMain.handle('audit:captureFinding', (_e, selector: string) => {
+  if (!inspector) throw new Error('검사 대상이 준비되지 않았습니다');
+  return inspector.captureFinding(selector);
+});
 ipcMain.handle('audit:shot', (_e, rect: { x: number; y: number; w: number; h: number }) => inspector?.shot(rect));
 
 // ── 계정 ─────────────────────────────────────────────────────────────────────
