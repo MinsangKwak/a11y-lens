@@ -1,13 +1,13 @@
 # 소개 페이지 배포
 
-`site/`의 소개 페이지를 Cloudflare Workers 정적 자산으로 배포합니다. 저장소는 비공개로 두고, 페이지만 공개 주소(`https://a11y-lens.<계정 서브도메인>.workers.dev`)로 열립니다. 데스크톱 앱과 CLI는 배포 대상이 아닙니다.
+`site/`의 소개 페이지와 체험 페이지(`/try/`)를 Cloudflare Workers 정적 자산으로 배포합니다. 저장소는 비공개로 두고, 페이지만 공개 주소(`https://a11y-lens.<계정 서브도메인>.workers.dev`)로 열립니다. 데스크톱 앱과 CLI는 배포 대상이 아닙니다.
 
 ## 비용
 
 | 항목 | 무료 범위 | 이 구성의 사용량 |
 | --- | --- | --- |
 | Cloudflare Workers Free | 정적 자산 요청은 횟수 제한 없이 무료. Worker 스크립트 호출만 하루 10만 건 제한 | Worker 스크립트를 두지 않으므로 해당 없음 |
-| GitHub Actions(비공개 저장소) | 계정 플랜의 월 무료 시간 | 배포 1회 1분 안팎. `site/` 등 페이지 파일이 바뀐 `main` 반영 때만 실행 |
+| GitHub Actions(비공개 저장소) | 계정 플랜의 월 무료 시간 | 배포 1회 1분 안팎. `site/`·`packages/core/src/` 등 페이지에 들어가는 파일이 바뀐 `main` 반영 때만 실행 |
 
 비용이 생기는 자리는 세 곳뿐이고, 기본값으로는 모두 막혀 있습니다.
 
@@ -15,7 +15,7 @@
 - Cloudflare에서 Workers Paid로 올린 경우. Free 플랜은 카드 없이 쓰며 한도를 넘으면 요청이 거절될 뿐입니다
 - 도메인을 사는 경우. `workers.dev` 주소는 무료입니다
 
-배포 작업은 `pnpm install`을 하지 않습니다. Electron 등 의존성 없이 `scripts/build-site.mjs`로 정적 파일만 만들고, 고정 버전 `wrangler`로 올립니다.
+배포 작업은 Electron 바이너리를 받지 않습니다. 체험 페이지에 필요한 `packages/core`만 빌드하고, `scripts/build-site.mjs`가 core 산출물과 axe-core를 `dist/site/engine/`에 모은 뒤 고정 버전 `wrangler`로 올립니다.
 
 ## 흐름
 
@@ -57,3 +57,21 @@ pnpm site:deploy                   # 빌드 후 배포
 페이지는 공개 주소입니다. 저장소 링크·Supabase 설정·고객사 정보는 넣지 않습니다. 보는 사람을 제한하려면 Cloudflare Zero Trust의 Access(무료 플랜 50명까지)로 이메일 인증을 앞에 붙일 수 있습니다. 구직용 공개 페이지라면 붙이지 않습니다.
 
 도메인을 연결하려면 Cloudflare에 등록된 도메인에서 Workers의 Custom Domains로 추가합니다. `wrangler.jsonc`의 `workers_dev`는 그대로 두어도 됩니다.
+
+## 체험 페이지의 구조
+
+`/try/`는 붙여넣은 HTML을 `sandbox="allow-scripts"` 프레임(`/try/runner.html`)에 띄우고, 부모가 `AUDIT`·`RUN_AXE`의 소스를 넘겨 그 안에서 돌립니다. CLI의 `page.evaluate`, 데스크톱의 격리 월드 주입과 같은 "직렬화해서 넘기는" 길이라 판정은 셋이 같습니다.
+
+- 프레임은 출처가 없어 체험 페이지나 다른 저장소에 손대지 못합니다.
+- 붙여넣은 HTML의 스크립트와 인라인 이벤트는 실행하지 않고, 외부 그림·글꼴도 불러오지 않습니다(`runner.html`의 CSP).
+- 입력과 결과는 서버로 보내지 않습니다. 대조는 같은 창의 직전 검사와만 합니다.
+
+## 로그인을 붙일 때
+
+로그인은 붙일 예정입니다. 무료 범위 안에서 붙이는 길과 지금 구조에서 이어 붙일 자리입니다.
+
+- 인증은 데스크톱과 같은 Supabase Auth(GitHub·Google OAuth)를 브라우저 클라이언트로 씁니다. 공개 키(`anon`)만 페이지에 두고, 격리는 `db/schema.sql`의 RLS가 맡습니다.
+- 저장할 값은 `try.js`의 `buildReport()`가 만드는 보고서입니다. CLI JSON과 같은 뼈대라 그대로 보낼 수 있습니다. 데스크톱 원칙대로 수치·선택자만 저장하고 붙여넣은 HTML 원문은 저장하지 않습니다.
+- `latest`(직전 검사)를 계정의 이력 조회로 바꾸면 1차·2차 대조가 창을 닫아도 이어집니다.
+- 페이지의 CSP에 Supabase 주소를 `connect-src`로 더해야 합니다. 지금은 `connect-src 'none'`으로 막혀 있습니다.
+- OAuth 리디렉션 주소에 배포 주소(`https://a11y-lens.<서브도메인>.workers.dev/try/`)를 Supabase 대시보드에 추가합니다.

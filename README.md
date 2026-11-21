@@ -7,7 +7,7 @@
 
 구조를 설명하는 그림입니다. 실제 Electron 실행 화면이 아니며, 그 확인은 아직 남아 있습니다.
 
-[진행 현황과 남은 일](docs/PROGRESS.md) · [CI 구조와 실측 결과](docs/CI.md) · [검증 기록](docs/VALIDATION.md) · [브랜치 보호 적용안](docs/BRANCH_PROTECTION.md) · [소개 페이지 배포](docs/DEPLOY.md)
+[진행 현황과 남은 일](docs/PROGRESS.md) · [CI 구조와 실측 결과](docs/CI.md) · [검증 기록](docs/VALIDATION.md) · [브랜치 보호 적용안](docs/BRANCH_PROTECTION.md) · [소개·체험 페이지 배포](docs/DEPLOY.md)
 
 ## 왜 데스크톱인가
 
