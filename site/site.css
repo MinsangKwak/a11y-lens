@@ -1,0 +1,156 @@
+/* 색 값은 packages/desktop/src/renderer/src/app.css 와 같게 둔다 — DESIGN.md 의 원본이 그쪽이다 */
+/* 간격은 4px 배수, 조작 영역은 최소 44px */
+:root {
+  --bg: #16181d;
+  --fg: #e7e9ee;
+  --dim: #9aa0ab;
+  --line: #2b2f37;
+  --unknown: #f0b429;
+  --tap: 44px;
+  --r-box: 8px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 16px/1.6 -apple-system, "Pretendard", system-ui, sans-serif;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  min-height: var(--tap);
+  padding: 10px 16px;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: var(--r-box);
+}
+.skip:focus { top: 16px; }
+
+.top, main, .foot {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.brand { margin: 0; padding: 16px 0; font-weight: 700; font-size: 18px; }
+.top ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+.top a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 12px;
+  color: var(--dim);
+  text-decoration: none;
+  border-radius: var(--r-box);
+}
+.top a:hover { color: var(--fg); text-decoration: underline; }
+
+a { color: var(--fg); }
+a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+section { padding: 40px 0; border-bottom: 1px solid var(--line); }
+section:last-child { border-bottom: 0; }
+
+h1 { font-size: 32px; line-height: 1.3; margin: 0 0 16px; }
+h2 { font-size: 24px; margin: 0 0 16px; }
+h3 { font-size: 18px; margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+
+.eyebrow { color: var(--dim); font-size: 14px; margin-bottom: 8px; }
+.lead { color: var(--dim); font-size: 18px; max-width: 40em; }
+.dim { color: var(--dim); font-size: 14px; }
+
+.facts { margin: 24px 0 0; display: grid; gap: 8px; }
+.facts div { display: grid; grid-template-columns: 4em 1fr; gap: 12px; }
+.facts dt { font-weight: 700; }
+.facts dd { margin: 0; color: var(--dim); }
+
+.flow {
+  list-style: none;
+  counter-reset: step;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.flow li {
+  counter-increment: step;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+}
+.flow li::before { content: counter(step) ". "; font-weight: 700; }
+
+.stats {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.stats li { padding: 16px; border: 1px solid var(--line); border-radius: var(--r-box); }
+.stats strong { display: block; font-size: 22px; line-height: 1.3; }
+.stats span { color: var(--dim); font-size: 14px; }
+
+figure { margin: 0 0 24px; }
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+}
+figcaption { color: var(--dim); font-size: 14px; margin-top: 8px; }
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.cards li {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+}
+.cards p { color: var(--dim); margin: 0; }
+
+.rules dt { font-weight: 700; margin-top: 16px; }
+.rules dt:first-child { margin-top: 0; }
+.rules dd { margin: 4px 0 0; color: var(--dim); }
+
+.plain { margin: 0 0 16px; padding-left: 20px; }
+.note { color: var(--unknown); }
+
+code {
+  font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 2px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.foot { padding-top: 24px; padding-bottom: 40px; color: var(--dim); font-size: 14px; }
+
+@media (max-width: 480px) {
+  h1 { font-size: 26px; }
+  h1 br { display: none; }
+  .facts div { grid-template-columns: 1fr; gap: 0; }
+  section { padding: 32px 0; }
+}
