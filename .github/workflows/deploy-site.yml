@@ -26,6 +26,8 @@ permissions:
 
 jobs:
   deploy:
+    # 수동 실행은 브랜치를 고를 수 있다. main 이 아닌 곳에서 고르면 dev 의 중간 상태가 공개 주소에 올라가므로 막는다
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
