@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'none'" />
+    <meta name="description" content="a11y-lens 의 실제 판정 엔진과 접근성 규칙 60개를 브라우저에서 돌려 보는 체험 페이지" />
+    <title>a11y-lens 체험 · 명암비·접근성 검사</title>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/try/try.css" />
+    <script type="module" src="/try/try.js"></script>
+  </head>
+  <body class="wide">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <header class="top">
+      <p class="brand"><a href="/">a11y-lens</a></p>
+      <nav aria-label="사이트">
+        <ul>
+          <li><a href="/">소개</a></li>
+          <li><a href="/try/" aria-current="page">체험</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main" class="try">
+      <section class="hero" aria-labelledby="title">
+        <h1 id="title">직접 검사해 보기</h1>
+        <p class="lead">
+          데스크톱 앱·CLI와 같은 판정 엔진과 접근성 규칙 60개가 이 브라우저 안에서 그대로 돕니다.
+          예제를 고르거나 검사할 HTML을 붙여넣으세요. 입력한 내용은 어디에도 전송되지 않습니다.
+          "수정 전"을 검사한 뒤 "수정 후"를 고르면 두 검사를 같은 자리끼리 대조합니다.
+        </p>
+      </section>
+
+      <form id="form" class="controls" novalidate>
+        <div class="field">
+          <label for="sample">예제</label>
+          <select id="sample">
+            <option value="before">외주 납품 화면 · 수정 전</option>
+            <option value="after">같은 화면 · 수정 후</option>
+            <option value="blank">직접 붙여넣기</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="level">기준</label>
+          <select id="level">
+            <option value="aa">WCAG AA · 본문 4.5 / 큰 글씨 3.0</option>
+            <option value="visible">아예 안 보임만 · 3.0 / 3.0</option>
+          </select>
+        </div>
+        <div class="field wide">
+          <label for="allowed">합의된 예외 색 <span class="hint">(쉼표로 구분, 미달이어도 위반으로 세지 않음)</span></label>
+          <input id="allowed" type="text" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field wide">
+          <label for="html">검사할 HTML</label>
+          <textarea id="html" rows="12" spellcheck="false" aria-describedby="html-note"></textarea>
+          <p id="html-note" class="hint">붙여넣은 HTML 의 스크립트는 실행하지 않고, 외부 그림·글꼴도 불러오지 않습니다. 스타일은 문서 안의 &lt;style&gt;과 style 속성만 반영됩니다.</p>
+        </div>
+        <div class="actions">
+          <button id="run" type="submit">검사하기</button>
+          <button id="download" type="button" class="secondary" disabled>JSON 보고서 받기</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+
+      <section class="board" aria-labelledby="result-title">
+        <div class="preview">
+          <h2 id="preview-title">검사 대상 화면</h2>
+          <iframe id="target" title="검사 대상 화면 미리보기" src="/try/runner.html" sandbox="allow-scripts"></iframe>
+        </div>
+        <div class="results">
+          <h2 id="result-title">결과</h2>
+          <div id="summary" class="summary"></div>
+          <div id="compare" class="compare" hidden>
+            <h3>직전 검사와 대조</h3>
+            <p id="compare-note" class="hint"></p>
+            <ul id="compare-list" class="list"></ul>
+          </div>
+          <h3>명암비</h3>
+          <ul id="contrast" class="list"></ul>
+          <h3>접근성 규칙 위반</h3>
+          <ul id="issues" class="list"></ul>
+          <h3>사람이 볼 자리</h3>
+          <ul id="review" class="list"></ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="note-title">
+        <h2 id="note-title">이 체험이 하지 않는 것</h2>
+        <ul class="plain">
+          <li>주소를 넣어 다른 사이트를 검사하지 않습니다. 서버가 남의 사이트를 긁지 않는다는 설계 원칙 때문이며, 실제 사이트 검사는 데스크톱 앱과 CLI가 맡습니다.</li>
+          <li>대조는 이 창에서 직전 검사와만 합니다. 검사 이력은 저장하지 않으며, 창을 닫으면 사라집니다.</li>
+          <li>자동 검사의 한계(키보드 조작, 대체 텍스트 내용, 200% 확대 등)는 <a href="/#limits">소개 페이지</a>에 적었습니다.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>a11y-lens · MIT 라이선스 · 이 페이지도 PR마다 a11y-lens CLI로 검사합니다</p>
+    </footer>
+  </body>
+</html>
