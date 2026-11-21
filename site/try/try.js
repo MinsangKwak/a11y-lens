@@ -287,10 +287,6 @@ const loadSample = () => {
 
 $('sample').addEventListener('change', () => {
   loadSample();
-// 프레임이 먼저 떠서 준비 신호를 놓쳤을 수 있다. 직접 물어본다
-const ping = () => { if (!ready) frame.contentWindow.postMessage({ type: 'ping' }, '*'); };
-frame.addEventListener('load', ping);
-ping();
   if ($('sample').value !== 'blank') run();
 });
 $('download').addEventListener('click', download);
