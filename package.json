@@ -15,8 +15,8 @@
     "verify": "pnpm build && pnpm typecheck && pnpm test:ci",
     "dev": "pnpm --filter @a11y-lens/desktop dev",
     "scan": "pnpm --filter @a11y-lens/cli start",
-    "site:build": "node scripts/build-site.mjs",
-    "site:deploy": "node scripts/build-site.mjs && npx --yes wrangler@4.156.0 deploy"
+    "site:build": "pnpm --filter @a11y-lens/core build && node scripts/build-site.mjs",
+    "site:deploy": "pnpm site:build && npx --yes wrangler@4.156.0 deploy"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'" />
     <meta name="description" content="외주 웹 화면의 명암비와 접근성을 수치로 검수하는 데스크톱 도구와 CLI. 설계 판단과 검증 기록" />
     <title>a11y-lens · 명암비·접근성 검수 도구</title>
     <link rel="stylesheet" href="/site.css" />
@@ -19,6 +20,7 @@
           <li><a href="#decisions">판단 기록</a></li>
           <li><a href="#verify">검증</a></li>
           <li><a href="#limits">한계</a></li>
+          <li><a href="/try/">체험</a></li>
         </ul>
       </nav>
     </header>
@@ -31,6 +33,7 @@
           배포된 화면에서 글자와 바탕의 실제 명암비를 재고, 접근성 규칙 60개를 함께 실행합니다.
           결과는 선택자·실측값·실패 사유로 남고, 1차·2차 검사를 대조해 몇 건이 고쳐졌는지 보여 줍니다.
         </p>
+        <p><a class="cta" href="/try/">브라우저에서 직접 검사해 보기</a></p>
         <dl class="facts">
           <div>
             <dt>담당</dt>
