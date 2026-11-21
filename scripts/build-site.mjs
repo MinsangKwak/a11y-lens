@@ -1,9 +1,10 @@
 'use strict';
 // 소개 페이지를 dist/site 로 모은다. wrangler.jsonc 의 assets.directory 가 이 자리를 가리킨다.
-// 의존성을 쓰지 않는다 — 배포 작업이 pnpm install(Electron 포함)을 건너뛰어 비공개 저장소의 Actions 무료 시간을 아낀다.
+// 체험 페이지가 쓰는 core 빌드 산출물과 axe-core 를 함께 모은다. Electron 은 필요 없다.
 import { cp, mkdir, rm, readdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = join(root, 'dist', 'site');
@@ -14,6 +15,21 @@ await mkdir(join(out, 'assets'), { recursive: true });
 await cp(join(root, 'site'), out, { recursive: true });
 // 구조도는 문서와 같은 원본을 쓴다. PNG(200KB) 대신 4KB 짜리 SVG 를 올린다
 await cp(join(root, 'docs', 'assets', 'architecture.svg'), join(out, 'assets', 'architecture.svg'));
+
+// 체험 페이지의 엔진. core 의 빌드 산출물과 CLI 가 쓰는 axe-core 를 그대로 올린다 — 잣대를 한 벌로 유지한다
+// core 가 빌드되지 않았으면 체험 페이지가 빈 껍데기로 배포되므로 여기서 멈춘다
+const engine = join(root, 'packages', 'core', 'dist');
+const built = await stat(join(engine, 'index.js')).catch(() => null);
+if (!built) {
+  console.error('packages/core/dist 가 없습니다. pnpm --filter @a11y-lens/core build 를 먼저 실행하세요.');
+  process.exit(1);
+}
+await mkdir(join(out, 'engine'), { recursive: true });
+for (const name of await readdir(engine)) {
+  if (name.endsWith('.js')) await cp(join(engine, name), join(out, 'engine', name));
+}
+const fromCli = createRequire(join(root, 'packages', 'cli', 'package.json'));
+await cp(fromCli.resolve('axe-core/axe.min.js'), join(out, 'engine', 'axe.min.js'));
 
 const files = await readdir(out, { recursive: true });
 let bytes = 0;

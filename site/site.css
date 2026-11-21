@@ -73,6 +73,20 @@ p { margin: 0 0 12px; }
 .lead { color: var(--dim); font-size: 18px; max-width: 40em; }
 .dim { color: var(--dim); font-size: 14px; }
 
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 20px;
+  margin-top: 8px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: var(--r-box);
+}
+.cta:hover { text-decoration: underline; }
+
 .facts { margin: 24px 0 0; display: grid; gap: 8px; }
 .facts div { display: grid; grid-template-columns: 4em 1fr; gap: 12px; }
 .facts dt { font-weight: 700; }
