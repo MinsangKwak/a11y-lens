@@ -8,6 +8,8 @@
   // DOMParser 로 만든 script 는 실행되지 않는다 — 검사 대상의 코드는 돌리지 않고 화면만 잰다
   const mount = (html) => {
     const parsed = new DOMParser().parseFromString(html, 'text/html');
+    // 붙여넣은 문서의 CSP·새로고침 meta 는 꽂히는 순간 이 프레임에 걸려 엔진을 막고, 지워도 풀리지 않는다
+    for (const meta of parsed.querySelectorAll('meta[http-equiv]')) meta.remove();
     document.replaceChild(document.importNode(parsed.documentElement, true), document.documentElement);
   };
 
