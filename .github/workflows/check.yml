@@ -50,3 +50,12 @@ jobs:
 
       - name: 초기 렌더링 회귀
         run: pnpm --filter @a11y-lens/desktop test:render
+
+      # 배포하는 소개 페이지도 이 도구로 검사한다. 접근성 도구의 소개 페이지가 기준에 미달하면 그 자체가 반증이다
+      # 이미 빌드한 CLI 와 설치한 브라우저를 그대로 쓰므로 추가 설치가 없다
+      - name: 소개 페이지 자체 검사
+        run: |
+          node scripts/build-site.mjs
+          python3 -m http.server 8788 --bind 127.0.0.1 --directory dist/site >/dev/null 2>&1 &
+          sleep 1
+          node packages/cli/dist/index.js http://127.0.0.1:8788/
