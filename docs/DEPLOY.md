@@ -9,6 +9,12 @@
 | Cloudflare Workers Free | 정적 자산 요청은 횟수 제한 없이 무료. Worker 스크립트 호출만 하루 10만 건 제한 | Worker 스크립트를 두지 않으므로 해당 없음 |
 | GitHub Actions(비공개 저장소) | 계정 플랜의 월 무료 시간 | 배포 1회 1분 안팎. `site/` 등 페이지 파일이 바뀐 `main` 반영 때만 실행 |
 
+비용이 생기는 자리는 세 곳뿐이고, 기본값으로는 모두 막혀 있습니다.
+
+- GitHub Actions 지출 한도(Settings → Billing → Budgets)를 0달러보다 올린 경우. 기본값 0달러에서는 무료 시간을 넘기면 작업이 멈출 뿐 청구되지 않습니다
+- Cloudflare에서 Workers Paid로 올린 경우. Free 플랜은 카드 없이 쓰며 한도를 넘으면 요청이 거절될 뿐입니다
+- 도메인을 사는 경우. `workers.dev` 주소는 무료입니다
+
 배포 작업은 `pnpm install`을 하지 않습니다. Electron 등 의존성 없이 `scripts/build-site.mjs`로 정적 파일만 만들고, 고정 버전 `wrangler`로 올립니다.
 
 ## 흐름
