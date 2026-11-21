@@ -186,6 +186,8 @@ const buildReport = (job, contrast, axe, errors) => ({
   options: { contrast: job.options, axe: { rules: AXE_RULES.map((r) => r.id), skipped: AXE_SKIPPED } },
   status: errors.length ? (contrast || axe ? 'partial' : 'failed') : 'complete',
   errors,
+  // 실행하지 못한 검사를 빈 결과로 대조하면 남은 문제가 전부 "해결" 로 보인다. 어떤 검사를 마쳤는지 남긴다
+  checks: { contrast: Boolean(contrast), axe: Boolean(axe) },
   findings: contrast ? contrast.findings : [],
   scanned: contrast ? contrast.scanned : 0,
   axe,
@@ -201,8 +203,9 @@ const renderDiff = (before, after) => {
   }
   box.hidden = false;
   $('compare-note').textContent = `1차: ${before.source} → 2차: ${after.source}`;
-  const c = diff(before.findings, after.findings).summary;
-  const a = before.axe && after.axe ? diffIssues(before.axe.issues, after.axe.issues).summary : null;
+  const c = before.checks.contrast && after.checks.contrast ? diff(before.findings, after.findings).summary : null;
+  const a = before.checks.axe && after.checks.axe ? diffIssues(before.axe.issues, after.axe.issues).summary : null;
+  const skipped = (label) => list.append(el('li', 'undeterminable', `${label}: 한쪽 검사가 실패해 대조할 수 없습니다`));
   const line = (label, s) => {
     const item = el('li', s.after ? 'fail' : 'allowed');
     const head = el('div', 'head');
@@ -211,8 +214,8 @@ const renderDiff = (before, after) => {
     item.append(head);
     list.append(item);
   };
-  line('명암비', c);
-  if (a) line('접근성 규칙', a);
+  if (c) line('명암비', c); else skipped('명암비');
+  if (a) line('접근성 규칙', a); else skipped('접근성 규칙');
 };
 
 const download = () => {
