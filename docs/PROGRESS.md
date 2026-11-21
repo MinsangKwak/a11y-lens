@@ -18,7 +18,7 @@
 | `dev` · `0ab0e7e` | CI·lockfile, CLI 실행 실패 처리, 데스크톱 일반 검사와 접근성 결과 연결, 회귀 검사, 브랜치 운영 지침 |
 | `ci/reduce-validation-minutes` | CI 중복 빌드·다운로드 개선과 문서 최신화. [PR #6](https://github.com/MinsangKwak/a11y-lens/pull/6)은 `dev` 대상 초안이며 미병합 |
 
-공개 저장소의 기본 브랜치는 `main`입니다. 자동화는 `.github/workflows/check.yml`의 검사 CI이며, 별도 자동 배포 워크플로는 없습니다. 개선 브랜치에서 통과했다는 기록을 운영 반영 완료로 해석하지 않습니다.
+공개 저장소의 기본 브랜치는 `main`입니다. 자동화는 `.github/workflows/check.yml`의 검사 CI와, `main` 반영 시 소개 페이지만 Cloudflare에 올리는 `deploy-site.yml`입니다([배포 안내](DEPLOY.md)). 데스크톱 앱·CLI의 배포 워크플로는 없습니다. 개선 브랜치에서 통과했다는 기록을 운영 반영 완료로 해석하지 않습니다.
 
 ## 구현한 범위
 
