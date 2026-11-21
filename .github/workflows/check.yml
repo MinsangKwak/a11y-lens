@@ -58,4 +58,4 @@ jobs:
           node scripts/build-site.mjs
           python3 -m http.server 8788 --bind 127.0.0.1 --directory dist/site >/dev/null 2>&1 &
           sleep 1
-          node packages/cli/dist/index.js http://127.0.0.1:8788/
+          node packages/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/
