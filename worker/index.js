@@ -3,7 +3,7 @@
 // 하는 일은 셋이다 — 로그인 교환, 주소 검사용 문서 가져오기, 계정별 사용량·기록 중계.
 // 검사 판정은 여기서 하지 않는다. 받아 온 문서를 브라우저가 packages/core 로 잰다(지침 2장)
 
-import { CONSENT_VERSION, FREE, LIMITS, PROVIDER_LABEL } from './lib/plans.js';
+import { CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS, PROVIDER_LABEL } from './lib/plans.js';
 import { checkUrl } from './lib/guard.js';
 import { fetchPublic } from './lib/fetcher.js';
 import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
@@ -109,7 +109,7 @@ const callback = async (request, url, env, deps) => {
 };
 
 const me = async (session, env, deps) => {
-  const shared = { configured: true, providers: providersOf(env).map((id) => ({ id, label: PROVIDER_LABEL[id] })), limits: FREE, consentVersion: CONSENT_VERSION };
+  const shared = { configured: true, providers: providersOf(env).map((id) => ({ id, label: PROVIDER_LABEL[id] })), limits: FREE, consentVersion: CONSENT_VERSION, files: { ...FILES, chunkBytes: CHUNK_BYTES, consentVersion: FILE_CONSENT_VERSION } };
   if (!session.access && !session.refresh) return json({ ...shared, user: null });
   const { login: signedIn, data, displaced } = await rpcJson(session, env, deps, 'web_status', { p_consent: CONSENT_VERSION });
   if (!signedIn) return json({ ...shared, user: null, ...(displaced ? { displaced: true } : {}) }, 200, session.set);
@@ -175,6 +175,50 @@ const scanAsset = async (request, url, session, env, deps) => {
   return new Response(sheet.body, { headers });
 };
 
+// 파일 이름만 남긴다. 경로 · 제어 문자를 떼고 길이를 자른다 — 올린 사람의 폴더 구조가 서버에 남지 않게 한다
+const fileName = (raw) => {
+  if (typeof raw !== 'string') return '';
+  const base = raw.split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  return [...base].slice(0, 120).join('');
+};
+
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+const SEQ = /^(0|[1-9]\d{0,3})$/;
+
+// 저장한 파일 검사의 목록과 용량. 원본은 싣지 않는다
+const files = async (session, env, deps) => {
+  const state = await rpcJson(session, env, deps, 'web_file_status', { p_consent: FILE_CONSENT_VERSION });
+  if (!state.login) return json({ error: 'login', ...(state.displaced ? { reason: 'displaced' } : {}) }, 401, session.set);
+  if (!state.data) return json({ error: 'upstream' }, 502, session.set);
+  const res = await session.call((token) => select(env, deps, token, 'web_file_scans?select=id,kind,name,bytes,pages,at,summary,keep,sealed&order=at.desc&limit=100'));
+  if (res === null) return json({ error: 'login' }, 401, session.set);
+  if (!res.ok) return json({ error: 'upstream' }, 502, session.set);
+  return json({ status: state.data, files: await res.json() }, 200, session.set);
+};
+
+// 원본 한 조각을 올린다. 본문은 base64 글자뿐이어야 한다 — 그대로 DB 함수의 인자가 된다.
+// 서버는 원본을 풀지도 해석하지도 않는다. 크기 · 순서 · 형식의 확인은 DB 함수가 한다(db/web-files.sql)
+const putChunk = async (request, url, session, env, deps) => {
+  const id = url.searchParams.get('id') ?? '';
+  const seq = url.searchParams.get('seq') ?? '';
+  if (!UUID.test(id) || !SEQ.test(seq)) return json({ error: 'invalid' }, 400);
+  if (Number(request.headers.get('content-length') ?? 0) > 400_000) return json({ error: 'size' }, 413);
+  const data = await request.text();
+  if (!data || data.length > 400_000 || !BASE64.test(data)) return json({ error: 'invalid' }, 400);
+  return relay(session, env, deps, 'web_put_chunk', { p_id: id, p_seq: Number(seq), p_data: data });
+};
+
+const getChunk = async (url, session, env, deps) => {
+  const id = url.searchParams.get('id') ?? '';
+  const seq = url.searchParams.get('seq') ?? '';
+  if (!UUID.test(id) || !SEQ.test(seq)) return json({ error: 'invalid' }, 400);
+  const got = await rpcJson(session, env, deps, 'web_file_chunk', { p_id: id, p_seq: Number(seq), p_size: CHUNK_BYTES });
+  if (!got.login) return json({ error: 'login' }, 401, session.set);
+  // 없는 기록 · 남의 기록 · 원본을 두지 않은 기록은 구별하지 않고 없다고 답한다
+  if (typeof got.data !== 'string') return json({ error: 'not_found' }, 404, session.set);
+  return json({ data: got.data }, 200, session.set);
+};
+
 // 로그인이 필요한 나머지 길. DB 함수 하나를 부르고 결과를 그대로 돌려준다
 const relay = async (session, env, deps, name, args, after) => {
   const result = await rpcJson(session, env, deps, name, args);
@@ -193,6 +237,8 @@ const api = async (request, url, env, deps) => {
     const session = openSession(request, env, deps);
     if (path === '/api/auth/link') return link(url, session, env, deps);
     if (path === '/api/me') return me(session, env, deps);
+    if (path === '/api/files') return files(session, env, deps);
+    if (path === '/api/files/chunk') return getChunk(url, session, env, deps);
     if (path === '/api/history') {
       const res = await session.call((token) => select(env, deps, token, 'web_url_scans?select=id,host,path,at,summary&order=at.desc&limit=100'));
       if (res === null) return json({ error: 'login' }, 401, session.set);
@@ -209,6 +255,7 @@ const api = async (request, url, env, deps) => {
   const session = openSession(request, env, deps);
   if (path === '/api/scan-url') return scanUrl(request, url, session, env, deps);
   if (path === '/api/scan-asset') return scanAsset(request, url, session, env, deps);
+  if (path === '/api/files/chunk') return putChunk(request, url, session, env, deps);
   if (path === '/api/auth/logout') {
     if (session.access) await signOut(env, deps, session.access).catch(() => {});
     return json({ ok: true }, 200, clearCookies());
@@ -217,12 +264,28 @@ const api = async (request, url, env, deps) => {
   if (!body) return json({ error: 'invalid' }, 400);
   if (path === '/api/consent') {
     // 지금 판이 아닌 동의는 받지 않는다. 옛 화면이 보낸 동의로 새 조건에 동의한 것이 되면 안 된다
-    if (body.version !== CONSENT_VERSION) return json({ error: 'version' }, 409);
-    return relay(session, env, deps, 'web_agree', { p_version: CONSENT_VERSION });
+    if (body.version !== CONSENT_VERSION && body.version !== FILE_CONSENT_VERSION) return json({ error: 'version' }, 409);
+    return relay(session, env, deps, 'web_agree', { p_version: body.version });
   }
   if (path === '/api/scan-finish') {
     if (!UUID.test(body.scan ?? '')) return json({ error: 'invalid' }, 400);
     return relay(session, env, deps, 'web_finish_scan', { p_scan: body.scan, p_summary: summaryOf(body.summary) });
+  }
+  if (path === '/api/files/begin') {
+    const name = fileName(body.name);
+    if ((body.kind !== 'zip' && body.kind !== 'html') || !name || !Number.isInteger(body.bytes) || body.bytes < 1) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_begin_file', {
+      p_kind: body.kind, p_name: name, p_bytes: body.bytes, p_pages: count(body.pages) > 1000 ? 1000 : count(body.pages),
+      p_summary: { ...summaryOf(body.summary), pages: count(body.pages) }, p_consent: FILE_CONSENT_VERSION,
+    });
+  }
+  if (path === '/api/files/seal') {
+    if (!UUID.test(body.id ?? '')) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_seal_file', { p_id: body.id });
+  }
+  if (path === '/api/files/delete') {
+    if (body.id !== undefined && !UUID.test(body.id)) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_delete_files', { p_id: body.id ?? null });
   }
   if (path === '/api/history/delete') {
     if (body.id !== undefined && !UUID.test(body.id)) return json({ error: 'invalid' }, 400);
