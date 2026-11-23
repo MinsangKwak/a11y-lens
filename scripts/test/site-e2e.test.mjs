@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, extname, normalize } from 'node:path';
+import { makeZip } from './make-zip.mjs';
 
 const root = fileURLToPath(new URL('../../dist/site/', import.meta.url));
 if (!(await stat(join(root, 'index.html')).catch(() => null))) {
@@ -114,6 +115,52 @@ test('레퍼런스: btn_primary 검색과 팝업 방식 보기', async () => {
   const popups = await page.locator('#code-list').innerText();
   assert.match(popups, /윈도우 팝업 요청/);
   assert.match(popups, /커스텀 레이어 표시 후보/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('레퍼런스: ZIP 을 고르면 바로 풀어 분석하고 사용량을 보여 준다', async () => {
+  const { page, errors } = await open('/reference/');
+  const zip = makeZip([
+    { path: 'p/src/a.html', content: '<button class="btn zip_only">확인</button>' },
+    { path: 'p/src/b.js', content: 'window.open("/a", "a", "width=300");' },
+    { path: 'p/node_modules/x/c.js', content: 'x' },
+    { path: 'p/src/s.css', content: 'body{}' },
+  ]);
+  await page.setInputFiles('#pick-files', { name: 'project.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
+  await page.waitForFunction(() => document.getElementById('code-status').textContent.includes('2개 파일을 분석했습니다'));
+  assert.equal(await page.locator('#code-origin').innerText(), 'project.zip');
+  assert.match(await page.locator('#usage-count-text').innerText(), /^2 \/ 200개$/);
+  assert.match(await page.locator('#usage-origin').innerText(), /건너뛴 파일 2개/);
+  assert.match(await page.locator('#code-list').innerText(), /\.zip_only/);
+  // ZIP 이 아닌 것을 .zip 으로 올리면 이유를 말한다
+  await page.setInputFiles('#pick-files', { name: 'broken.zip', mimeType: 'application/zip', buffer: Buffer.from('not a zip at all, just text') });
+  await page.waitForFunction(() => document.getElementById('code-status').textContent.includes('ZIP 파일이 아니거나'));
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('레퍼런스: 끌어다 놓아도 분석하고, 개수 한도를 넘으면 넘은 양을 보여 준다', async () => {
+  const { page, errors } = await open('/reference/');
+  const drop = (target, files) => page.evaluate(([target, files]) => {
+    const data = new DataTransfer();
+    for (const [name, body] of files) data.items.add(new File([body], name, { type: 'text/plain' }));
+    const zone = document.getElementById(target);
+    zone.dispatchEvent(new DragEvent('dragenter', { dataTransfer: data, bubbles: true, cancelable: true }));
+    const over = zone.classList.contains('over');
+    zone.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+    return over;
+  }, [target, files]);
+  assert.equal(await drop('drop-code', [['one.html', '<button class="dropped_btn">a</button>']]), true, '끌고 들어오면 표시가 바뀐다');
+  await page.waitForFunction(() => document.getElementById('code-status').textContent.includes('1개 파일을 분석했습니다'));
+  assert.match(await page.locator('#code-list').innerText(), /\.dropped_btn/);
+  assert.equal(await page.locator('#drop-code').evaluate((n) => n.classList.contains('over')), false);
+
+  await drop('drop-code', Array.from({ length: 201 }, (_, i) => [`${i}.js`, 'x']));
+  await page.waitForFunction(() => document.getElementById('code-status').textContent.includes('201개입니다'));
+  assert.match(await page.locator('#usage-count-text').innerText(), /201 \/ 200개 · 한도 초과/);
+  // 한도를 넘으면 앞선 결과를 그대로 둔다
+  assert.match(await page.locator('#code-list').innerText(), /\.dropped_btn/);
   assert.deepEqual(errors, []);
   await page.close();
 });
