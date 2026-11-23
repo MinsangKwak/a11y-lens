@@ -1,0 +1,221 @@
+'use strict';
+// 체험판의 서버. 정적 파일은 그대로 자산이 맡고, 여기는 /api/ 만 받는다.
+// 하는 일은 셋이다 — 로그인 교환, 주소 검사용 문서 가져오기, 계정별 사용량·기록 중계.
+// 검사 판정은 여기서 하지 않는다. 받아 온 문서를 브라우저가 packages/core 로 잰다(지침 2장)
+
+import { CONSENT_VERSION, FREE, LIMITS, PROVIDER_LABEL } from './lib/plans.js';
+import { checkUrl } from './lib/guard.js';
+import { fetchPublic } from './lib/fetcher.js';
+import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
+import { authorizeUrl, configured, exchangeCode, identityOf, rpc, select, signOut } from './lib/supabase.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// 로그인 뒤 돌아갈 자리. 받은 주소로 그대로 보내면 남의 사이트로 넘기는 통로가 된다
+const NEXT = ['/try/', '/account/', '/pricing/'];
+
+const json = (data, status = 200, cookies = []) => {
+  const headers = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  for (const c of cookies) headers.append('set-cookie', c);
+  return new Response(JSON.stringify(data), { status, headers });
+};
+
+const redirect = (location, cookies = []) => {
+  const headers = new Headers({ location, 'cache-control': 'no-store' });
+  for (const c of cookies) headers.append('set-cookie', c);
+  return new Response(null, { status: 302, headers });
+};
+
+const providersOf = (env) => (env.AUTH_PROVIDERS ?? '').split(',').map((s) => s.trim()).filter((p) => p in PROVIDER_LABEL);
+
+const readJson = async (request) => {
+  if (!(request.headers.get('content-type') ?? '').startsWith('application/json')) return null;
+  try {
+    const body = JSON.parse(await request.text());
+    return body && typeof body === 'object' ? body : null;
+  } catch {
+    return null;
+  }
+};
+
+// DB 함수가 돌려준 JSON. 실패는 null 로 모은다 — 호출한 쪽이 502 로 답한다
+const rpcJson = async (session, env, deps, name, args) => {
+  const res = await session.call((token) => rpc(env, deps, token, name, args));
+  if (res === null) return { login: false };
+  if (!res.ok) return { login: true, data: null };
+  return { login: true, data: await res.json().catch(() => null) };
+};
+
+const count = (value) => (Number.isInteger(value) && value >= 0 && value <= 1000000 ? value : 0);
+
+// 서버에 남기는 검사 결과는 수치뿐이다. 선택자·글귀·화면은 받지 않는다(지침 5장)
+const summaryOf = (raw) => ({
+  scanned: count(raw?.scanned),
+  fail: count(raw?.fail),
+  undeterminable: count(raw?.undeterminable),
+  issues: count(raw?.issues),
+  stylesFound: count(raw?.stylesFound),
+  stylesApplied: count(raw?.stylesApplied),
+});
+
+const login = async (url, env) => {
+  const provider = url.searchParams.get('provider') ?? '';
+  if (!providersOf(env).includes(provider)) return json({ error: 'provider' }, 400);
+  const next = NEXT.includes(url.searchParams.get('next')) ? url.searchParams.get('next') : '/try/';
+  const { verifier, challenge } = await pkcePair();
+  // 교환에 쓸 검증값은 10분만 둔다. 로그인 창을 열어 둔 채 방치한 요청은 버린다
+  return redirect(authorizeUrl(env, provider, `${url.origin}/api/auth/callback`, challenge), [cookie(COOKIE.pkce, `${verifier}|${next}`, 600)]);
+};
+
+const callback = async (request, url, env, deps) => {
+  const [verifier, next] = (parseCookies(request.headers.get('cookie'))[COOKIE.pkce] ?? '').split('|');
+  const back = NEXT.includes(next) ? next : '/try/';
+  const forget = cookie(COOKIE.pkce, '', 0);
+  const code = url.searchParams.get('code');
+  if (!code || !verifier) return redirect('/account/?login=failed', [forget]);
+  const res = await exchangeCode(env, deps, code, verifier).catch(() => null);
+  const cookies = res?.ok ? sessionCookies(await res.json().catch(() => null)) : null;
+  if (!cookies) return redirect('/account/?login=failed', [forget]);
+  return redirect(back, [forget, ...cookies]);
+};
+
+const me = async (session, env, deps) => {
+  const shared = { configured: true, providers: providersOf(env).map((id) => ({ id, label: PROVIDER_LABEL[id] })), limits: FREE, consentVersion: CONSENT_VERSION };
+  if (!session.access && !session.refresh) return json({ ...shared, user: null });
+  const { login: signedIn, data } = await rpcJson(session, env, deps, 'web_status', { p_consent: CONSENT_VERSION });
+  if (!signedIn) return json({ ...shared, user: null }, 200, session.set);
+  if (!data) return json({ error: 'upstream' }, 502, session.set);
+  return json({ ...shared, user: identityOf(session.access), status: data }, 200, session.set);
+};
+
+const scanUrl = async (request, url, session, env, deps) => {
+  const body = await readJson(request);
+  // 내부 주소는 로그인 여부를 묻기 전에 거른다. 한도를 쓰지도, 바깥으로 요청을 보내지도 않는다
+  const checked = checkUrl(body?.url, url.hostname);
+  if (!checked.ok) return json({ error: 'blocked', reason: checked.reason }, 400);
+
+  const state = await rpcJson(session, env, deps, 'web_status', { p_consent: CONSENT_VERSION });
+  if (!state.login) return json({ error: 'login' }, 401, session.set);
+  if (!state.data) return json({ error: 'upstream' }, 502, session.set);
+  if (!state.data.consent) return json({ error: 'consent' }, 403, session.set);
+  // 한도를 넘긴 계정으로는 바깥에 요청을 보내지 않는다. 실제 차감은 문서를 받은 뒤에 한다 —
+  // 열리지 않는 주소 때문에 횟수를 잃지 않게 하려는 것이다
+  if (state.data.used >= state.data.daily && state.data.bonus <= 0) return json({ error: 'quota', status: state.data }, 429, session.set);
+
+  const page = await fetchPublic(checked.url.href, 'page', { deps, selfHost: url.hostname });
+  if (!page.ok) return json({ error: 'fetch', reason: page.reason, status: page.status }, 422, session.set);
+
+  // 기록에는 호스트와 경로만 남긴다. 물음표 뒤에는 토큰·검색어 같은 것이 실려 오므로 버린다
+  const final = new URL(page.finalUrl);
+  const begun = await rpcJson(session, env, deps, 'web_begin_scan', { p_host: final.hostname, p_path: final.pathname.slice(0, 500), p_consent: CONSENT_VERSION });
+  if (!begun.data?.ok) {
+    await page.body.cancel().catch(() => {});
+    if (begun.data?.reason === 'quota') return json({ error: 'quota' }, 429, session.set);
+    if (begun.data?.reason === 'consent') return json({ error: 'consent' }, 403, session.set);
+    return json({ error: begun.login ? 'upstream' : 'login' }, begun.login ? 502 : 401, session.set);
+  }
+
+  const headers = new Headers({
+    // 받아 온 남의 문서다. 이 출처에서 문서로 해석되지 않게 바이트로만 내려보낸다
+    'content-type': 'application/octet-stream',
+    'content-disposition': 'attachment',
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'no-store',
+    'x-scan-id': begun.data.id,
+    'x-final-url': page.finalUrl,
+    'x-charset': page.charset,
+    'x-usage': JSON.stringify(begun.data.status),
+  });
+  for (const c of session.set) headers.append('set-cookie', c);
+  return new Response(page.body, { headers });
+};
+
+const scanAsset = async (request, url, session, env, deps) => {
+  const body = await readJson(request);
+  if (!UUID.test(body?.scan ?? '')) return json({ error: 'invalid' }, 400);
+  const checked = checkUrl(body?.url, url.hostname);
+  if (!checked.ok) return json({ error: 'blocked', reason: checked.reason }, 400);
+  // 스타일시트는 방금 시작한 검사에 딸린 것만, 정해 둔 개수까지 받는다. 세지 않으면 이 길이 아무 CSS 나 받아 주는 대리 서버가 된다
+  const used = await rpcJson(session, env, deps, 'web_use_asset', { p_scan: body.scan, p_max: LIMITS.stylesPerScan });
+  if (!used.login) return json({ error: 'login' }, 401, session.set);
+  if (used.data !== true) return json({ error: 'limit' }, 429, session.set);
+  const sheet = await fetchPublic(checked.url.href, 'style', { deps, selfHost: url.hostname });
+  if (!sheet.ok) return json({ error: 'fetch', reason: sheet.reason, status: sheet.status }, 422, session.set);
+  const headers = new Headers({ 'content-type': 'application/octet-stream', 'content-disposition': 'attachment', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store', 'x-charset': sheet.charset });
+  for (const c of session.set) headers.append('set-cookie', c);
+  return new Response(sheet.body, { headers });
+};
+
+// 로그인이 필요한 나머지 길. DB 함수 하나를 부르고 결과를 그대로 돌려준다
+const relay = async (session, env, deps, name, args, after) => {
+  const result = await rpcJson(session, env, deps, name, args);
+  if (!result.login) return json({ error: 'login' }, 401, session.set);
+  if (result.data === null) return json({ error: 'upstream' }, 502, session.set);
+  return after ? after(result.data) : json({ ok: true, result: result.data }, 200, session.set);
+};
+
+const api = async (request, url, env, deps) => {
+  const path = url.pathname;
+  if (!configured(env)) return path === '/api/me' && request.method === 'GET' ? json({ configured: false }) : json({ error: 'unconfigured' }, 503);
+
+  if (request.method === 'GET') {
+    if (path === '/api/auth/login') return login(url, env);
+    if (path === '/api/auth/callback') return callback(request, url, env, deps);
+    const session = openSession(request, env, deps);
+    if (path === '/api/me') return me(session, env, deps);
+    if (path === '/api/history') {
+      const res = await session.call((token) => select(env, deps, token, 'web_url_scans?select=id,host,path,at,summary&order=at.desc&limit=100'));
+      if (res === null) return json({ error: 'login' }, 401, session.set);
+      if (!res.ok) return json({ error: 'upstream' }, 502, session.set);
+      return json({ scans: await res.json() }, 200, session.set);
+    }
+    return json({ error: 'not_found' }, 404);
+  }
+
+  if (request.method !== 'POST') return json({ error: 'method' }, 405);
+  // 쿠키로 로그인을 확인하므로 다른 사이트가 대신 보낸 요청을 막는다. SameSite 에 더해 출처를 직접 본다
+  if (request.headers.get('origin') !== url.origin) return json({ error: 'origin' }, 403);
+
+  const session = openSession(request, env, deps);
+  if (path === '/api/scan-url') return scanUrl(request, url, session, env, deps);
+  if (path === '/api/scan-asset') return scanAsset(request, url, session, env, deps);
+  if (path === '/api/auth/logout') {
+    if (session.access) await signOut(env, deps, session.access).catch(() => {});
+    return json({ ok: true }, 200, clearCookies());
+  }
+  const body = await readJson(request);
+  if (!body) return json({ error: 'invalid' }, 400);
+  if (path === '/api/consent') {
+    // 지금 판이 아닌 동의는 받지 않는다. 옛 화면이 보낸 동의로 새 조건에 동의한 것이 되면 안 된다
+    if (body.version !== CONSENT_VERSION) return json({ error: 'version' }, 409);
+    return relay(session, env, deps, 'web_agree', { p_version: CONSENT_VERSION });
+  }
+  if (path === '/api/scan-finish') {
+    if (!UUID.test(body.scan ?? '')) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_finish_scan', { p_scan: body.scan, p_summary: summaryOf(body.summary) });
+  }
+  if (path === '/api/history/delete') {
+    if (body.id !== undefined && !UUID.test(body.id)) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_delete_scans', { p_id: body.id ?? null });
+  }
+  if (path === '/api/account/delete') {
+    // 되돌릴 수 없는 일이라 화면이 확인 문구를 그대로 보내야 한다. 잘못 눌린 요청 한 번으로 지워지지 않게 한다
+    if (body.confirm !== 'delete') return json({ error: 'confirm' }, 400);
+    return relay(session, env, deps, 'web_delete_account', {}, () => json({ ok: true }, 200, clearCookies()));
+  }
+  return json({ error: 'not_found' }, 404);
+};
+
+export const handle = async (request, env, deps = { fetch: (...args) => fetch(...args) }) => {
+  const url = new URL(request.url);
+  if (url.pathname.startsWith('/api/')) {
+    try {
+      return await api(request, url, env, deps);
+    } catch {
+      // 실패한 이유를 응답에 싣지 않는다. 주소·토큰이 섞여 나갈 수 있다
+      return json({ error: 'server' }, 500);
+    }
+  }
+  return env.ASSETS.fetch(request);
+};
+
+export default { fetch: (request, env) => handle(request, env) };
