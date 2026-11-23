@@ -50,13 +50,30 @@ const open = async (path) => {
   return { page, errors };
 };
 
-test('검사 스튜디오: 수정본을 대조하면 네 갈래로 나누고 추천색을 낸다', async () => {
+// 검사 흐름의 결과가 찰 때까지 기다린다
+const done = (page) => page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
+const runSample = async (page, key) => {
+  await page.check('input[name="kind"][value="sample"]');
+  await page.selectOption('#sample', key);
+  await page.click('#run');
+  await done(page);
+};
+
+test('검사 흐름: 범위 → 대상 → 결과 순서로 열리고, 수정본을 대조하면 네 갈래로 나눈다', async () => {
   const { page, errors } = await open('/try/');
-  await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
+  assert.equal(await page.locator('#step-source').isHidden(), true, '처음에는 범위 단계만 보인다');
+  assert.equal(await page.locator('#step-result').isHidden(), true);
+  await page.click('#to-source');
+  assert.equal(await page.locator('#step-scope').isHidden(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'step-source-title', '새 단계의 제목으로 초점이 간다');
+  assert.match(await page.locator('#scope-recap').innerText(), /명암비\(본문 4\.5 : 1 · 큰 글씨 3 : 1\) \+ 접근성 규칙 60개/);
+  await runSample(page, 'before');
+  assert.equal(await page.locator('#steps li[aria-current="step"]').count(), 2, '결과와 이어서 확인이 함께 켜진다');
   const first = await page.locator('#contrast').innerText();
   assert.match(first, /추천색 #767676/, '흰 바탕 #999 안내 문구에 #767676 을 제안한다');
-  await page.selectOption('#sample', 'after');
-  await page.waitForFunction(() => !document.getElementById('compare').hidden, null, { timeout: 30000 });
+  assert.equal(await page.locator('#compare').isHidden(), true, '첫 검사는 대조할 것이 없다');
+  await page.click('#again');
+  await runSample(page, 'after');
   const counts = await page.locator('#compare-counts').innerText();
   assert.match(counts, /계속 확인 1/);
   assert.match(counts, /요소 재확인 1/);
@@ -65,6 +82,79 @@ test('검사 스튜디오: 수정본을 대조하면 네 갈래로 나누고 추
   const list = await page.locator('#compare-list').innerText();
   assert.match(list, /2\.85 : 1 → 3\.45 : 1/, '덜 고친 자리는 변화량과 함께 남는다');
   assert.match(list, /잴 수 없음 → 6\.7 : 1/, '고친 자리는 수정본의 실측값을 보여 준다');
+  assert.equal(await page.locator('#step-next a[href="/first-click/"]').count(), 1, '결과 뒤에 이어서 쓸 도구가 있다');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('검사 흐름: 고르지 않은 검사는 결과에서 빠지고, 하나도 고르지 않으면 넘어가지 않는다', async () => {
+  const { page, errors } = await open('/try/');
+  await page.uncheck('#scope-contrast');
+  await page.uncheck('#scope-axe');
+  await page.click('#to-source');
+  assert.match(await page.locator('#scope-status').innerText(), /하나 이상/);
+  assert.equal(await page.locator('#step-source').isHidden(), true);
+  await page.check('#scope-axe');
+  await page.click('#to-source');
+  assert.equal(await page.locator('#scope-recap').innerText(), '검사 범위 · 접근성 규칙 60개');
+  await runSample(page, 'before');
+  assert.equal(await page.locator('#sec-contrast').isHidden(), true);
+  const summary = await page.locator('#summary').innerText();
+  assert.doesNotMatch(summary, /명암비 미달/);
+  assert.match(summary, /규칙 위반 [1-9]/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('검사 흐름: ZIP 의 화면마다 스타일을 입혀 검사하고, 못 입힌 스타일과 수정본 대조를 알린다', async () => {
+  const { page } = await open('/try/');
+  const site = (noteColor) => Buffer.from(makeZip([
+    { path: 'site/index.html', content: '<!doctype html><html lang="ko"><head><title>홈</title><link rel="stylesheet" href="css/main.css"><link rel="stylesheet" href="https://cdn.example.com/x.css"></head><body><h1>제목</h1><p class="note">옅은 안내 문구</p></body></html>' },
+    { path: 'site/sub/about.html', content: '<!doctype html><html lang="ko"><head><title>소개</title><link rel="stylesheet" href="/css/main.css"></head><body><h1>소개</h1><p class="note">옅은 안내 문구</p></body></html>' },
+    { path: 'site/css/main.css', content: `body{color:#222;background:#fff}.note{color:${noteColor}}` },
+    { path: 'site/node_modules/x/skip.html', content: '<p>x</p>' },
+  ]));
+  await page.click('#to-source');
+  await page.setInputFiles('#pick-zip', { name: 'site.zip', mimeType: 'application/zip', buffer: site('#999') });
+  await page.waitForFunction(() => document.getElementById('source-status').textContent.includes('화면 2개를 찾았습니다'));
+  assert.match(await page.locator('#zip-pages-text').innerText(), /^2 \/ 20개$/);
+  await page.click('#run');
+  await done(page);
+  const rows = await page.locator('#pages tbody tr').allInnerTexts();
+  assert.equal(rows.length, 2);
+  // ZIP 의 스타일시트가 입혀졌으면 .note 의 #999 가 미달로 잡힌다. 입혀지지 않았다면 기본 검정이라 0 이 나온다
+  assert.match(rows[0], /site\/index\.html\s+2\s+1\s+0\s+0\s+1 \/ 2개 반영 · 수치 주의/);
+  assert.match(rows[1], /site\/sub\/about\.html\s+2\s+1\s+0\s+0\s+1 \/ 1개 반영$/, '뿌리부터 적은 경로도 찾는다');
+  assert.match(await page.locator('#summary').innerText(), /스타일시트 1개 미반영/);
+  assert.match(await page.locator('#source-notes').innerText(), /2개 중 1개를 반영하지 못했습니다/);
+  assert.match(await page.locator('#contrast').innerText(), /2\.85 : 1/);
+  // 표에서 다른 화면을 고르면 그 화면의 상세로 바뀐다
+  await page.click('#pages tbody tr:nth-child(2) button');
+  await page.waitForFunction(() => document.getElementById('preview-title').textContent.includes('about.html'));
+  assert.equal(await page.locator('#source-notes li').count(), 0, '다 입힌 화면에는 주의가 없다');
+  assert.equal(await page.locator('#compare').isHidden(), true, '같은 번의 다른 화면과는 대조하지 않는다');
+  // 고친 ZIP 을 다시 넣으면 같은 경로의 화면끼리 대조한다
+  await page.click('#again');
+  await page.setInputFiles('#pick-zip', { name: 'site-fixed.zip', mimeType: 'application/zip', buffer: site('#595959') });
+  await page.waitForFunction(() => document.getElementById('source-status').textContent.includes('화면 2개를 찾았습니다'));
+  await page.click('#run');
+  await done(page);
+  assert.match(await page.locator('#pages tbody tr').first().innerText(), /site\/index\.html\s+2\s+0\s+0/);
+  assert.match(await page.locator('#compare-counts').innerText(), /개선 확인 1/);
+  assert.match(await page.locator('#compare-list').innerText(), /2\.85 : 1 → 7 : 1/);
+  await page.close();
+});
+
+test('검사 흐름: 주소 칸은 준비 중이라고 말하고 검사 버튼을 내놓지 않는다', async () => {
+  const { page, errors } = await open('/try/');
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
+  assert.match(await page.locator('#kind-url').innerText(), /주소 검사는 준비 중입니다/);
+  assert.equal(await page.locator('#run').isHidden(), true);
+  await page.check('input[name="kind"][value="html"]');
+  await page.click('#run');
+  assert.match(await page.locator('#source-status').innerText(), /HTML 을 넣어 주세요/);
+  assert.equal(await page.locator('#step-result').isHidden(), true);
   assert.deepEqual(errors, []);
   await page.close();
 });
