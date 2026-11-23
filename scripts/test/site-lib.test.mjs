@@ -7,6 +7,7 @@ import test from 'node:test';
 import { scanSources, pickFiles, sizeText, isSkippedDir, SAMPLE_SOURCES, LIMITS } from '../../site/lib/code-scan.js';
 import { listZip, readEntry, ZipError } from '../../site/lib/zip.js';
 import { makeZip } from './make-zip.mjs';
+import { pagesOf, baseOf, findSheet, sourceNotes } from '../../site/lib/zip-site.js';
 import { comparePixels, sameAspect, fitSize, percentText, checklistRate, TOLERANCE } from '../../site/lib/image-compare.js';
 import { normalizeColor, toHash, fromHash, shownRatio } from '../../site/lib/contrast-tool.js';
 import * as checklist from '../../site/lib/checklist.js';
@@ -182,6 +183,45 @@ test('ZIP: ZIP 이 아닌 파일 · 암호가 걸린 항목은 이유를 대고 
   assert.throws(() => listZip(new Uint8Array(4)), ZipError);
   const locked = makeZip([{ path: 'a.js', content: 'x', flags: 0x801 }]);
   await assert.rejects(readEntry(locked, listZip(locked)[0]), /암호/);
+});
+
+// ── ZIP 으로 받은 사이트 ─────────────────────────────────────────────────────
+const entry = (path) => ({ path, name: path.slice(path.lastIndexOf('/') + 1) });
+
+test('ZIP 사이트: 화면은 얕은 폴더 · index 먼저 고르고 빌드 산출물 폴더는 뺀다', () => {
+  const { pages, more } = pagesOf(['p/sub/a.html', 'p/b.htm', 'p/index.html', 'p/node_modules/x/c.html', 'p/dist/d.html', 'p/s.css'].map(entry));
+  assert.deepEqual(pages.map((p) => p.path), ['p/index.html', 'p/b.htm', 'p/sub/a.html']);
+  assert.equal(more, 0);
+});
+
+test('ZIP 사이트: 화면 수 한도의 바로 위와 아래', () => {
+  const many = (n) => Array.from({ length: n }, (_, i) => entry(`p/${String(i).padStart(3, '0')}.html`));
+  assert.deepEqual([pagesOf(many(LIMITS.pages)).pages.length, pagesOf(many(LIMITS.pages)).more], [LIMITS.pages, 0]);
+  assert.deepEqual([pagesOf(many(LIMITS.pages + 1)).pages.length, pagesOf(many(LIMITS.pages + 1)).more], [LIMITS.pages, 1]);
+});
+
+test('ZIP 사이트: 스타일시트는 상대 경로 · 뿌리 경로로 찾고 바깥 주소는 찾지 않는다', () => {
+  const byPath = new Map([['p/css/main.css', 'main'], ['p/한글 폴더/a.css', 'ko']]);
+  const resolve = (href, page) => new URL(href, baseOf(page)).href;
+  assert.equal(findSheet(byPath, resolve('css/main.css?v=3', 'p/index.html'), 'p/index.html'), 'main');
+  assert.equal(findSheet(byPath, resolve('../css/main.css', 'p/sub/a.html'), 'p/sub/a.html'), 'main');
+  // 폴더째 압축하면 "/css/…" 의 뿌리는 그 폴더다
+  assert.equal(findSheet(byPath, resolve('/css/main.css', 'p/sub/a.html'), 'p/sub/a.html'), 'main');
+  assert.equal(findSheet(byPath, resolve('a.css', 'p/한글 폴더/b.html'), 'p/한글 폴더/b.html'), 'ko');
+  assert.equal(findSheet(byPath, resolve('css/none.css', 'p/index.html'), 'p/index.html'), null);
+  assert.equal(findSheet(byPath, 'https://cdn.example.com/css/main.css', 'p/index.html'), null);
+  assert.equal(findSheet(byPath, null, 'p/index.html'), null);
+});
+
+test('ZIP 사이트: 반영하지 못한 스타일은 주의로 알리고, 다 반영했으면 알리지 않는다', () => {
+  const base = { stylesFound: 2, stylesApplied: 2, imports: 0, scripts: 0, frames: 0 };
+  assert.deepEqual(sourceNotes(base), []);
+  const missed = sourceNotes({ ...base, stylesApplied: 1 });
+  assert.equal(missed.length, 1);
+  assert.equal(missed[0].warn, true);
+  assert.match(missed[0].text, /2개 중 1개/);
+  assert.equal(sourceNotes({ ...base, imports: 1 })[0].warn, true);
+  assert.equal(sourceNotes({ ...base, scripts: 3 })[0].warn, false);
 });
 
 // ── 시안 비교 ───────────────────────────────────────────────────────────────
