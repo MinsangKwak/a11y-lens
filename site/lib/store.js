@@ -11,7 +11,11 @@ export const KEYS = {
   checklist: 'checklist.v1',
   // 마지막으로 확인한 주소 검사 사용량. 숫자만 두고 누구인지는 남기지 않는다
   account: 'account.v1',
+  recent: 'recent.v1',
+  motion: 'motion.v1',
 };
+
+export const SESSION_KEYS = { work: 'work.v1' };
 
 export const read = (key, fallback) => {
   try {
@@ -31,10 +35,36 @@ export const write = (key, value) => {
   }
 };
 
+export const readSession = (key, fallback) => {
+  try {
+    const raw = sessionStorage.getItem(PREFIX + key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+};
+
+export const writeSession = (key, value) => {
+  try {
+    sessionStorage.setItem(PREFIX + key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const clearWork = () => {
+  let ok = true;
+  try { localStorage.removeItem(PREFIX + KEYS.recent); } catch { ok = false; }
+  try { sessionStorage.removeItem(PREFIX + SESSION_KEYS.work); } catch { ok = false; }
+  return ok;
+};
+
 // 이 사이트가 남긴 기록만 지운다. 같은 출처의 다른 저장값은 건드리지 않는다
 export const clear = () => {
   try {
     for (const key of Object.values(KEYS)) localStorage.removeItem(PREFIX + key);
+    for (const key of Object.values(SESSION_KEYS)) sessionStorage.removeItem(PREFIX + key);
     return true;
   } catch {
     return false;
@@ -43,8 +73,10 @@ export const clear = () => {
 
 export const count = () => {
   try {
-    return Object.values(KEYS).filter((key) => localStorage.getItem(PREFIX + key) !== null).length;
+    return Object.values(KEYS).filter((key) => localStorage.getItem(PREFIX + key) !== null).length
+      + Object.values(SESSION_KEYS).filter((key) => sessionStorage.getItem(PREFIX + key) !== null).length;
   } catch {
     return 0;
   }
 };
+
