@@ -8,6 +8,7 @@ const PREFIX = 'a11y-lens:';
 // 지울 때 빠뜨리지 않게 남기는 기록의 이름을 한곳에 모은다
 export const KEYS = {
   firstClick: 'first-click.v1',
+  checklist: 'checklist.v1',
 };
 
 export const read = (key, fallback) => {
