@@ -90,7 +90,7 @@ pnpm site:deploy                   # 빌드 후 배포
 - 새 의존성은 없습니다. 코드 레퍼런스는 파서 라이브러리 대신 작은 어휘 분석기로 읽고, 고른 코드는 실행하지 않습니다.
 - 재검수 비교의 "요소 재확인"은 `runner.js`가 직전에 걸렸던 선택자가 수정본에 남아 있는지 재서 넘긴 값으로 가릅니다. 고쳐진 자리의 실측값도 같은 `AUDIT`으로 잽니다.
 - 페이지의 CSP는 `connect-src 'none'`이 기본입니다. 고른 파일과 입력은 서버로 가지 않습니다. 로그인이 켜진 빌드에서 서버를 부르는 세 화면(`/try/` · `/pricing/` · `/account/`)만 `'self'`로 열립니다.
-- `pnpm site:test`가 규칙 34건, 서버 경계 29건, 브라우저 시나리오 16건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
+- `pnpm site:test`가 규칙 34건, 서버 경계 30건, 브라우저 시나리오 16건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
 
 ## 주소 검사와 로그인
 
@@ -135,9 +135,30 @@ pnpm site:deploy                   # 빌드 후 배포
 
 1. **Supabase 프로젝트**를 만듭니다(데스크톱용이 있으면 그것을 씁니다). SQL Editor 에서 `db/schema.sql`, `db/web.sql` 순으로 실행합니다.
 2. **보관 기간 작업**을 겁니다. Database → Extensions 에서 `pg_cron`을 켜고 `db/web.sql` 맨 아래 주석의 `cron.schedule`을 실행합니다. 이 작업이 없으면 다시 오지 않는 계정의 기록이 30일 뒤에도 남아 동의 창의 문장이 거짓이 됩니다.
-3. **로그인 제공자**를 켭니다. Authentication → Providers 에서 쓸 제공자(GitHub · Google · 카카오)에 각 제공자에서 만든 OAuth 앱의 ID 와 비밀을 넣습니다. 제공자 쪽 콜백 주소는 Supabase 가 화면에 보여 주는 `https://<프로젝트>.supabase.co/auth/v1/callback`입니다.
-4. **돌아올 주소**를 넣습니다. Authentication → URL Configuration 의 Redirect URLs 에 `https://a11y-lens.<서브도메인>.workers.dev/api/auth/callback`을 더합니다.
-5. **`wrangler.jsonc`의 `vars`**에 Project URL 과 publishable(또는 `anon`) 키, 켠 제공자를 적고 `main`에 반영합니다. 두 값은 공개해도 되는 값입니다. `service_role` · secret 키는 넣지 않습니다.
+3. **로그인 제공자 셋**을 켭니다. Authentication → Providers 에서 GitHub · Google · Kakao 를 각각 켜고, 제공자에서 만든 OAuth 앱의 ID 와 비밀을 넣습니다. 세 곳 모두 콜백 주소는 Supabase 가 그 화면에 보여 주는 `https://<프로젝트>.supabase.co/auth/v1/callback` 하나입니다. 이 사이트의 주소가 아닙니다.
+
+   | 제공자 | 앱을 만드는 곳 | 넣을 값 | 살필 것 |
+   | --- | --- | --- | --- |
+   | GitHub | Settings → Developer settings → OAuth Apps → New OAuth App | Client ID · Client secret | Authorization callback URL 에 위 콜백 주소 |
+   | Google | Google Cloud Console → API 및 서비스 → OAuth 동의 화면을 만든 뒤 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션) | 클라이언트 ID · 보안 비밀 | 승인된 리디렉션 URI 에 위 콜백 주소. 동의 화면이 "테스트" 상태면 등록한 테스트 사용자만 로그인됩니다 |
+   | 카카오 | Kakao Developers → 내 애플리케이션 → 앱 추가 → 카카오 로그인 활성화 | REST API 키 · Client Secret(보안 탭에서 발급) | Redirect URI 에 위 콜백 주소. 동의 항목에서 닉네임 · 프로필 사진 · 카카오계정(이메일)을 켭니다 |
+
+   카카오의 이메일 동의 항목은 앱 설정에 따라 켤 수 없을 수 있습니다(비즈 앱 전환이 필요하다고 알고 있으나 이 문서를 쓰며 확인하지 못했습니다). 이메일을 받지 못하면 Supabase 의 Kakao 설정에서 "Allow users without an email"을 켜야 로그인됩니다. 메뉴 이름은 각 콘솔에서 바뀔 수 있습니다.
+4. **한 사람 한 계정**을 위해 Authentication → Sign In / Providers 의 "Allow manual linking"을 켭니다. 아래 "한 사람 한 계정"에 이유가 있습니다.
+5. **돌아올 주소**를 넣습니다. Authentication → URL Configuration 의 Redirect URLs 에 `https://a11y-lens.<서브도메인>.workers.dev/api/auth/callback`을 더합니다.
+6. **`wrangler.jsonc`의 `vars`**에 Project URL 과 publishable(또는 `anon`) 키, 켠 제공자를 적고 `main`에 반영합니다. 두 값은 공개해도 되는 값입니다. `service_role` · secret 키는 넣지 않습니다.
+
+### 한 사람 한 계정
+
+한 사람이 제공자마다 계정을 따로 가지면 무료 한도가 제공자 수만큼 늘어납니다. 두 겹으로 묶습니다.
+
+- **이메일이 같으면 자동으로 한 계정입니다.** Supabase 는 제공자가 확인해 준 이메일이 같은 로그인을 같은 사용자에 잇습니다. GitHub 과 Google 을 같은 이메일로 쓰는 사람은 어느 쪽으로 들어와도 같은 사용량과 기록을 씁니다.
+- **이메일이 다르거나 없으면 직접 잇습니다.** `/account/`의 "연결된 로그인"에서 로그인한 채로 다른 제공자를 잇습니다(`/api/auth/link`). 이메일을 주지 않는 카카오 로그인이 이 길을 씁니다. Supabase 의 "Allow manual linking"이 꺼져 있으면 실패합니다.
+- 이미 다른 계정에 이어진 제공자는 이을 수 없습니다. 그 계정을 지운 뒤 잇습니다. 두 계정의 기록을 합치는 기능은 없습니다.
+
+**막지 못하는 것:** 이메일이 서로 다른 계정을 일부러 따로 만들어 쓰는 사람은 구별할 수 없습니다. 본인 확인(휴대폰 인증 등)을 붙이지 않는 한 어느 서비스도 같습니다. 유료 플랜을 붙일 때 한도를 계정이 아니라 결제 주체에 묶으면 이 틈의 값이 줄어듭니다.
+
+한 계정을 여러 사람이 돌려 쓰는 것도 막지 않습니다. 사용자당 세션을 하나로 제한하는 설정은 Supabase 의 유료 기능입니다.
 
 ### 켠 뒤 확인
 
@@ -146,6 +167,7 @@ pnpm site:deploy                   # 빌드 후 배포
 3. `/account/`의 기록에 호스트와 경로, 수치가 보이고 지워지는지
 4. Supabase 의 Table Editor 에서 `web_url_scans`에 물음표 뒤와 선택자가 없는지
 5. 다른 계정으로 로그인해 앞 계정의 기록이 보이지 않는지
+6. 같은 이메일의 다른 제공자로 로그인해 같은 사용량이 보이는지, `/account/`에서 카카오를 이은 뒤 카카오로 로그인해도 같은 계정인지
 
 ### DB 함수 확인
 

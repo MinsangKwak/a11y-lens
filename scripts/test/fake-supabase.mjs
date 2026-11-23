@@ -5,7 +5,7 @@
 import { FREE } from '../../worker/lib/plans.js';
 
 export const SUPABASE = 'https://fake.supabase.co';
-export const ENV = { SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', AUTH_PROVIDERS: 'github,google' };
+export const ENV = { SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', AUTH_PROVIDERS: 'github,google,kakao' };
 
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
@@ -30,8 +30,8 @@ export const createWorld = () => {
 
   const issue = (email) => {
     serial += 1;
-    if (!users.has(email)) users.set(email, { email, consents: new Set(), used: 0, bonus: 0, scans: [], gone: false });
-    const access = `h.${b64({ email, sub: email, n: serial })}.s`;
+    if (!users.has(email)) users.set(email, { email, consents: new Set(), used: 0, bonus: 0, scans: [], gone: false, providers: ['github'] });
+    const access = `h.${b64({ email, sub: email, n: serial, app_metadata: { providers: users.get(email).providers } })}.s`;
     const refresh = `rt-${serial}`;
     tokens.set(access, email);
     refreshes.set(refresh, email);
@@ -99,6 +99,11 @@ export const createWorld = () => {
     const user = email && users.get(email);
     if (url.pathname === '/auth/v1/logout') return new Response(null, { status: 204 });
     if (!user) return reply({ message: 'JWT expired' }, 401);
+    if (url.pathname === '/auth/v1/user/identities/authorize') {
+      const provider = url.searchParams.get('provider');
+      if (user.providers.includes(provider)) return reply({ error_code: 'identity_already_exists' }, 400);
+      return reply({ url: `https://provider.example/${provider}?challenge=${url.searchParams.get('code_challenge')}` });
+    }
     if (url.pathname.startsWith('/rest/v1/rpc/')) {
       const fn = functions[url.pathname.split('/').pop()];
       return fn ? reply(fn(user, body)) : reply({ message: 'no function' }, 404);

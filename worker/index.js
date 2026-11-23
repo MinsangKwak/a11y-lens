@@ -7,7 +7,7 @@ import { CONSENT_VERSION, FREE, LIMITS, PROVIDER_LABEL } from './lib/plans.js';
 import { checkUrl } from './lib/guard.js';
 import { fetchPublic } from './lib/fetcher.js';
 import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
-import { authorizeUrl, configured, exchangeCode, identityOf, rpc, select, signOut } from './lib/supabase.js';
+import { authorizeUrl, configured, exchangeCode, identityOf, linkUrl, rpc, select, signOut } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // 로그인 뒤 돌아갈 자리. 받은 주소로 그대로 보내면 남의 사이트로 넘기는 통로가 된다
@@ -66,12 +66,29 @@ const login = async (url, env) => {
   return redirect(authorizeUrl(env, provider, `${url.origin}/api/auth/callback`, challenge), [cookie(COOKIE.pkce, `${verifier}|${next}`, 600)]);
 };
 
+// 한 사람이 제공자마다 계정을 따로 갖지 않게, 로그인한 계정에 다른 제공자를 잇는다.
+// 이메일이 같으면 Supabase 가 알아서 한 계정으로 묶는다. 여기는 이메일이 다르거나 없는 제공자(카카오)를 위한 길이다
+const link = async (url, session, env, deps) => {
+  const provider = url.searchParams.get('provider') ?? '';
+  if (!providersOf(env).includes(provider)) return json({ error: 'provider' }, 400);
+  const { verifier, challenge } = await pkcePair();
+  const res = await session.call((token) => linkUrl(env, deps, token, provider, `${url.origin}/api/auth/callback`, challenge));
+  if (res === null) return redirect('/account/', session.set);
+  const to = res.ok ? (await res.json().catch(() => null))?.url : null;
+  let safe = false;
+  try { safe = new URL(to).protocol === 'https:'; } catch { safe = false; }
+  // 이미 다른 계정에 이어진 제공자이거나 Supabase 에서 수동 연결을 켜지 않은 경우다
+  if (!safe) return redirect('/account/?link=failed', session.set);
+  return redirect(to, [...session.set, cookie(COOKIE.pkce, `${verifier}|/account/`, 600)]);
+};
+
 const callback = async (request, url, env, deps) => {
   const [verifier, next] = (parseCookies(request.headers.get('cookie'))[COOKIE.pkce] ?? '').split('|');
   const back = NEXT.includes(next) ? next : '/try/';
   const forget = cookie(COOKIE.pkce, '', 0);
   const code = url.searchParams.get('code');
-  if (!code || !verifier) return redirect('/account/?login=failed', [forget]);
+  // 다른 계정에 이미 이어진 제공자를 이으려 하면 제공자에서 돌아올 때 오류가 실려 온다
+  if (!code || !verifier) return redirect(url.searchParams.get('error_code') === 'identity_already_exists' ? '/account/?link=taken' : '/account/?login=failed', [forget]);
   const res = await exchangeCode(env, deps, code, verifier).catch(() => null);
   const cookies = res?.ok ? sessionCookies(await res.json().catch(() => null)) : null;
   if (!cookies) return redirect('/account/?login=failed', [forget]);
@@ -161,6 +178,7 @@ const api = async (request, url, env, deps) => {
     if (path === '/api/auth/login') return login(url, env);
     if (path === '/api/auth/callback') return callback(request, url, env, deps);
     const session = openSession(request, env, deps);
+    if (path === '/api/auth/link') return link(url, session, env, deps);
     if (path === '/api/me') return me(session, env, deps);
     if (path === '/api/history') {
       const res = await session.call((token) => select(env, deps, token, 'web_url_scans?select=id,host,path,at,summary&order=at.desc&limit=100'));

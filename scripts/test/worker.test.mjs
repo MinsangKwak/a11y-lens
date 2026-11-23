@@ -209,9 +209,25 @@ test('로그인은 검증값을 쿠키에 두고 제공자로 보낸 뒤, 돌아
 
   assert.equal((await call(world, '/api/auth/callback?code=bad', { cookie: pkce.split(';')[0] })).headers.get('location'), '/account/?login=failed');
   assert.equal((await call(world, '/api/auth/callback?code=good')).headers.get('location'), '/account/?login=failed', '검증값 없이 돌아온 요청은 받지 않는다');
-  assert.equal((await call(world, '/api/auth/login?provider=kakao')).status, 400, '켜지 않은 제공자로는 보내지 않는다');
+  assert.equal((await call(world, '/api/auth/login?provider=naver')).status, 400, '켜지 않은 제공자로는 보내지 않는다');
   const elsewhere = await call(world, '/api/auth/login?provider=github&next=https://evil.example/');
   assert.match(elsewhere.headers.getSetCookie()[0], /\|\/try\/;/, '돌아갈 자리는 정해 둔 화면뿐이다');
+});
+
+test('로그인한 계정에 다른 제공자를 잇고, 이미 이어진 제공자와 로그인 없는 요청은 제공자로 보내지 않는다', async () => {
+  const world = createWorld();
+  const cookie = cookieOf(world.signIn());
+  const me = await (await call(world, '/api/me', { cookie })).json();
+  assert.deepEqual(me.user.providers, ['github']);
+  assert.deepEqual(me.providers.map((p) => p.id), ['github', 'google', 'kakao']);
+  const go = await call(world, '/api/auth/link?provider=kakao', { cookie });
+  assert.match(go.headers.get('location'), /^https:\/\/provider\.example\/kakao\?challenge=[\w-]{43}$/);
+  assert.match(go.headers.getSetCookie().join(), /__Host-al-pk=[\w-]{43}\|\/account\/;/);
+  assert.equal((await call(world, '/api/auth/link?provider=github', { cookie })).headers.get('location'), '/account/?link=failed');
+  assert.equal((await call(world, '/api/auth/link?provider=kakao')).headers.get('location'), '/account/');
+  assert.equal((await call(world, '/api/auth/link?provider=naver', { cookie })).status, 400);
+  const taken = await call(world, '/api/auth/callback?error_code=identity_already_exists', { cookie });
+  assert.equal(taken.headers.get('location'), '/account/?link=taken');
 });
 
 test('다른 출처가 보낸 POST 는 받지 않는다', async () => {
