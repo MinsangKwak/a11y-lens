@@ -9,6 +9,7 @@ import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../serve-site.mjs';
 import { createWorld, ENV, SUPABASE, html } from './fake-supabase.mjs';
+import { makeZip } from './make-zip.mjs';
 
 const dist = (name) => fileURLToPath(new URL(`../../dist/${name}/`, import.meta.url));
 for (const name of ['site', 'site-account']) {
@@ -251,4 +252,39 @@ test('파일 저장: 로그인하지 않으면 저장 대신 로그인 길만 �
   assert.equal(await page.locator('#save-area').isVisible(), false, '예제 화면에는 저장을 권하지 않는다');
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+test('ZIP 검사는 회원만: 비회원이 넣으면 가입을 권하는 창을 띄우고, 회원은 그대로 검사한다', async () => {
+  const zip = { name: 'site.zip', mimeType: 'application/zip', buffer: Buffer.from(makeZip([{ path: 'index.html', content: '<!doctype html><html lang="ko"><head><title>가</title><style>p{color:#999;background:#fff}</style></head><body><main><h1>가</h1><p>흐린 ZIP 문구입니다</p></main></body></html>' }])) };
+  const guest = await open(on.base, '/try/');
+  await guest.page.click('#to-source');
+  await guest.page.setInputFiles('#pick-zip', zip);
+  await guest.page.waitForSelector('dialog#member-gate[open]');
+  assert.equal(await guest.page.evaluate(() => document.activeElement.id), 'member-gate-title', '창은 제목부터 읽는다');
+  assert.match(await guest.page.locator('#member-gate').innerText(), /회원가입 후 사용할 수 있습니다[\s\S]*회원가입하시겠어요\?/);
+  assert.match(await guest.page.locator('#member-gate-yes').getAttribute('href'), /^\/(account\/|api\/auth\/login\?provider=)/);
+  await guest.page.click('#member-gate-no');
+  assert.equal(await guest.page.locator('#zip-picked').isVisible(), false, 'ZIP 을 받아들이지 않는다');
+  assert.match(await guest.page.locator('#source-status').innerText(), /회원가입 후/);
+  // ZIP 없이 검사하기를 눌러도 같은 창이 뜬다
+  await guest.page.click('#run');
+  await guest.page.waitForSelector('dialog#member-gate[open]');
+  await guest.page.keyboard.press('Escape');
+  // 가입 없이 쓰는 길은 그대로다
+  await guest.page.check('input[name="kind"][value="sample"]');
+  await guest.page.click('#run');
+  await guest.page.waitForSelector('#step-result:not([hidden])');
+  assert.deepEqual(guest.errors, []);
+  await guest.page.close();
+
+  const { context, page, errors } = await signIn();
+  await page.goto(on.base + '/try/');
+  await page.click('#to-source');
+  await page.setInputFiles('#pick-zip', zip);
+  await page.waitForSelector('#zip-picked:not([hidden])');
+  await page.click('#run');
+  await page.waitForFunction(() => document.getElementById('contrast').textContent.includes('흐린 ZIP 문구'), null, { timeout: 30000 });
+  assert.equal(await page.locator('#member-gate').evaluate((d) => d.open), false);
+  assert.deepEqual(errors, []);
+  await context.close();
 });

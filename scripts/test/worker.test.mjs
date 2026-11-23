@@ -218,6 +218,8 @@ test('로그인한 계정에 다른 제공자를 잇고, 이미 이어진 제공
   const world = createWorld();
   const cookie = cookieOf(world.signIn());
   const me = await (await call(world, '/api/me', { cookie })).json();
+  // 회원 전용 기능은 서버가 정해 내려 준다. 로그인하지 않으면 꺼져 있다
+  assert.deepEqual([me.features, (await (await call(world, '/api/me')).json()).features], [{ zip: true }, { zip: false }]);
   assert.deepEqual(me.user.providers, ['github']);
   assert.deepEqual(me.providers.map((p) => p.id), ['github', 'google', 'kakao']);
   const go = await call(world, '/api/auth/link?provider=kakao', { cookie });
