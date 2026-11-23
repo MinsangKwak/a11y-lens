@@ -1,28 +1,28 @@
 /* 로그인이 켜진 빌드에만 들어가는 스타일 — 메뉴 아래의 사용량 표시, 동의 창, 요금제 · 내 계정 화면 */
 /* 사용량은 메뉴의 맨 아래(화면 왼쪽 아래)에 붙인다. 메뉴가 화면보다 길면 함께 밀려 내려간다 */
 .side { display: flex; flex-direction: column; }
-.usage { margin-top: auto; padding: 16px 12px 4px; border-top: 1px solid var(--line); font-size: 14px; }
+.plan-usage { margin-top: auto; padding: 16px 12px 4px; border-top: 1px solid var(--line); font-size: 14px; }
 .side nav { margin-bottom: 24px; }
-.usage .usage-title { margin: 0 0 8px; color: var(--dim); font-size: 13px; font-weight: 700; }
-.usage p { margin: 0 0 4px; color: var(--fg); }
-.usage p.dim { color: var(--dim); font-size: 13px; }
-.usage .meter { margin-bottom: 12px; }
-.usage strong { font-variant-numeric: tabular-nums; }
+.plan-usage .plan-usage-title { margin: 0 0 8px; color: var(--dim); font-size: 13px; font-weight: 700; }
+.plan-usage p { margin: 0 0 4px; color: var(--fg); }
+.plan-usage p.dim { color: var(--dim); font-size: 13px; }
+.plan-usage .meter { margin-bottom: 12px; }
+.plan-usage strong { font-variant-numeric: tabular-nums; }
 .bar { display: block; height: 8px; border: 1px solid var(--edge); border-radius: 4px; overflow: hidden; background: var(--surface); }
 .bar span { display: block; height: 100%; background: var(--accent); }
 /* 다 찼을 때는 색과 함께 빗금으로도 알린다 */
 .bar span.full { background: repeating-linear-gradient(135deg, var(--fail) 0 4px, var(--surface) 4px 6px); }
-.usage .links { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 0; }
-.usage .links a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.plan-usage .links { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 0; }
+.plan-usage .links a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 @media (max-width: 900px) {
   .side { display: block; }
   .side nav { margin-bottom: 0; }
-  .usage { margin-top: 8px; padding: 8px 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-  .usage .usage-title { margin: 0; }
-  .usage #usage-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-  .usage .meter { margin: 0; }
-  .usage .bar { display: none; }
+  .plan-usage { margin-top: 8px; padding: 8px 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .plan-usage .plan-usage-title { margin: 0; }
+  .plan-usage #usage-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .plan-usage .meter { margin: 0; }
+  .plan-usage .bar { display: none; }
 }
 
 /* 주소 검사 */
@@ -64,4 +64,4 @@ dialog.consent .row-actions { display: flex; flex-wrap: wrap; gap: 12px; margin:
 .danger { border-color: var(--fail); }
 
 /* display 를 정한 요소는 hidden 속성이 듣지 않는다. 숨긴 것은 숨겨져 있어야 한다 */
-.url-scan form[hidden], .usage [hidden], .account-box [hidden] { display: none; }
+.url-scan form[hidden], .plan-usage [hidden], .account-box [hidden] { display: none; }
