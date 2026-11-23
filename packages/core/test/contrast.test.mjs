@@ -7,7 +7,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { AUDIT, AA } from '../dist/index.js';
+import { AUDIT, AA, contrastRatio, suggestColor } from '../dist/index.js';
 
 // 작업 공간이 설치한 playwright 를 쓴다. 특정 기기의 절대 경로를 적으면
 // 그 기기에서만 도는 테스트가 된다 — CI 에서 ERR_MODULE_NOT_FOUND 로 터진 자리다.
@@ -65,4 +65,11 @@ test('합의된 예외 색은 allowed 로 가른다', () => {
 
 test('훑은 개수를 보고한다', () => {
   assert.ok(result.scanned >= 9, `훑은 요소 ${result.scanned}개`);
+});
+
+test('추천색 계산은 AUDIT 과 같은 잣대를 쓴다', () => {
+  // 페이지 밖에서 도는 suggest.ts 가 AUDIT 과 다른 식을 쓰면 "제안한 색이 다시 미달" 이 나온다
+  const f = by.get('fail');
+  assert.equal(+contrastRatio(f.fg, f.bg).toFixed(2), f.ratio);
+  assert.equal(suggestColor(f.fg, f.bg, f.required)?.hex, '#767676', 'fixture 의 pass 색과 같아야 한다');
 });
