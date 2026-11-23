@@ -3,51 +3,78 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'" />
     <meta name="description" content="외주 웹 화면의 명암비와 접근성을 수치로 검수하는 데스크톱 도구와 CLI. 설계 판단과 검증 기록" />
     <title>a11y-lens · 명암비·접근성 검수 도구</title>
     <link rel="stylesheet" href="/site.css" />
+    <script type="module" src="/home.js"></script>
   </head>
-  <body>
+  <body class="shell">
     <a class="skip" href="#main">본문으로 건너뛰기</a>
-    <header class="top">
-      <p class="brand">a11y-lens</p>
-      <nav aria-label="페이지 안 목차">
-        <ul>
-          <li><a href="#why">만든 이유</a></li>
-          <li><a href="#structure">구조</a></li>
-          <li><a href="#decisions">판단 기록</a></li>
-          <li><a href="#verify">검증</a></li>
-          <li><a href="#limits">한계</a></li>
-          <li><a href="#tools">웹 체험판</a></li>
-        </ul>
-      </nav>
-    </header>
+<!-- @nav -->
 
     <main id="main">
       <section class="hero" aria-labelledby="title">
-        <p class="eyebrow">사이드 프로젝트 · 접근성 검수 도구</p>
-        <h1 id="title">외주 화면의 명암비와 접근성을<br />수정 요청할 수 있는 수치로 검수합니다</h1>
+        <h1 id="title">"대비가 부족해 보입니다" 대신<br />"4.48 : 1, 기준은 4.5"라고 적습니다</h1>
         <p class="lead">
-          배포된 화면에서 글자와 바탕의 실제 명암비를 재고, 접근성 규칙 60개를 함께 실행합니다.
-          결과는 선택자·실측값·실패 사유로 남고, 1차·2차 검사를 대조해 몇 건이 고쳐졌는지 보여 줍니다.
+          a11y-lens 는 외주 화면의 명암비와 접근성을 수정 요청할 수 있는 수치로 검수하는 도구입니다.
+          선택자·실측값·고칠 색을 남기고, 수정본을 다시 재서 무엇이 고쳐졌는지 같은 자리끼리 대조합니다.
         </p>
-        <p><a class="cta" href="/try/">브라우저에서 직접 검사해 보기</a></p>
-        <dl class="facts">
-          <div>
-            <dt>담당</dt>
-            <dd>문제 정의 · 판정 엔진 설계 · 데스크톱·CLI 구현 · 계정별 이력(RLS) · 테스트·CI · 배포</dd>
+        <p>
+          <a class="cta" href="/try/">검사 스튜디오 열기</a>
+          <a class="cta quiet" href="/guide/">무엇을 재고 재지 않는지</a>
+        </p>
+
+        <div class="ruler">
+          <div class="sheet">
+            <p class="sample" id="ruler-sample">흰 바탕에서 이 회색 글자는 어디까지 옅어져도 될까요</p>
           </div>
-          <div>
-            <dt>기술</dt>
-            <dd>TypeScript · Electron · React 19 · Playwright · axe-core · Supabase · Node test runner · GitHub Actions · Cloudflare Workers</dd>
+          <div class="body">
+            <label for="ruler-gray">글자의 밝기를 움직여 보세요</label>
+            <input id="ruler-gray" type="range" min="0" max="255" step="1" value="118" aria-describedby="ruler-out" />
+            <div class="scale" aria-hidden="true"></div>
+            <div class="ticks" aria-hidden="true">
+              <span class="tick t45">본문 기준 4.5 : 1 (#767676)</span>
+              <span class="tick t30">큰 글씨 기준 3.0 : 1 (#949494)</span>
+            </div>
+            <p class="readout" id="ruler-out">
+              <span class="ratio" id="ruler-ratio">4.54 : 1</span>
+              <span id="ruler-hex">#767676</span>
+              <span class="badge pass" id="ruler-normal">본문 통과</span>
+              <span class="badge pass" id="ruler-large">큰 글씨 통과</span>
+            </p>
+            <p class="dim">한 단계 옅은 #777777 은 4.48 : 1 로 본문 기준에 못 미칩니다. 눈으로는 구별되지 않는 차이를 수치가 가릅니다. 이 계산은 데스크톱 앱 · CLI 와 같은 판정 엔진이 합니다.</p>
           </div>
-          <div>
-            <dt>상태</dt>
-            <dd>개발 중 · 비공개 저장소. 이 페이지는 설계와 검증 기록을 소개합니다</dd>
-          </div>
-        </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="tools">
+        <h2 id="tools">브라우저에서 해 볼 수 있는 것</h2>
+        <p class="dim">가입 없이 동작합니다. 입력과 파일은 서버로 보내지 않습니다.</p>
+        <ul class="tools">
+          <li>
+            <h3><a href="/try/">검사 스튜디오</a></h3>
+            <p>HTML 을 붙여넣어 명암비와 규칙 60개를 검사합니다. 수정본을 이어서 검사하면 개선 · 계속 · 신규 · 요소 재확인으로 나눕니다.</p>
+          </li>
+          <li>
+            <h3><a href="/contrast/">명암비 계산</a></h3>
+            <p>두 색의 명암비와 통과 여부를 바로 봅니다. 미달이면 바탕을 유지한 채 가장 가까운 통과 색을 제안합니다.</p>
+          </li>
+          <li>
+            <h3><a href="/checklist/">수동 점검표</a></h3>
+            <p>키보드 조작, 대체 텍스트의 내용, 200% 확대처럼 자동 검사가 못 잡는 항목을 사람이 확인하고 기록합니다.</p>
+          </li>
+          <li>
+            <h3><a href="/first-click/">첫클릭 테스트</a></h3>
+            <p>질문과 목표 영역을 정하고 첫 선택이 목표에 모이는지 봅니다. 키보드만으로도 참여할 수 있습니다.</p>
+          </li>
+          <li>
+            <h3><a href="/reference/">레퍼런스 분석</a></h3>
+            <p>기존 프로젝트의 버튼 클래스와 팝업 구현 위치를 원문 행과 함께 찾고, 시안과 구현 화면을 픽셀로 대조합니다.</p>
+          </li>
+        </ul>
       </section>
 
       <section aria-labelledby="why">
@@ -68,6 +95,20 @@
           <li>위반 · 판단 불가 · 합의된 예외 분류</li>
           <li>1차·2차 검사 대조</li>
         </ol>
+        <dl class="facts">
+          <div>
+            <dt>담당</dt>
+            <dd>문제 정의, 판정 엔진 설계, 데스크톱·CLI·웹 체험판 구현, 계정별 이력(RLS), 테스트·CI, 배포</dd>
+          </div>
+          <div>
+            <dt>기술</dt>
+            <dd>TypeScript, Electron, React 19, Playwright, axe-core, Supabase, Node test runner, GitHub Actions, Cloudflare Workers</dd>
+          </div>
+          <div>
+            <dt>상태</dt>
+            <dd>개발 중인 사이드 프로젝트이며 저장소는 비공개입니다</dd>
+          </div>
+        </dl>
       </section>
 
       <section aria-labelledby="structure">
@@ -89,29 +130,6 @@
           <li>
             <h3>공통 판정 엔진</h3>
             <p>판정 로직은 의존성 없는 <code>packages/core</code> 한 곳에만 둡니다. 데스크톱과 CLI의 결과가 갈리지 않습니다.</p>
-          </li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="tools">
-        <h2 id="tools">웹 체험판</h2>
-        <p>가입 없이 브라우저 안에서 검수 흐름을 따라가 볼 수 있습니다. 판정은 데스크톱 · CLI 와 같은 <code>packages/core</code> 빌드를 그대로 씁니다. 입력과 파일은 서버로 보내지 않습니다.</p>
-        <ul class="cards">
-          <li>
-            <h3><a href="/try/">검사 스튜디오</a></h3>
-            <p>HTML 을 붙여넣어 명암비와 규칙 60개를 검사합니다. 미달 자리에 고칠 색과 CSS 를 제안하고, 수정본과 대조해 개선 · 계속 · 신규 · 요소 재확인으로 나눕니다.</p>
-          </li>
-          <li>
-            <h3><a href="/first-click/">첫클릭 테스트</a></h3>
-            <p>질문과 목표 영역을 정하고 첫 선택이 목표에 모이는지 봅니다. 키보드만으로도 참여할 수 있습니다.</p>
-          </li>
-          <li>
-            <h3><a href="/reference/">레퍼런스 분석</a></h3>
-            <p>기존 프로젝트의 버튼 클래스와 팝업 구현 위치를 원문 행과 함께 찾고, 시안과 구현 화면을 픽셀로 대조합니다.</p>
-          </li>
-          <li>
-            <h3><a href="/guide/">사용 안내</a></h3>
-            <p>검사 범위와 데이터가 남는 자리를 적고, 이 브라우저에 남은 기록을 지웁니다.</p>
           </li>
         </ul>
       </section>
@@ -138,7 +156,7 @@
         <h2 id="verify">검증</h2>
         <ul class="stats">
           <li><strong>53건</strong><span>엔진 · CLI · 데스크톱 회귀 검사</span></li>
-          <li><strong>26건</strong><span>웹 체험판 규칙 · 브라우저 시나리오 검사</span></li>
+          <li><strong>36건</strong><span>웹 체험판 규칙 · 브라우저 시나리오 검사</span></li>
           <li><strong>7건</strong><span>브라우저 렌더링 회귀 검사</span></li>
           <li><strong>14.50초 → 1.06초</strong><span>3G 재현 조건의 첫 안내 화면 표시(중앙값)</span></li>
           <li><strong>47초 → 38초</strong><span>검사 범위를 유지한 CI 실행 시간(단일 비교)</span></li>
@@ -151,19 +169,14 @@
 
       <section aria-labelledby="limits">
         <h2 id="limits">검사하지 못하는 것</h2>
-        <p>자동 검사는 접근성 위반의 일부만 잡습니다. 이 도구는 사람이 볼 자리를 좁혀 주는 도구이지 판정기가 아닙니다.</p>
-        <ul class="plain">
-          <li>키보드만으로 전체 조작(탭 순서, 포커스 표시, 모달 포커스 탈출)</li>
-          <li>대체 텍스트 내용의 적절성</li>
-          <li>동적 변화가 스크린리더에 전달되는지</li>
-          <li>200% 확대에서 레이아웃 유지</li>
-        </ul>
+        <p>자동 검사는 접근성 위반의 일부만 잡습니다. 이 도구는 사람이 볼 자리를 좁혀 주는 도구이지 판정기가 아닙니다. 키보드 조작, 대체 텍스트의 내용, 스크린리더 전달, 200% 확대는 <a href="/checklist/">수동 점검표</a>로 사람이 확인합니다.</p>
         <p class="note">이 도구의 통과는 웹접근성 품질인증 가능을 뜻하지 않습니다. 인증에는 전문가 심사와 사용자 심사가 포함됩니다.</p>
+        <p><a href="/guide/#scope">검사 범위 전체 보기</a></p>
       </section>
     </main>
 
     <footer class="foot">
-      <p>a11y-lens · MIT 라이선스 · 이 페이지도 PR마다 a11y-lens CLI로 검사합니다</p>
+      <p>a11y-lens. 이 페이지도 PR마다 a11y-lens CLI로 검사합니다.</p>
     </footer>
   </body>
 </html>
