@@ -175,3 +175,80 @@ test('한도를 다 쓰면 대상 사이트에 요청하지 않고 언제 다시
   await page.waitForFunction(() => document.getElementById('url-status').textContent.includes('숫자로 된 주소'));
   await context.close();
 });
+
+test('파일 저장: 켜지 않거나 동의하지 않으면 서버로 가지 않고, 동의하면 요약과 원본이 남아 내려받고 지울 수 있다', async () => {
+  const { context, page, errors } = await signIn();
+  const user = world.user('tester@example.com');
+  const source = '<!doctype html><html lang="ko"><head><title>저장</title><style>p{color:#999;background:#fff}</style></head><body><main><h1>저장</h1><p>흐린 저장 문구입니다</p></main></body></html>';
+  const scan = async () => {
+    await page.goto(on.base + '/try/');
+    await page.click('#to-source');
+    await page.check('input[name="kind"][value="html"]');
+    await page.waitForSelector('#save-choice:not([hidden])');
+    await page.fill('#html', source);
+  };
+  const done = () => page.waitForFunction(() => document.getElementById('contrast').textContent.includes('흐린 저장 문구'), null, { timeout: 30000 });
+
+  // 기본은 꺼짐이다. 켜지 않은 검사는 올라가지 않는다
+  await scan();
+  assert.equal(await page.isChecked('#save-on'), false);
+  await page.click('#run');
+  await done();
+  assert.equal(user.files.length, 0);
+  assert.equal(await page.locator('#save-status').innerText(), '');
+
+  // 동의를 거절하면 저장이 꺼진 채로 브라우저 안에서만 검사한다
+  await scan();
+  await page.click('#save-on');
+  await page.waitForSelector('dialog#save-consent[open]');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'save-consent-title', '동의 창은 제목부터 읽는다');
+  assert.match(await page.locator('#save-consent').innerText(), /5MB[\s\S]*20MB[\s\S]*최근 30건까지, 30일 동안/);
+  await page.click('#save-consent-no');
+  assert.equal(await page.isChecked('#save-on'), false);
+  assert.match(await page.locator('#save-note').innerText(), /동의하지 않아/);
+  await page.click('#run');
+  await done();
+  assert.equal(user.files.length, 0, '거절하면 아무것도 올라가지 않는다');
+
+  // 동의하고 켠 검사는 요약과 원본이 남는다
+  await scan();
+  await page.click('#save-on');
+  await page.click('#save-consent-yes');
+  await page.waitForFunction(() => document.getElementById('save-note').textContent.includes('저장합니다'));
+  await page.click('#run');
+  await page.waitForFunction(() => document.getElementById('save-status').textContent.includes('저장했습니다'), null, { timeout: 30000 });
+  assert.equal(user.files.length, 1);
+  const [file] = user.files;
+  assert.deepEqual([file.kind, file.sealed, file.source.toString('utf8')], ['html', true, source], '원본은 넣은 그대로 남는다');
+  assert.deepEqual([file.summary.fail, file.pages], [1, 1]);
+  assert.equal(JSON.stringify(file.summary).includes('흐린 저장'), false, '요약에는 수치만 있다');
+
+  // 내 계정에서 보고, 받은 원본이 넣은 것과 같고, 지우면 원본도 사라진다
+  await page.goto(on.base + '/account/');
+  await page.waitForSelector('#files tr');
+  assert.match(await page.locator('#files tr').first().innerText(), /명암비 미달 1[\s\S]*내려받기/);
+  assert.notEqual(await page.locator('#m-storage').innerText(), '–');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#files button:has-text("내려받기")')]);
+  const stream = await download.createReadStream();
+  const parts = [];
+  for await (const part of stream) parts.push(part);
+  assert.equal(Buffer.concat(parts).toString('utf8'), source);
+  await page.click('#fclear');
+  await page.click('#fclear-confirm');
+  await page.waitForSelector('#files-empty:not([hidden])');
+  assert.equal(user.files.length, 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('파일 저장: 로그인하지 않으면 저장 대신 로그인 길만 보이고 검사는 그대로 된다', async () => {
+  const { page, errors } = await open(on.base, '/try/');
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="html"]');
+  await page.waitForSelector('#save-gate:not([hidden])');
+  assert.equal(await page.locator('#save-choice').isVisible(), false);
+  await page.check('input[name="kind"][value="sample"]');
+  assert.equal(await page.locator('#save-area').isVisible(), false, '예제 화면에는 저장을 권하지 않는다');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
