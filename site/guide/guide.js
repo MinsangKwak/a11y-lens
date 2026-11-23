@@ -19,7 +19,7 @@ const confirming = (on) => {
 };
 
 $('clear').addEventListener('click', () => {
-  status.textContent = '첫클릭 기록을 지웁니다. 되돌릴 수 없습니다.';
+  status.textContent = '첫클릭 기록과 수동 점검표 기록을 지웁니다. 되돌릴 수 없습니다.';
   confirming(true);
 });
 $('clear-cancel').addEventListener('click', () => {
