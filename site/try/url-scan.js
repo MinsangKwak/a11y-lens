@@ -10,7 +10,7 @@ const MAX_STYLES = 12;
 const status = $('url-status');
 const dialog = $('consent');
 let me = null;
-// 검사 스튜디오가 넘겨주는 길 — start: 검사 시작, inspect: 프레임에 문서 묻기, isReady: 엔진 준비 여부
+// 검사 화면이 넘겨주는 길 — start: 검사 시작, inspect: 프레임에 문서 묻기, isReady: 엔진 준비 여부
 let tools = null;
 
 const say = (text) => { status.textContent = text; };
