@@ -34,12 +34,21 @@
       <section id="panel-code" class="tabpanel" role="tabpanel" aria-labelledby="tab-code">
         <h2>프로젝트 코드 레퍼런스</h2>
         <p class="dim">버튼에 쓰인 클래스가 몇 번, 몇 개 파일에 나오는지와 팝업을 새 창으로 여는지 레이어로 여는지를 원문 위치와 함께 보여 줍니다. 코드는 실행하지 않고 글자로만 읽습니다.</p>
-        <div class="file-pick">
-          <label class="file">파일 선택<input id="pick-files" class="visually-hidden" type="file" multiple accept=".html,.htm,.js,.mjs,.cjs" /></label>
-          <label class="file">폴더 선택<input id="pick-folder" class="visually-hidden" type="file" multiple webkitdirectory /></label>
-          <button id="code-sample" type="button" class="secondary">예제 프로젝트</button>
+        <div id="drop-code" class="drop">
+          <p class="drop-title">프로젝트 ZIP 이나 폴더를 여기에 끌어다 놓으세요</p>
+          <p class="dim">놓거나 고르는 순간 이 브라우저 안에서 읽기 시작합니다. 서버로 올라가지 않습니다.</p>
+          <div class="file-pick">
+            <label class="file">ZIP · 파일 선택<input id="pick-files" class="visually-hidden" type="file" multiple accept=".zip,.html,.htm,.js,.mjs,.cjs" /></label>
+            <label class="file">폴더 선택<input id="pick-folder" class="visually-hidden" type="file" multiple webkitdirectory /></label>
+            <button id="code-sample" type="button" class="secondary">예제 프로젝트</button>
+          </div>
         </div>
-        <p class="hint">HTML · HTM · JS · MJS · CJS · UTF-8 우선, 실패하면 EUC-KR · 최대 200개, 파일당 2MB, 합계 8MB · 폴더에서 node_modules · dist · build · .git 은 건너뜁니다.</p>
+        <dl id="code-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
+        <div id="code-usage" class="usage" hidden>
+          <p id="usage-origin" class="usage-origin"></p>
+          <label>파일 수 <span id="usage-count-text"></span><progress id="usage-count" value="0" max="1"></progress></label>
+          <label>용량 <span id="usage-bytes-text"></span><progress id="usage-bytes" value="0" max="1"></progress></label>
+        </div>
         <p id="code-status" class="status" role="status" aria-live="polite"></p>
 
         <div class="ref-head">
@@ -63,20 +72,23 @@
 
       <section id="panel-design" class="tabpanel" role="tabpanel" aria-labelledby="tab-design" hidden>
         <h2>시안과 구현 화면 비교</h2>
-        <p class="dim">Figma 에서 내보낸 프레임(PNG · JPEG · WebP)과 같은 화면의 캡처를 고르세요. Figma 링크나 .fig 파일의 레이어를 직접 읽지는 않습니다.</p>
+        <p class="dim">Figma 에서 내보낸 프레임과 같은 화면의 캡처를 칸마다 한 장씩 넣으세요. 두 장이 모두 들어오면 바로 비교합니다. Figma 링크나 .fig 파일의 레이어를 직접 읽지는 않습니다.</p>
         <div class="file-pick">
           <button id="design-sample" type="button" class="secondary">예제로 비교</button>
         </div>
+        <dl id="design-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
         <div class="pair">
-          <div class="slot">
-            <div class="file-pick"><label class="file">시안 · 레퍼런스 이미지<input id="pick-a" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
+          <div id="drop-a" class="slot drop">
+            <p class="drop-title">1. 시안 · 레퍼런스</p>
+            <div class="file-pick"><label class="file">이미지 선택<span class="visually-hidden"> — 시안 · 레퍼런스</span><input id="pick-a" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
+            <p id="meta-a" class="hint">이미지를 끌어다 놓거나 고르세요.</p>
             <img id="img-a" alt="" hidden />
-            <p id="meta-a" class="hint"></p>
           </div>
-          <div class="slot">
-            <div class="file-pick"><label class="file">구현 화면 캡처<input id="pick-b" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
+          <div id="drop-b" class="slot drop">
+            <p class="drop-title">2. 구현 화면 캡처</p>
+            <div class="file-pick"><label class="file">이미지 선택<span class="visually-hidden"> — 구현 화면 캡처</span><input id="pick-b" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
+            <p id="meta-b" class="hint">이미지를 끌어다 놓거나 고르세요.</p>
             <img id="img-b" alt="" hidden />
-            <p id="meta-b" class="hint"></p>
           </div>
         </div>
         <p id="design-status" class="status" role="status" aria-live="polite"></p>

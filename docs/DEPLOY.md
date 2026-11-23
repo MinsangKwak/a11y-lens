@@ -72,7 +72,7 @@ pnpm site:deploy                   # 빌드 후 배포
 | --- | --- | --- |
 | `/try/` | 검사 스튜디오 · 재검수 비교 | `packages/core` (`suggestColor` · `suggestBacking` · `diff` · `recheck`) |
 | `/first-click/` | 첫클릭 테스트 | `site/lib/first-click.js` |
-| `/reference/` | 코드 레퍼런스 · 시안 비교 | `site/lib/code-scan.js` · `site/lib/image-compare.js` |
+| `/reference/` | 코드 레퍼런스 · 시안 비교. ZIP · 폴더 · 파일을 끌어다 놓거나 골라 올린다 | `site/lib/code-scan.js` · `site/lib/image-compare.js` · `site/lib/zip.js` · `site/lib/limits.js`(올리는 한도) |
 | `/contrast/` | 명암비 계산 | `packages/core` (`contrastRatio` · `suggestColor`), 입력 읽기는 `site/lib/contrast-tool.js` |
 | `/checklist/` | 수동 점검표 | `site/lib/checklist.js` |
 | `/guide/` | 사용 안내 · 기록 삭제 | `site/lib/store.js` |
@@ -83,7 +83,7 @@ pnpm site:deploy                   # 빌드 후 배포
 - 새 의존성은 없습니다. 코드 레퍼런스는 파서 라이브러리 대신 작은 어휘 분석기로 읽고, 고른 코드는 실행하지 않습니다.
 - 재검수 비교의 "요소 재확인"은 `runner.js`가 직전에 걸렸던 선택자가 수정본에 남아 있는지 재서 넘긴 값으로 가릅니다. 고쳐진 자리의 실측값도 같은 `AUDIT`으로 잽니다.
 - 모든 페이지의 CSP는 `connect-src 'none'`입니다. 고른 파일과 입력은 서버로 가지 않습니다.
-- `pnpm site:test`가 규칙 27건과 브라우저 시나리오 9건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
+- `pnpm site:test`가 규칙 34건과 브라우저 시나리오 11건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
 
 ## 로그인을 붙일 때
 
