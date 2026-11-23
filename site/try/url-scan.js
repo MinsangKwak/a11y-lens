@@ -1,25 +1,19 @@
 'use strict';
 // 주소로 검사. 서버는 문서와 스타일시트를 받아 주기만 하고, 문서 해석과 판정은 검사 프레임이 한다.
 // 여기는 받아 온 바이트를 글자로 풀어 프레임에 넘기고, 프레임이 알려 준 스타일시트를 마저 받아 온다
-import { $, el } from '/lib/dom.js';
+import { $ } from '/lib/dom.js';
 import { agree, fetchMe, fetchPage, fetchStyle, finishScan, rememberStatus } from '/lib/api.js';
-import { decode, failureText, fetchNotes, sniffCharset } from '/lib/remote.js';
+import { decode, failureText, sniffCharset } from '/lib/remote.js';
 
 const MAX_STYLES = 12;
 
 const status = $('url-status');
-const notes = $('fetch-notes');
 const dialog = $('consent');
 let me = null;
-// 검사 스튜디오가 넘겨주는 길 — start: 검사 시작, inspect: 프레임에 문서 묻기, isReady: 엔진 준비 여부
+// 검사 화면이 넘겨주는 길 — start: 검사 시작, inspect: 프레임에 문서 묻기, isReady: 엔진 준비 여부
 let tools = null;
 
 const say = (text) => { status.textContent = text; };
-
-const showNotes = (items) => {
-  notes.replaceChildren();
-  for (const n of items) notes.append(el('li', n.warn ? 'warn' : '', n.text));
-};
 
 // 바깥 스타일시트를 서버를 거쳐 받는다. 어느 것을 받을지는 검사 프레임이 문서를 읽어 알려 준다 —
 // 받아 온 문서를 이 페이지에서 해석하지 않는다
@@ -66,7 +60,7 @@ const scan = async () => {
   }
   if (!me.status.consent) {
     if (!(await askConsent())) {
-      say('동의하지 않아 주소 검사를 하지 않았습니다. HTML 붙여넣기 검사는 그대로 쓸 수 있습니다.');
+      say('동의하지 않아 주소 검사를 하지 않았습니다. ZIP · HTML 검사는 그대로 쓸 수 있습니다.');
       $('url').focus();
       return;
     }
@@ -81,7 +75,6 @@ const scan = async () => {
     return;
   }
   $('run-url').disabled = true;
-  showNotes([]);
   say('서버가 문서를 받아 오는 중입니다…');
   const page = await fetchPage(url);
   if (!page.ok) {
@@ -105,8 +98,8 @@ const scan = async () => {
     fetch: info,
     done: (report) => {
       $('run-url').disabled = false;
-      showNotes(fetchNotes(info));
-      say(`${shown.host}${shown.pathname} 검사를 마쳤습니다. 결과는 아래에 있습니다.`);
+      // 반영하지 못한 스타일의 주의는 결과 단계가 report.fetch 로 그린다
+      say(`${shown.host}${shown.pathname} 검사를 마쳤습니다.`);
       const count = (v) => report.findings.filter((f) => f.verdict === v).length;
       // 서버에는 수치만 보낸다. 선택자와 글귀는 이 창에만 있다
       finishScan(scanId, {

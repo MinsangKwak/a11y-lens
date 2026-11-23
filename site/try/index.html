@@ -9,10 +9,14 @@
 <!-- @login -->
     <meta name="a11y-lens-api" content="on" />
 <!-- @/login -->
-    <meta name="description" content="a11y-lens 의 실제 판정 엔진과 접근성 규칙 60개를 브라우저에서 돌려 보는 체험 페이지" />
-    <title>a11y-lens 검사 스튜디오 · 명암비·접근성 검사</title>
+    <meta name="description" content="검사 범위를 고르고 ZIP 이나 HTML 을 넣어 명암비와 접근성 규칙을 검사하는 페이지" />
+    <title>a11y-lens 검사 시작 · 명암비·접근성 검사</title>
     <link rel="stylesheet" href="/site.css" />
+<!-- @login -->
+    <link rel="stylesheet" href="/lib/account.css" />
+<!-- @/login -->
     <link rel="stylesheet" href="/try/try.css" />
+    <link rel="stylesheet" href="/lib/tools.css" />
     <script type="module" src="/try/try.js"></script>
   </head>
   <body class="shell wide">
@@ -21,37 +25,192 @@
 
     <main id="main" class="try">
       <section class="hero" aria-labelledby="title">
-        <h1 id="title">검사 스튜디오</h1>
-        <p class="lead">
-          이 사이트를 PR 마다 검사하는 CLI 와 같은 판정 엔진과 접근성 규칙 60개가 이 브라우저 안에서 그대로 돕니다.
-          예제를 고르거나 검사할 HTML을 붙여넣으세요. 붙여넣은 HTML 은 어디에도 전송되지 않습니다.
-          "수정 전"을 검사한 뒤 "수정 후"를 고르면 두 검사를 같은 자리끼리 대조해
-          개선 확인 · 계속 확인 · 신규 발견 · 요소 재확인으로 나누고, 미달 자리에는 고칠 색과 CSS 를 제안합니다.
-        </p>
+        <h1 id="title">검사 시작</h1>
+        <p class="lead">무엇을 볼지 고르고, 검사할 대상을 넣으면 결과가 나옵니다. 넣은 파일과 HTML 은 이 브라우저 안에서만 읽고 어디에도 보내지 않습니다.</p>
+        <ol id="steps" class="stepbar" aria-label="검사 순서">
+          <li data-step="scope" aria-current="step"><span>범위 고르기</span></li>
+          <li data-step="source"><span>대상 넣기</span></li>
+          <li data-step="result"><span>결과 보기</span></li>
+          <li data-step="next"><span>이어서 확인</span></li>
+        </ol>
+      </section>
+
+      <section id="step-scope" class="step" aria-labelledby="step-scope-title">
+        <h2 id="step-scope-title" tabindex="-1">1. 검사 범위를 고르세요</h2>
+        <fieldset class="choices">
+          <legend>검사 항목</legend>
+          <label class="choice"><input id="scope-contrast" type="checkbox" checked />
+            <span><strong>명암비</strong><span class="hint">글자와 바탕의 대비를 재고, 미달이면 고칠 색을 제안합니다. 그림 · 그라데이션 위 글자는 "판단 불가"로 따로 넘깁니다.</span></span></label>
+          <label class="choice"><input id="scope-axe" type="checkbox" checked />
+            <span><strong>접근성 규칙 <span id="rule-count"></span>개</strong><span class="hint">대체 텍스트 유무, 입력 칸의 이름, 버튼 이름, 제목 구조처럼 코드로 판정할 수 있는 규칙입니다.</span></span></label>
+        </fieldset>
+        <fieldset id="level-box" class="choices">
+          <legend>명암비 기준</legend>
+          <label class="choice"><input type="radio" name="level" value="aa" checked />
+            <span><strong>WCAG AA</strong><span class="hint" id="level-aa"></span></span></label>
+          <label class="choice"><input type="radio" name="level" value="visible" />
+            <span><strong>아예 안 보이는 글자만</strong><span class="hint" id="level-visible"></span></span></label>
+        </fieldset>
+        <details class="disclose">
+          <summary>합의된 예외 색 넣기 (선택)</summary>
+          <div class="field">
+            <label for="allowed">고치지 않기로 합의한 글자색 <span class="hint">(쉼표로 구분, 미달이어도 위반으로 세지 않음)</span></label>
+            <input id="allowed" type="text" autocomplete="off" spellcheck="false" placeholder="예: #ff6b00" />
+          </div>
+        </details>
+        <p class="hint">자동 검사는 접근성 문제의 일부만 잡습니다. 키보드 조작이나 대체 텍스트의 내용처럼 사람이 봐야 하는 항목은 결과 뒤에 <a href="/checklist/">수동 점검표</a>로 잇습니다.</p>
+        <div class="actions">
+          <button id="to-source" type="button">다음: 대상 넣기</button>
+          <p id="scope-status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="step-source" class="step" aria-labelledby="step-source-title" hidden>
+        <h2 id="step-source-title" tabindex="-1">2. 검사할 대상을 넣으세요</h2>
+        <p id="scope-recap" class="recap"></p>
+        <fieldset class="kinds">
+          <legend>넣는 방법</legend>
+          <label><input type="radio" name="kind" value="zip" checked /><span>ZIP 파일</span></label>
+          <label><input type="radio" name="kind" value="url" /><span>사이트 주소</span></label>
+          <label><input type="radio" name="kind" value="html" /><span>HTML 붙여넣기</span></label>
+          <label><input type="radio" name="kind" value="sample" /><span>예제 화면</span></label>
+        </fieldset>
+
+        <div id="kind-zip" class="kind-panel">
+          <div id="drop-zip" class="drop">
+            <p class="drop-title">사이트 ZIP 을 여기에 끌어다 놓으세요</p>
+            <p class="dim">ZIP 안의 HTML 화면을 찾아, 같은 ZIP 에 든 스타일시트를 입혀 한 화면씩 검사합니다. 서버로 올라가지 않습니다.</p>
+            <div class="file-pick">
+              <label class="file">ZIP 선택<input id="pick-zip" class="visually-hidden" type="file" accept=".zip" /></label>
+            </div>
+          </div>
+          <dl id="zip-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
+          <div id="zip-picked" class="usage" hidden>
+            <p id="zip-name" class="usage-origin"></p>
+            <label>검사할 화면 <span id="zip-pages-text"></span><progress id="zip-pages" value="0" max="1"></progress></label>
+            <label>ZIP 용량 <span id="zip-bytes-text"></span><progress id="zip-bytes" value="0" max="1"></progress></label>
+          </div>
+        </div>
+
+        <div id="kind-url" class="kind-panel" hidden>
+<!-- @nologin -->
+          <div class="pending-box">
+            <p class="drop-title">주소 검사는 준비 중입니다</p>
+            <p>주소로 검사하려면 서버가 그 화면을 대신 받아 와야 해서, 계정과 함께 열 예정입니다. 지금은 사이트를 ZIP 으로 묶어 올리거나 HTML 을 붙여넣어 검사할 수 있습니다.</p>
+          </div>
+<!-- @/nologin -->
+<!-- @login -->
+          <div id="url-gate" class="pending-box">
+            <p class="drop-title">주소 검사는 로그인한 계정으로 합니다</p>
+            <p>사이트 주소를 넣으면 서버가 그 화면의 HTML 과 스타일시트를 받아 오고, 이 브라우저가 같은 엔진으로 잽니다.</p>
+            <p><a class="cta" href="/account/">로그인하러 가기</a></p>
+          </div>
+          <form id="url-form" class="url-form" novalidate hidden>
+            <div class="field">
+              <label for="url">검사할 주소</label>
+              <input id="url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://" aria-describedby="url-note" />
+            </div>
+            <button id="run-url" type="submit">주소로 검사하기</button>
+          </form>
+          <p id="url-note" class="hint">누구에게나 보이는 화면만 받아 옵니다. 스크립트는 실행하지 않으므로 스크립트가 그리는 화면은 검사에 들어가지 않고, 그림 · 글꼴도 불러오지 않습니다. 검사한 주소와 결과 수치는 계정에 남습니다.</p>
+          <p id="url-status" class="status" role="status" aria-live="polite"></p>
+<!-- @/login -->
+        </div>
+
+        <div id="kind-html" class="kind-panel" hidden>
+          <div class="field">
+            <label for="html">검사할 HTML</label>
+            <textarea id="html" rows="12" spellcheck="false" aria-describedby="html-note"></textarea>
+            <p id="html-note" class="hint">붙여넣은 HTML 의 스크립트는 실행하지 않고, 외부 그림 · 글꼴 · 스타일시트도 불러오지 않습니다. 스타일은 문서 안의 &lt;style&gt;과 style 속성만 반영됩니다.</p>
+          </div>
+        </div>
+
+        <div id="kind-sample" class="kind-panel" hidden>
+          <div class="field">
+            <label for="sample">예제</label>
+            <select id="sample">
+              <option value="before">외주 납품 화면 · 수정 전</option>
+              <option value="after">같은 화면 · 수정 후</option>
+            </select>
+            <p class="hint">"수정 전"을 검사한 뒤 "수정 후"를 검사하면 두 결과를 같은 자리끼리 대조합니다. 예제의 주황 브랜드 색(#ff6b00)은 합의된 예외로 넣어 둡니다.</p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="back-scope" type="button" class="secondary">이전: 범위</button>
+          <button id="run" type="button">검사하기</button>
+          <p id="source-status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="step-result" class="step" aria-labelledby="step-result-title" hidden>
+        <h2 id="step-result-title" tabindex="-1">3. 결과</h2>
+        <p id="result-recap" class="recap"></p>
+        <div class="actions">
+          <button id="again" type="button">수정본으로 다시 검사</button>
+          <button id="restart" type="button" class="secondary">범위부터 다시</button>
+          <button id="download" type="button" class="secondary" disabled>JSON 보고서 받기</button>
+          <button id="copy-request" type="button" class="secondary" disabled>수정 요청서 복사</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div id="pages-box" hidden>
+          <h3 id="pages-title">화면별 결과</h3>
+          <p id="pages-note" class="hint"></p>
+          <div class="table-wrap">
+            <table id="pages" class="table" aria-labelledby="pages-title">
+              <thead><tr><th scope="col">화면</th><th scope="col">검사한 글자</th><th scope="col">명암비 미달</th><th scope="col">판단 불가</th><th scope="col">규칙 위반</th><th scope="col">스타일시트</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <ul id="source-notes" class="notes" aria-label="이 화면에서 반영하지 못한 것"></ul>
+
+        <div class="board">
+          <div class="preview">
+            <h3 id="preview-title">검사 대상 화면</h3>
+            <iframe id="target" title="검사 대상 화면 미리보기" src="/try/runner.html" sandbox="allow-scripts"></iframe>
+          </div>
+          <div class="results">
+            <h3 id="result-title">검사 결과</h3>
+            <div id="summary" class="summary"></div>
+            <div id="compare" class="compare" hidden>
+              <h4>재검수 비교 · 직전 검사와 대조</h4>
+              <p id="compare-note" class="hint"></p>
+              <div id="compare-counts" class="summary"></div>
+              <ul id="compare-list" class="list changes"></ul>
+            </div>
+            <div id="sec-contrast">
+              <h4>명암비</h4>
+              <ul id="contrast" class="list"></ul>
+            </div>
+            <div id="sec-axe">
+              <h4>접근성 규칙 위반</h4>
+              <ul id="issues" class="list"></ul>
+              <h4>사람이 볼 자리</h4>
+              <ul id="review" class="list"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="step-next" class="next" aria-labelledby="next-title">
+          <h3 id="next-title">4. 이어서 확인할 것</h3>
+          <p class="dim">자동 검사는 여기까지입니다. 아래는 같은 화면을 다른 방법으로 확인하는 도구입니다.</p>
+          <ul class="tools">
+            <li><h4><a href="/checklist/">수동 점검표</a></h4><p>키보드 조작, 대체 텍스트의 내용, 200% 확대처럼 자동 검사가 보지 못한 항목을 사람이 확인하고 기록합니다.</p></li>
+            <li><h4><a href="/first-click/">첫클릭 테스트</a></h4><p>고친 화면에서 사람들이 목표 버튼을 바로 찾는지 첫 선택 위치로 확인합니다.</p></li>
+            <li><h4><a href="/reference/">레퍼런스 분석</a></h4><p>같은 ZIP 을 넣어 기존 버튼 클래스와 팝업 구현을 찾고, 고친 화면을 시안 이미지와 대조합니다.</p></li>
+            <li><h4><a href="/contrast/">명암비 계산</a></h4><p>추천받은 색을 바꾸기 전에 두 색만 따로 재 봅니다.</p></li>
+          </ul>
+          <p class="hint">대조는 이 창에서 직전 검사와만 합니다. 창을 닫으면 사라집니다. 검사 범위의 한계는 <a href="/guide/#scope">사용 안내</a>에 있습니다.</p>
+        </div>
       </section>
 
 <!-- @login -->
-      <div class="url-scan" role="group" aria-labelledby="url-title">
-        <h2 id="url-title">주소로 검사</h2>
-        <div id="url-gate">
-          <p>사이트 주소를 넣으면 서버가 그 화면의 HTML 과 스타일시트를 받아 오고, 이 브라우저가 같은 엔진으로 잽니다. 로그인한 계정으로만 할 수 있습니다.</p>
-          <p><a class="cta" href="/account/">로그인하러 가기</a></p>
-        </div>
-        <form id="url-form" novalidate hidden>
-          <div class="field">
-            <label for="url">검사할 주소</label>
-            <input id="url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://" aria-describedby="url-note" />
-          </div>
-          <button id="run-url" type="submit">주소로 검사하기</button>
-        </form>
-        <p id="url-note" class="hint">누구에게나 보이는 화면만 받아 옵니다. 스크립트는 실행하지 않으므로 스크립트가 그리는 화면은 검사에 들어가지 않고, 그림 · 글꼴도 불러오지 않습니다. 검사한 주소와 결과 수치는 계정에 남습니다.</p>
-        <p id="url-status" class="status" role="status" aria-live="polite"></p>
-        <ul id="fetch-notes" class="notes" aria-label="받아 온 문서에서 반영하지 못한 것"></ul>
-      </div>
-
       <dialog id="consent" class="consent" aria-labelledby="consent-title">
         <h2 id="consent-title" tabindex="-1">주소 검사 전에 확인해 주세요</h2>
-        <p>주소로 검사하면 지금까지와 달리 서버를 거칩니다. 무엇이 가고 무엇이 남는지 적었습니다.</p>
+        <p>주소로 검사하면 ZIP · HTML 검사와 달리 서버를 거칩니다. 무엇이 가고 무엇이 남는지 적었습니다.</p>
         <dl>
           <dt>서버로 가는 것</dt>
           <dd>입력한 주소입니다. 서버가 그 주소의 HTML 과 스타일시트를 받아 이 브라우저로 넘깁니다.</dd>
@@ -62,7 +221,7 @@
           <dt>보관과 삭제</dt>
           <dd>기록은 최근 <span id="consent-stored">30</span>건까지, <span id="consent-days">30</span>일 동안 두고 넘으면 오래된 것부터 지웁니다. <a href="/account/">내 계정</a>에서 한 건씩 또는 전부, 계정째로도 언제든 지울 수 있습니다.</dd>
           <dt>동의하지 않으면</dt>
-          <dd>주소 검사만 쓸 수 없습니다. HTML 붙여넣기 검사와 나머지 도구는 지금처럼 브라우저 안에서만 동작합니다.</dd>
+          <dd>주소 검사만 쓸 수 없습니다. ZIP · HTML 검사와 나머지 도구는 지금처럼 브라우저 안에서만 동작합니다.</dd>
         </dl>
         <div class="row-actions">
           <button id="consent-yes" type="button">동의하고 검사하기</button>
@@ -70,77 +229,6 @@
         </div>
       </dialog>
 <!-- @/login -->
-
-      <form id="form" class="controls" novalidate>
-        <div class="field">
-          <label for="sample">예제</label>
-          <select id="sample">
-            <option value="before">외주 납품 화면 · 수정 전</option>
-            <option value="after">같은 화면 · 수정 후</option>
-            <option value="blank">직접 붙여넣기</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="level">기준</label>
-          <select id="level">
-            <option value="aa">WCAG AA · 본문 4.5 / 큰 글씨 3.0</option>
-            <option value="visible">아예 안 보임만 · 3.0 / 3.0</option>
-          </select>
-        </div>
-        <div class="field wide">
-          <label for="allowed">합의된 예외 색 <span class="hint">(쉼표로 구분, 미달이어도 위반으로 세지 않음)</span></label>
-          <input id="allowed" type="text" autocomplete="off" spellcheck="false" />
-        </div>
-        <div class="field wide">
-          <label for="html">검사할 HTML</label>
-          <textarea id="html" rows="12" spellcheck="false" aria-describedby="html-note"></textarea>
-          <p id="html-note" class="hint">붙여넣은 HTML 의 스크립트는 실행하지 않고, 외부 그림·글꼴도 불러오지 않습니다. 스타일은 문서 안의 &lt;style&gt;과 style 속성만 반영됩니다.</p>
-        </div>
-        <div class="actions">
-          <button id="run" type="submit">검사하기</button>
-          <button id="download" type="button" class="secondary" disabled>JSON 보고서 받기</button>
-          <button id="copy-request" type="button" class="secondary" disabled>수정 요청서 복사</button>
-          <p id="status" class="status" role="status" aria-live="polite"></p>
-        </div>
-      </form>
-
-      <section class="board" aria-labelledby="result-title">
-        <div class="preview">
-          <h2 id="preview-title">검사 대상 화면</h2>
-          <iframe id="target" title="검사 대상 화면 미리보기" src="/try/runner.html" sandbox="allow-scripts"></iframe>
-        </div>
-        <div class="results">
-          <h2 id="result-title">결과</h2>
-          <div id="summary" class="summary"></div>
-          <div id="compare" class="compare" hidden>
-            <h3>재검수 비교 · 직전 검사와 대조</h3>
-            <p id="compare-note" class="hint"></p>
-            <div id="compare-counts" class="summary"></div>
-            <ul id="compare-list" class="list changes"></ul>
-          </div>
-          <h3>명암비</h3>
-          <ul id="contrast" class="list"></ul>
-          <h3>접근성 규칙 위반</h3>
-          <ul id="issues" class="list"></ul>
-          <h3>사람이 볼 자리</h3>
-          <ul id="review" class="list"></ul>
-        </div>
-      </section>
-
-      <section aria-labelledby="note-title">
-        <h2 id="note-title">결과를 읽기 전에</h2>
-        <ul class="plain">
-<!-- @nologin -->
-          <li>주소를 넣어 다른 사이트를 검사하지 않습니다. 주소로 사이트를 검사하는 기능은 저장소의 CLI 와 개발 중인 데스크톱 앱에 있고, 이 사이트에서는 제공하지 않습니다.</li>
-<!-- @/nologin -->
-<!-- @login -->
-          <li>주소 검사는 서버가 받아 온 HTML 과 스타일시트만 잽니다. 스크립트가 그리는 화면, 로그인해야 보이는 화면, 그림 위 글자의 실제 바탕은 재지 못합니다. 실제 브라우저로 여는 검사는 저장소의 CLI 와 개발 중인 데스크톱 앱에 있습니다.</li>
-          <li>반영하지 못한 스타일시트나 @import 가 있으면 결과 위에 적습니다. 그 스타일이 정하는 색은 결과에 빠져 있으므로 통과로 읽지 마세요.</li>
-<!-- @/login -->
-          <li>대조는 이 창에서 직전 검사와만 합니다. 창을 닫으면 사라집니다.</li>
-          <li>자동 검사가 못 잡는 항목은 <a href="/checklist/">수동 점검표</a>로 확인하고, 전체 범위는 <a href="/guide/#scope">사용 안내</a>에 있습니다.</li>
-        </ul>
-      </section>
     </main>
 
     <footer class="foot">

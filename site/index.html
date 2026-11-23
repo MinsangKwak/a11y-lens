@@ -23,7 +23,7 @@
           선택자·실측값·고칠 색을 남기고, 수정본을 다시 재서 무엇이 고쳐졌는지 같은 자리끼리 대조합니다.
         </p>
         <p>
-          <a class="cta" href="/try/">검사 스튜디오 열기</a>
+          <a class="cta" href="/try/">검사 시작하기</a>
           <a class="cta quiet" href="/guide/">무엇을 재고 재지 않는지</a>
         </p>
 
@@ -45,33 +45,33 @@
               <span class="badge pass" id="ruler-normal">본문 통과</span>
               <span class="badge pass" id="ruler-large">큰 글씨 통과</span>
             </p>
-            <p class="dim">한 단계 옅은 #777777 은 4.48 : 1 로 본문 기준에 못 미칩니다. 눈으로는 구별되지 않는 차이를 수치가 가릅니다. 이 계산은 검사 스튜디오와 같은 판정 엔진이 합니다.</p>
+            <p class="dim">한 단계 옅은 #777777 은 4.48 : 1 로 본문 기준에 못 미칩니다. 눈으로는 구별되지 않는 차이를 수치가 가릅니다. 이 계산은 검사 화면과 같은 판정 엔진이 합니다.</p>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="tools">
-        <h2 id="tools">브라우저에서 해 볼 수 있는 것</h2>
+        <h2 id="tools">쓰는 순서</h2>
 <!-- @nologin -->
-        <p class="dim">가입 없이 동작합니다. 입력과 파일은 서버로 보내지 않습니다.</p>
+        <p class="dim">가입 없이 동작합니다. 넣은 파일과 HTML 은 서버로 보내지 않습니다.</p>
 <!-- @/nologin -->
 <!-- @login -->
-        <p class="dim">가입 없이 동작합니다. 입력과 파일은 서버로 보내지 않습니다. 사이트 주소를 넣는 검사만 로그인이 필요하고 서버를 거칩니다.</p>
+        <p class="dim">가입 없이 동작합니다. 넣은 파일과 HTML 은 서버로 보내지 않습니다. 사이트 주소를 넣는 검사만 로그인이 필요하고 서버를 거칩니다.</p>
 <!-- @/login -->
+        <ol class="flow" aria-label="검사 순서">
+          <li>검사 범위 고르기</li>
+<!-- @nologin -->
+          <li>ZIP 이나 HTML 넣기</li>
+<!-- @/nologin -->
+<!-- @login -->
+          <li>ZIP · 사이트 주소 · HTML 넣기</li>
+<!-- @/login -->
+          <li>화면별 결과와 고칠 색 보기</li>
+          <li>이어서 사람이 확인하기</li>
+        </ol>
+        <p><a class="cta" href="/try/">1단계부터 시작하기</a></p>
+        <h3 class="sub">결과 뒤에 이어서 쓰는 도구</h3>
         <ul class="tools">
-          <li>
-            <h3><a href="/try/">검사 스튜디오</a></h3>
-<!-- @nologin -->
-            <p>HTML 을 붙여넣어 명암비와 규칙 60개를 검사합니다. 수정본을 이어서 검사하면 개선 · 계속 · 신규 · 요소 재확인으로 나눕니다.</p>
-<!-- @/nologin -->
-<!-- @login -->
-            <p>HTML 을 붙여넣거나 사이트 주소를 넣어 명암비와 규칙 60개를 검사합니다. 수정본을 이어서 검사하면 개선 · 계속 · 신규 · 요소 재확인으로 나눕니다. 주소 검사는 로그인한 계정으로 하루 5회까지입니다.</p>
-<!-- @/login -->
-          </li>
-          <li>
-            <h3><a href="/contrast/">명암비 계산</a></h3>
-            <p>두 색의 명암비와 통과 여부를 바로 봅니다. 미달이면 바탕을 유지한 채 가장 가까운 통과 색을 제안합니다.</p>
-          </li>
           <li>
             <h3><a href="/checklist/">수동 점검표</a></h3>
             <p>키보드 조작, 대체 텍스트의 내용, 200% 확대처럼 자동 검사가 못 잡는 항목을 사람이 확인하고 기록합니다.</p>
@@ -83,6 +83,10 @@
           <li>
             <h3><a href="/reference/">레퍼런스 분석</a></h3>
             <p>기존 프로젝트의 버튼 클래스와 팝업 구현 위치를 원문 행과 함께 찾고, 시안과 구현 화면을 픽셀로 대조합니다.</p>
+          </li>
+          <li>
+            <h3><a href="/contrast/">명암비 계산</a></h3>
+            <p>두 색의 명암비와 통과 여부를 바로 봅니다. 미달이면 바탕을 유지한 채 가장 가까운 통과 색을 제안합니다.</p>
           </li>
         </ul>
       </section>
@@ -179,7 +183,7 @@
         <h2 id="verify">검증</h2>
         <ul class="stats">
           <li><strong>53건</strong><span>엔진 · CLI · 데스크톱 회귀 검사</span></li>
-          <li><strong>81건</strong><span>웹 체험판 규칙 · 서버 경계 · 브라우저 시나리오 검사</span></li>
+          <li><strong>87건</strong><span>웹 체험판 규칙 · 서버 경계 · 브라우저 시나리오 검사</span></li>
           <li><strong>7건</strong><span>브라우저 렌더링 회귀 검사</span></li>
           <li><strong>14.50초 → 1.06초</strong><span>3G 재현 조건의 첫 안내 화면 표시(중앙값)</span></li>
           <li><strong>47초 → 38초</strong><span>검사 범위를 유지한 CI 실행 시간(단일 비교)</span></li>
