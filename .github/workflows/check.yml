@@ -43,7 +43,7 @@ jobs:
       - name: 브라우저 설치
         run: pnpm exec playwright install --with-deps --only-shell chromium
 
-      # 이 실행에서 빌드와 타입 검사를 마쳤으므로 같은 산출물로 43건을 전부 검사한다.
+      # 이 실행에서 빌드와 타입 검사를 마쳤으므로 같은 산출물로 53건을 전부 검사한다.
       # 서로의 파일을 쓰지 않는 패키지 테스트는 같은 작업 안에서 함께 실행한다.
       - name: 테스트
         run: pnpm test:ci
@@ -53,9 +53,11 @@ jobs:
 
       # 배포하는 소개 페이지도 이 도구로 검사한다. 접근성 도구의 소개 페이지가 기준에 미달하면 그 자체가 반증이다
       # 이미 빌드한 CLI 와 설치한 브라우저를 그대로 쓰므로 추가 설치가 없다
+      # 체험판의 집계·분석 규칙과 브라우저 시나리오(scripts/test)도 같은 빌드로 돌린다
       - name: 소개 페이지 자체 검사
         run: |
           node scripts/build-site.mjs
+          node --test scripts/test/*.test.mjs
           python3 -m http.server 8788 --bind 127.0.0.1 --directory dist/site >/dev/null 2>&1 &
           sleep 1
-          node packages/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/ http://127.0.0.1:8788/404.html
+          node packages/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/ http://127.0.0.1:8788/404.html http://127.0.0.1:8788/first-click/ http://127.0.0.1:8788/reference/ http://127.0.0.1:8788/guide/
