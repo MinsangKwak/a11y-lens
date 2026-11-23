@@ -1,8 +1,9 @@
 'use strict';
 // 레퍼런스 분석 화면. 분석 규칙은 /lib/code-scan.js · /lib/image-compare.js 에 있고 여기서는 파일 읽기와 그리기만 한다
 import { $, el } from '/lib/dom.js';
-import { scanSources, pickFiles, SAMPLE_SOURCES } from '/lib/code-scan.js';
-import { comparePixels, sameAspect, fitSize, percentText, checklistRate } from '/lib/image-compare.js';
+import { scanSources, pickFiles, isSkippedDir, sizeText, LIMITS, SAMPLE_SOURCES } from '/lib/code-scan.js';
+import { comparePixels, sameAspect, fitSize, percentText, checklistRate, IMAGE_LIMITS } from '/lib/image-compare.js';
+import { listZip, readEntry, ZipError } from '/lib/zip.js';
 
 // ── 탭 ───────────────────────────────────────────────────────────────────────
 // 방향키로 탭을 옮기는 WAI-ARIA 탭 패턴을 따른다
@@ -81,8 +82,8 @@ const setView = (next) => {
 };
 
 // 한국 공공·금융 사이트에는 아직 EUC-KR 파일이 남아 있다. UTF-8 로 엄격히 읽어 보고 깨지면 EUC-KR 로 다시 읽는다
-const readText = async (file) => {
-  const bytes = await file.arrayBuffer();
+const readText = async (source) => {
+  const bytes = await source.read();
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
@@ -90,21 +91,90 @@ const readText = async (file) => {
   }
 };
 
-const readFiles = async (list) => {
-  const files = [...list];
-  if (!files.length) return;
-  const token = ++generation;
-  const picked = pickFiles(files.map((f) => ({ name: f.name, path: f.webkitRelativePath || f.name, size: f.size, file: f })));
-  if (picked.error) {
-    codeStatus.textContent = picked.error;
+// 한도 표는 LIMITS 에서 만든다. 문구에 숫자를 따로 적으면 한도를 바꿀 때 화면만 옛 값으로 남는다
+const limitRows = (target, rows) => {
+  $(target).replaceChildren(...rows.map(([term, text]) => {
+    const row = el('div');
+    row.append(el('dt', '', term), el('dd', '', text));
+    return row;
+  }));
+};
+limitRows('code-limits', [
+  ['형식', 'ZIP 또는 HTML · HTM · JS · MJS · CJS (UTF-8 우선, 실패하면 EUC-KR)'],
+  ['개수', `분석할 파일 ${LIMITS.files}개까지`],
+  ['용량', `파일당 ${sizeText(LIMITS.perFile)}, 합계 ${sizeText(LIMITS.total)}, ZIP 은 ${sizeText(LIMITS.zip)} 까지`],
+  ['제외', 'node_modules · dist · build · .git 폴더와 그 밖의 형식은 세지 않습니다'],
+]);
+
+const showUsage = (origin, picked) => {
+  $('code-usage').hidden = false;
+  $('usage-origin').textContent = `${origin} · 건너뛴 파일 ${picked.skipped}개`;
+  const bar = (id, value, max, text) => {
+    $(id).max = max;
+    $(id).value = Math.min(value, max);
+    $(`${id}-text`).textContent = text;
+    // 넘친 양은 색과 함께 글자로도 알린다
+    $(id).parentElement.classList.toggle('over', value > max);
+  };
+  bar('usage-count', picked.count, LIMITS.files, `${picked.count} / ${LIMITS.files}개${picked.count > LIMITS.files ? ' · 한도 초과' : ''}`);
+  bar('usage-bytes', picked.bytes, LIMITS.total, `${sizeText(picked.bytes)} / ${sizeText(LIMITS.total)}${picked.bytes > LIMITS.total ? ' · 한도 초과' : ''}`);
+};
+
+// 고른 것(File)과 ZIP 안의 항목을 같은 꼴 { name, path, size, read } 로 맞춘다
+const fromFile = (file, path) => ({ name: file.name, path: path || file.webkitRelativePath || file.name, size: file.size, read: () => file.arrayBuffer() });
+
+const expandZip = async (file) => {
+  if (file.size > LIMITS.zip) throw new ZipError(`${file.name} 이 ${sizeText(file.size)} 입니다. ZIP 은 ${sizeText(LIMITS.zip)} 까지 받습니다. 소스 폴더만 다시 압축해 주세요.`);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return listZip(bytes).map((entry) => ({ name: entry.name, path: entry.path, size: entry.size, read: () => readEntry(bytes, entry) }));
+};
+
+const isZip = (file) => /\.zip$/i.test(file.name);
+
+// 끌어다 놓은 폴더를 훑는다. 한도의 몇 배를 넘으면 멈춘다 — 홈 폴더를 놓았을 때 끝없이 돌지 않게 한다
+const WALK_CAP = LIMITS.files * 20;
+const walk = async (entry, out) => {
+  if (out.length >= WALK_CAP) return;
+  if (entry.isFile) {
+    const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+    out.push(fromFile(file, entry.fullPath.replace(/^\//, '')));
     return;
   }
-  codeStatus.textContent = `${picked.files.length}개 파일을 읽는 중입니다…`;
+  if (isSkippedDir(entry.name)) return;
+  const reader = entry.createReader();
+  for (;;) {
+    // readEntries 는 한 번에 일부만 준다. 빈 배열이 올 때까지 부른다
+    const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+    if (!batch.length) break;
+    for (const child of batch) await walk(child, out);
+  }
+};
+
+const readFiles = async (list, origin) => {
+  if (!list.length) return;
+  const token = ++generation;
+  const zone = $('drop-code');
+  zone.setAttribute('aria-busy', 'true');
   try {
+    const all = [];
+    const zips = list.filter((item) => item.file && isZip(item.file));
+    if (zips.length) codeStatus.textContent = 'ZIP 의 목록을 읽는 중입니다…';
+    for (const item of list) {
+      if (item.file && isZip(item.file)) all.push(...(await expandZip(item.file)));
+      else all.push(item);
+    }
+    if (token !== generation) return;
+    const picked = pickFiles(all);
+    showUsage(origin, picked);
+    if (picked.error) {
+      codeStatus.textContent = picked.error;
+      return;
+    }
     const sources = [];
     const seen = new Map();
-    for (const f of picked.files) {
-      const content = await readText(f.file);
+    for (const [i, f] of picked.files.entries()) {
+      codeStatus.textContent = `${picked.files.length}개 중 ${i + 1}번째 파일을 읽는 중입니다…`;
+      const content = await readText(f);
       if (token !== generation) return;
       // 파일 선택으로 다른 폴더의 같은 이름을 함께 고르면 경로가 겹친다. 순번을 붙여 구별한다
       const nth = (seen.get(f.path) || 0) + 1;
@@ -112,22 +182,77 @@ const readFiles = async (list) => {
       sources.push({ path: nth === 1 ? f.path : `(${nth})/${f.path}`, content });
     }
     index = scanSources(sources);
-    $('code-origin').textContent = '고른 프로젝트';
+    $('code-origin').textContent = origin;
     codeStatus.textContent = `${sources.length}개 파일을 분석했습니다.${picked.skipped ? ` 지원하지 않거나 건너뛴 파일 ${picked.skipped}개는 뺐습니다.` : ''}`;
     setView(view);
-  } catch {
-    if (token === generation) codeStatus.textContent = '파일을 읽지 못했습니다. 다시 골라 주세요.';
+  } catch (error) {
+    if (token === generation) codeStatus.textContent = error instanceof ZipError ? error.message : '파일을 읽지 못했습니다. 다시 골라 주세요.';
+  } finally {
+    if (token === generation) zone.removeAttribute('aria-busy');
   }
 };
 
+// 무엇을 올렸는지 결과 제목에 남긴다
+const originOf = (files) => (files.length === 1 ? files[0].name : `${files[0].name} 외 ${files.length - 1}개`);
+
 for (const id of ['pick-files', 'pick-folder']) {
   $(id).addEventListener('change', async (event) => {
-    await readFiles(event.target.files || []);
+    const files = [...(event.target.files || [])];
+    const folder = files[0]?.webkitRelativePath.split('/')[0];
+    if (files.length) await readFiles(files.map((file) => ({ ...fromFile(file), file })), folder ? `${folder} 폴더` : originOf(files));
     event.target.value = '';
   });
 }
+
+// 끌어다 놓기. 놓을 수 있는 자리라는 것을 테두리로 알리고, 놓으면 고른 것과 같은 길로 보낸다
+const droppable = (zone, onDrop) => {
+  let depth = 0;
+  const leave = () => {
+    depth = 0;
+    zone.classList.remove('over');
+  };
+  zone.addEventListener('dragenter', (event) => {
+    event.preventDefault();
+    depth++;
+    zone.classList.add('over');
+  });
+  zone.addEventListener('dragover', (event) => event.preventDefault());
+  // 자식 위를 지날 때마다 leave 가 오므로 들어온 횟수로 센다
+  zone.addEventListener('dragleave', () => {
+    if (--depth <= 0) leave();
+  });
+  zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    leave();
+    if (event.dataTransfer) onDrop(event.dataTransfer);
+  });
+};
+
+droppable($('drop-code'), async (data) => {
+  // 폴더는 files 에 내용이 없다. 항목 API 가 있으면 그쪽으로 훑는다
+  const entries = [...(data.items || [])].map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
+  const files = [...data.files];
+  if (!files.length) return;
+  const list = [];
+  try {
+    if (entries.length) {
+      codeStatus.textContent = '놓은 항목을 훑는 중입니다…';
+      for (const entry of entries) await walk(entry, list);
+    } else {
+      list.push(...files.map((file) => fromFile(file)));
+    }
+  } catch {
+    codeStatus.textContent = '놓은 항목을 읽지 못했습니다. 선택 버튼으로 다시 골라 주세요.';
+    return;
+  }
+  // walk 가 만든 항목에는 원래 File 이 없어 ZIP 을 알아볼 수 없다. 최상위에 놓인 ZIP 은 File 로 되돌린다
+  const tops = new Map(files.filter(isZip).map((file) => [file.name, file]));
+  await readFiles(list.map((item) => (tops.has(item.path) ? { ...item, file: tops.get(item.path) } : item)), originOf(files));
+});
+
 $('code-sample').addEventListener('click', () => {
   generation++;
+  $('code-usage').hidden = true;
   index = scanSources(SAMPLE_SOURCES);
   $('code-origin').textContent = '예제 프로젝트';
   codeStatus.textContent = '예제 프로젝트를 보여 줍니다.';
@@ -159,15 +284,15 @@ const normalize = (source, width, height, name) => {
 };
 
 const readImage = async (file) => {
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw new Error('PNG · JPEG · WebP 이미지를 고르세요.');
-  if (file.size > 8_000_000) throw new Error('8MB 이하로 내보내 다시 고르세요.');
+  if (!IMAGE_LIMITS.types.includes(file.type)) throw new Error(`${file.name} 은 읽을 수 없는 형식입니다. PNG · JPEG · WebP 이미지를 넣으세요.`);
+  if (file.size > IMAGE_LIMITS.bytes) throw new Error(`${file.name} 이 ${sizeText(file.size)} 입니다. ${sizeText(IMAGE_LIMITS.bytes)} 이하로 내보내 다시 넣으세요.`);
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
-    if (image.naturalWidth * image.naturalHeight > 32_000_000) throw new Error('3,200만 화소 이하로 내보내 다시 고르세요.');
-    return normalize(image, image.naturalWidth, image.naturalHeight, file.name);
+    if (image.naturalWidth * image.naturalHeight > IMAGE_LIMITS.pixels) throw new Error(`${(IMAGE_LIMITS.pixels / 10_000).toLocaleString('ko-KR')}만 화소 이하로 내보내 다시 넣으세요.`);
+    return { ...normalize(image, image.naturalWidth, image.naturalHeight, file.name), bytes: file.size };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -240,7 +365,7 @@ const renderDesign = () => {
     if (shot) {
       img.src = shot.preview;
       img.alt = `${i ? '구현 화면' : '시안'} 미리보기: ${shot.name}`;
-      $(`meta-${side}`).textContent = `${shot.name} · ${shot.width} × ${shot.height}`;
+      $(`meta-${side}`).textContent = `${shot.name} · ${shot.width} × ${shot.height}${shot.bytes ? ` · ${sizeText(shot.bytes)}` : ''}`;
     }
   });
   const [a, b] = pair;
@@ -284,6 +409,7 @@ const renderDesign = () => {
 
 const load = async (file, side) => {
   const id = ++version[side];
+  designStatus.textContent = `${file.name} 을 읽는 중입니다…`;
   try {
     const shot = await readImage(file);
     if (version[side] !== id) return;
@@ -303,7 +429,16 @@ const load = async (file, side) => {
     if (file) load(file, i);
     event.target.value = '';
   });
+  droppable($(`drop-${side}`), (data) => {
+    const file = data.files[0];
+    if (file) load(file, i);
+  });
 });
+limitRows('design-limits', [
+  ['형식', 'PNG · JPEG · WebP, 칸마다 한 장'],
+  ['용량', `장당 ${sizeText(IMAGE_LIMITS.bytes)}, ${(IMAGE_LIMITS.pixels / 10_000).toLocaleString('ko-KR')}만 화소까지`],
+  ['맞춤', '두 장의 가로세로 비율이 같아야 픽셀을 대조합니다'],
+]);
 $('design-sample').addEventListener('click', () => {
   version[0]++;
   version[1]++;
