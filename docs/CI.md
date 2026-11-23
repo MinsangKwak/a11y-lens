@@ -14,7 +14,7 @@ PR과 `dev`·`main` push마다 전체 빌드, 타입 검사, 테스트 43건을 
 | 빌드 | `pnpm -r build` | core·CLI 컴파일, Electron 메인·preload·React 번들 |
 | 타입 검사 | `pnpm typecheck` | 기존 패키지별 TypeScript 설정 전체 |
 | 브라우저 준비 | `pnpm exec playwright install --with-deps --only-shell chromium` | 기존 테스트가 사용하는 Chromium headless shell과 시스템 의존성 |
-| 테스트 | `pnpm test:ci` | core 22건, CLI 13건, desktop 8건 |
+| 테스트 | `pnpm test:ci` | core 31건, CLI 13건, desktop 9건 |
 
 `core`와 `cli`의 `test`는 단독 사용을 위해 먼저 빌드합니다. CI에서는 바로 앞 단계에서 빌드했으므로 `test:ci`로 같은 테스트 파일을 실행합니다. `desktop`의 테스트 전용 TypeScript 컴파일은 제품 빌드와 목적이 달라 그대로 실행합니다.
 

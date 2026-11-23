@@ -66,6 +66,21 @@ pnpm site:deploy                   # 빌드 후 배포
 - 붙여넣은 HTML의 스크립트와 인라인 이벤트는 실행하지 않고, 외부 그림·글꼴도 불러오지 않습니다(`runner.html`의 CSP).
 - 입력과 결과는 서버로 보내지 않습니다. 대조는 같은 창의 직전 검사와만 합니다.
 
+## 체험판의 나머지 화면
+
+| 주소 | 화면 | 규칙이 있는 자리 |
+| --- | --- | --- |
+| `/try/` | 검사 스튜디오 · 재검수 비교 | `packages/core` (`suggestColor` · `suggestBacking` · `diff` · `recheck`) |
+| `/first-click/` | 첫클릭 테스트 | `site/lib/first-click.js` |
+| `/reference/` | 코드 레퍼런스 · 시안 비교 | `site/lib/code-scan.js` · `site/lib/image-compare.js` |
+| `/guide/` | 사용 안내 · 기록 삭제 | `site/lib/store.js` |
+
+- 화면 코드(각 폴더의 `.js`)는 그리기와 입력만 하고, 집계·분석 규칙은 `site/lib/`에 둡니다. `scripts/test/site-lib.test.mjs`가 화면 없이 경계를 봅니다.
+- 새 의존성은 없습니다. 코드 레퍼런스는 파서 라이브러리 대신 작은 어휘 분석기로 읽고, 고른 코드는 실행하지 않습니다.
+- 재검수 비교의 "요소 재확인"은 `runner.js`가 직전에 걸렸던 선택자가 수정본에 남아 있는지 재서 넘긴 값으로 가릅니다. 고쳐진 자리의 실측값도 같은 `AUDIT`으로 잽니다.
+- 모든 페이지의 CSP는 `connect-src 'none'`입니다. 고른 파일과 입력은 서버로 가지 않습니다.
+- `pnpm site:test`가 규칙 21건과 브라우저 시나리오 5건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
+
 ## 로그인을 붙일 때
 
 로그인은 붙일 예정입니다. 무료 범위 안에서 붙이는 길과 지금 구조에서 이어 붙일 자리입니다.
@@ -73,5 +88,6 @@ pnpm site:deploy                   # 빌드 후 배포
 - 인증은 데스크톱과 같은 Supabase Auth(GitHub·Google OAuth)를 브라우저 클라이언트로 씁니다. 공개 키(`anon`)만 페이지에 두고, 격리는 `db/schema.sql`의 RLS가 맡습니다.
 - 저장할 값은 `try.js`의 `buildReport()`가 만드는 보고서입니다. CLI JSON과 같은 뼈대라 그대로 보낼 수 있습니다. 데스크톱 원칙대로 수치·선택자만 저장하고 붙여넣은 HTML 원문은 저장하지 않습니다.
 - `latest`(직전 검사)를 계정의 이력 조회로 바꾸면 1차·2차 대조가 창을 닫아도 이어집니다.
+- 브라우저에 남기는 기록은 `site/lib/store.js`의 `read`·`write`·`clear`만 거칩니다. 첫클릭 응답을 계정에 모으려면 이 모듈을 계정 저장소로 갈아 끼우고, 표를 만들 때 RLS와 정책을 같은 커밋에 넣습니다.
 - 페이지의 CSP에 Supabase 주소를 `connect-src`로 더해야 합니다. 지금은 `connect-src 'none'`으로 막혀 있습니다.
 - OAuth 리디렉션 주소에 배포 주소(`https://a11y-lens.<서브도메인>.workers.dev/try/`)를 Supabase 대시보드에 추가합니다.
