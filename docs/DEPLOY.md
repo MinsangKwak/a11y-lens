@@ -73,13 +73,17 @@ pnpm site:deploy                   # 빌드 후 배포
 | `/try/` | 검사 스튜디오 · 재검수 비교 | `packages/core` (`suggestColor` · `suggestBacking` · `diff` · `recheck`) |
 | `/first-click/` | 첫클릭 테스트 | `site/lib/first-click.js` |
 | `/reference/` | 코드 레퍼런스 · 시안 비교 | `site/lib/code-scan.js` · `site/lib/image-compare.js` |
+| `/contrast/` | 명암비 계산 | `packages/core` (`contrastRatio` · `suggestColor`), 입력 읽기는 `site/lib/contrast-tool.js` |
+| `/checklist/` | 수동 점검표 | `site/lib/checklist.js` |
 | `/guide/` | 사용 안내 · 기록 삭제 | `site/lib/store.js` |
 
 - 화면 코드(각 폴더의 `.js`)는 그리기와 입력만 하고, 집계·분석 규칙은 `site/lib/`에 둡니다. `scripts/test/site-lib.test.mjs`가 화면 없이 경계를 봅니다.
+- 메뉴는 `site/_partials/nav.html` 한 벌이고, `scripts/build-site.mjs`가 각 페이지의 `<!-- @nav -->` 자리에 끼우며 현재 위치(`aria-current`)를 넣습니다. `site/`를 빌드 없이 그대로 열면 메뉴가 보이지 않습니다.
+- 색은 `site/site.css`의 토큰이 맡습니다. 밝은 테마가 기본이고 기기가 어두운 테마면 데스크톱(`DESIGN.md`)과 같은 색으로 바뀝니다. 두 테마 모두 `AUDIT`으로 미달이 없는지 확인했습니다. CI의 자체 검사는 밝은 테마만 봅니다.
 - 새 의존성은 없습니다. 코드 레퍼런스는 파서 라이브러리 대신 작은 어휘 분석기로 읽고, 고른 코드는 실행하지 않습니다.
 - 재검수 비교의 "요소 재확인"은 `runner.js`가 직전에 걸렸던 선택자가 수정본에 남아 있는지 재서 넘긴 값으로 가릅니다. 고쳐진 자리의 실측값도 같은 `AUDIT`으로 잽니다.
 - 모든 페이지의 CSP는 `connect-src 'none'`입니다. 고른 파일과 입력은 서버로 가지 않습니다.
-- `pnpm site:test`가 규칙 21건과 브라우저 시나리오 5건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
+- `pnpm site:test`가 규칙 27건과 브라우저 시나리오 9건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
 
 ## 로그인을 붙일 때
 
