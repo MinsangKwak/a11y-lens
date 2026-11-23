@@ -157,6 +157,14 @@ select pg_temp.expect('글자로 된 HTML 은 둔다', public.web_seal_file(:'ht
 select pg_temp.expect('합계가 한도와 같아질 때까지 둔다', (public.web_begin_file('zip', 'b.zip', 10, 1, '{}', 'f1')->>'store')::boolean, true);
 select pg_temp.expect('합계를 넘기면 요약만 남긴다', public.web_begin_file('html', 'c.html', 1, 1, '{}', 'f1')->>'why', 'storage');
 
+-- 하루 건수는 기록을 지워도 줄지 않는다. 49건을 쓴 상태에서 50번째는 되고 51번째는 지운 뒤에도 안 된다
+reset role;
+update public.web_usage set files = 49 where owner = '00000000-0000-0000-0000-00000000000b';
+set role authenticated;
+select pg_temp.expect('하루 50번째는 받는다', (public.web_begin_file('html', 'd.html', 1, 1, '{}', 'f1')->>'ok')::boolean, true);
+select public.web_delete_files((select id from public.web_file_scans where name = 'd.html'));
+select pg_temp.expect('지워도 51번째는 받지 않는다', public.web_begin_file('html', 'e.html', 1, 1, '{}', 'f1')->>'reason', 'rate');
+
 -- 직접 쓰지 못한다
 do $$
 begin
