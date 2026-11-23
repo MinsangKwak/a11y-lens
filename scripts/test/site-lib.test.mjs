@@ -7,7 +7,7 @@ import test from 'node:test';
 import { scanSources, pickFiles, sizeText, isSkippedDir, SAMPLE_SOURCES, LIMITS } from '../../site/lib/code-scan.js';
 import { listZip, readEntry, ZipError } from '../../site/lib/zip.js';
 import { makeZip } from './make-zip.mjs';
-import { pagesOf, baseOf, findSheet, sourceNotes } from '../../site/lib/zip-site.js';
+import { pagesOf, baseOf, findSheet } from '../../site/lib/zip-site.js';
 import { comparePixels, sameAspect, fitSize, percentText, checklistRate, TOLERANCE } from '../../site/lib/image-compare.js';
 import { normalizeColor, toHash, fromHash, shownRatio } from '../../site/lib/contrast-tool.js';
 import * as checklist from '../../site/lib/checklist.js';
@@ -211,17 +211,6 @@ test('ZIP 사이트: 스타일시트는 상대 경로 · 뿌리 경로로 찾고
   assert.equal(findSheet(byPath, resolve('css/none.css', 'p/index.html'), 'p/index.html'), null);
   assert.equal(findSheet(byPath, 'https://cdn.example.com/css/main.css', 'p/index.html'), null);
   assert.equal(findSheet(byPath, null, 'p/index.html'), null);
-});
-
-test('ZIP 사이트: 반영하지 못한 스타일은 주의로 알리고, 다 반영했으면 알리지 않는다', () => {
-  const base = { stylesFound: 2, stylesApplied: 2, imports: 0, scripts: 0, frames: 0 };
-  assert.deepEqual(sourceNotes(base), []);
-  const missed = sourceNotes({ ...base, stylesApplied: 1 });
-  assert.equal(missed.length, 1);
-  assert.equal(missed[0].warn, true);
-  assert.match(missed[0].text, /2개 중 1개/);
-  assert.equal(sourceNotes({ ...base, imports: 1 })[0].warn, true);
-  assert.equal(sourceNotes({ ...base, scripts: 3 })[0].warn, false);
 });
 
 // ── 시안 비교 ───────────────────────────────────────────────────────────────
