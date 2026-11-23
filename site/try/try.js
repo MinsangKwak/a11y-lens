@@ -502,6 +502,9 @@ const showKind = () => {
   for (const k of KINDS) $(`kind-${k}`).hidden = k !== kind();
   // 주소 검사는 자기 버튼으로 시작한다(동의 창을 거친다). 그 자리가 비어 있으면 누를 것이 없다
   runButton.hidden = kind() === 'url';
+  // 계정에 저장하는 것은 넣은 파일이 있는 검사뿐이다. 주소 검사는 자기 기록이 따로 남고, 예제는 남길 것이 없다
+  const saveArea = document.getElementById('save-area');
+  if (saveArea) saveArea.hidden = kind() !== 'zip' && kind() !== 'html';
   sourceStatus.textContent = '';
 };
 for (const radio of document.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', showKind);
@@ -655,7 +658,7 @@ const runZip = async () => {
       const missed = doc.fetch.stylesFound - doc.fetch.stylesApplied;
       cell(doc.fetch.stylesFound ? `${doc.fetch.stylesApplied} / ${doc.fetch.stylesFound}개 반영${missed ? ' · 수치 주의' : ''}` : '바깥 스타일시트 없음', missed ? 'warn' : '');
       if (errors.length) cell('검사 일부 실패', 'warn');
-      docs.push({ doc, open });
+      docs.push({ doc, open, report });
     } catch (error) {
       head.textContent = page.path;
       const cell = el('td', 'warn', error instanceof ZipError ? error.message : '이 화면을 읽지 못했습니다.');
@@ -669,18 +672,25 @@ const runZip = async () => {
   }
   docs[0].open.setAttribute('aria-pressed', 'true');
   await show(docs[0].doc);
+  saver?.({ kind: 'zip', name: zip.name, bytes: zip.bytes, reports: docs.map((d) => d.report) });
 };
 
 // 검사 한 건의 공통 진입점. 주소 검사(url-scan.js)도 받아 온 문서를 이 함수로 넘긴다
 // remote: { styles: 받아 온 바깥 스타일시트, fetch: 받아 온 범위, done: 결과를 받은 뒤 부를 함수 }
-const start = (html, source, remote = null) => {
+// 저장을 켠 검사의 결과를 계정에 남기는 길. 서버가 켜진 빌드에서 로그인했을 때만 생긴다(save.js)
+let saver = null;
+
+const start = (html, source, remote = null, after = null) => {
   if (!ready) return false;
   generation += 1;
   $('pages-box').hidden = true;
   $('result-recap').textContent = recap();
   go('result');
   show({ html, source, styles: remote?.styles, fetch: remote?.fetch, key: remote ? `url:${source}` : source, sample: remote?.sample })
-    .then((report) => remote?.done?.(report));
+    .then((report) => {
+      remote?.done?.(report);
+      after?.(report);
+    });
   return true;
 };
 
@@ -708,7 +718,8 @@ runButton.addEventListener('click', async () => {
       $('html').focus();
       return;
     }
-    start(html, '붙여넣은 HTML');
+    // 붙여넣은 글자를 그대로 원본으로 남긴다. 화면에 보인 것과 서버에 남는 것이 같아야 한다
+    start(html, '붙여넣은 HTML', null, (report) => report && saver?.({ kind: 'html', name: '붙여넣은 HTML.html', bytes: new TextEncoder().encode(html), reports: [report] }));
     return;
   }
   if (!zip) {
@@ -734,4 +745,5 @@ ping();
 // 주소 검사는 서버가 켜진 빌드에만 있다. 그 빌드는 이 표시를 달고, #kind-url 안에 입력 칸과 동의 창을 넣는다
 if (document.querySelector('meta[name="a11y-lens-api"]')) {
   import('/try/url-scan.js').then((m) => m.init({ start, inspect, isReady: () => ready }));
+  import('/try/save.js').then((m) => m.init()).then((save) => { saver = save; });
 }

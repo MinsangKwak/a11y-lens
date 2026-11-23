@@ -47,6 +47,63 @@ export const deleteAccount = async () => {
   if (ok) remember({ signedIn: false, day: todayKst() });
   return ok;
 };
+// ── 파일 · ZIP 검사의 저장 ───────────────────────────────────────────────────
+// 큰 배열을 한 번에 펼치면 인자 수 한도에 걸린다. 작은 덩어리로 나눠 글자로 바꾼다
+const toBase64 = (bytes) => {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+};
+const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+export const fileState = async () => {
+  const res = await fetch('/api/files');
+  return { status: res.status, body: res.ok ? await jsonOf(res) : null };
+};
+
+/**
+ * 검사 한 건을 계정에 남긴다. 요약이 먼저 남고, 서버가 원본을 둘 수 있다고 답하면 조각으로 올린다.
+ * 돌려주는 값: { ok, store, why, uploaded, reason } — store 는 서버가 원본을 받기로 했는지, uploaded 는 끝까지 올렸는지
+ */
+export const saveFile = async (item, chunkBytes, onProgress = () => {}) => {
+  let begun;
+  try {
+    const res = await post('/api/files/begin', { kind: item.kind, name: item.name, bytes: item.bytes.length, pages: item.pages, summary: item.summary });
+    if (!res.ok) return { ok: false, reason: res.status === 401 ? 'login' : 'server' };
+    begun = (await jsonOf(res))?.result;
+  } catch {
+    return { ok: false, reason: 'server' };
+  }
+  if (!begun?.ok) return { ok: false, reason: begun?.reason ?? 'server' };
+  if (!begun.store) return { ok: true, store: false, why: begun.why, status: begun.status };
+  try {
+    const total = Math.ceil(item.bytes.length / chunkBytes);
+    for (let seq = 0; seq < total; seq += 1) {
+      onProgress(seq + 1, total);
+      const res = await fetch(`/api/files/chunk?id=${begun.id}&seq=${seq}`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: toBase64(item.bytes.subarray(seq * chunkBytes, (seq + 1) * chunkBytes)) });
+      if (!res.ok || (await jsonOf(res))?.result !== true) return { ok: true, store: true, uploaded: false };
+    }
+    const sealed = await post('/api/files/seal', { id: begun.id });
+    return { ok: true, store: true, uploaded: sealed.ok && (await jsonOf(sealed))?.result === true, status: begun.status };
+  } catch {
+    return { ok: true, store: true, uploaded: false };
+  }
+};
+
+/** 저장한 원본을 조각으로 받아 잇는다. 받지 못하면 null */
+export const fetchSource = async (id, bytes, chunkBytes) => {
+  const parts = [];
+  for (let seq = 0; seq * chunkBytes < bytes; seq += 1) {
+    const res = await fetch(`/api/files/chunk?id=${id}&seq=${seq}`);
+    const data = res.ok ? (await jsonOf(res))?.data : null;
+    if (typeof data !== 'string') return null;
+    parts.push(fromBase64(data));
+  }
+  return new Blob(parts, { type: 'application/octet-stream' });
+};
+
+export const deleteFiles = async (id) => (await post('/api/files/delete', id ? { id } : {})).ok;
+
 export const finishScan = (scan, summary) => post('/api/scan-finish', { scan, summary }).catch(() => null);
 
 // 문서나 스타일시트를 바이트로 받는다. 실패하면 { ok: false, status, body }
