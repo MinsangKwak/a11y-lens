@@ -60,10 +60,11 @@ const signIn = async () => {
 
 test('꺼진 빌드: 주소 검사의 화면 · 문구 · 서버 연결이 없다', async () => {
   const { page, errors } = await open(off.base, '/try/');
-  await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
   assert.equal(await page.locator('#url-form').count(), 0);
   assert.equal(await page.locator('.plan-usage').count(), 0);
-  assert.match(await page.locator('main').innerText(), /주소를 넣어 다른 사이트를 검사하지 않습니다/);
+  assert.match(await page.locator('main').innerText(), /주소 검사는 준비 중입니다/);
   assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
   assert.equal((await page.goto(off.base + '/pricing/')).status(), 404);
   assert.equal((await page.goto(off.base + '/account/')).status(), 404);
@@ -73,7 +74,8 @@ test('꺼진 빌드: 주소 검사의 화면 · 문구 · 서버 연결이 없�
 
 test('로그인 전: 주소 검사 대신 로그인 길을 보여 주고 요금제는 지금 한도를 적는다', async () => {
   const { page, errors } = await open(on.base, '/try/');
-  await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
   assert.equal(await page.locator('#url-form').isHidden(), true);
   assert.equal(await page.locator('#url-gate').isVisible(), true);
   assert.match(await page.locator('.plan-usage').innerText(), /로그인하면/);
@@ -108,7 +110,8 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   assert.match(linked, /Google 연결하기/, '아직 잇지 않은 로그인은 이 계정에 잇는 길을 보여 준다');
 
   await page.goto(on.base + '/try/');
-  await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
   await page.waitForSelector('#url-form:not([hidden])');
   await page.fill('#url', 'https://site.example.com/notice?from=mail');
   await page.click('#run-url');
@@ -125,7 +128,7 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   const contrast = await page.locator('#contrast').innerText();
   assert.match(contrast, /흐린 안내 문구입니다/);
   assert.match(contrast, /2\.85 : 1/, '바깥 스타일시트의 #999 가 흰 바탕에서 2.85 : 1 로 잡힌다');
-  const notes = await page.locator('#fetch-notes').innerText();
+  const notes = await page.locator('#source-notes').innerText();
   assert.match(notes, /스타일시트 2개 중 1개를 반영하지 못했습니다/, '인쇄용은 세지 않고, 받지 못한 한 장은 경고한다');
   assert.match(notes, /스크립트 1개는 실행하지 않았습니다/);
   assert.match(await page.locator('.plan-usage').innerText(), /오늘 주소 검사 1 \/ 5/);
@@ -157,6 +160,8 @@ test('한도를 다 쓰면 대상 사이트에 요청하지 않고 언제 다시
   const { context, page } = await signIn();
   world.user('tester@example.com').used = 5;
   await page.goto(on.base + '/try/');
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
   await page.waitForSelector('#url-form:not([hidden])');
   const before = world.sent('site.example.com').length;
   await page.fill('#url', 'https://site.example.com/notice');

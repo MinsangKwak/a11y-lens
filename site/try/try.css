@@ -196,6 +196,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
 .next .tools h4 a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 /* 주소 검사 칸. 로그인이 켜진 빌드에만 나온다 */
+/* display 를 정하면 hidden 속성이 지워지므로 따로 숨긴다 */
+.url-form[hidden] { display: none; }
 .url-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 0 0 8px; }
 .url-form .field { flex: 1 1 320px; }
 .url-form input { width: 100%; }
