@@ -4,7 +4,9 @@
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { scanSources, pickFiles, SAMPLE_SOURCES, LIMITS } from '../../site/lib/code-scan.js';
+import { scanSources, pickFiles, sizeText, isSkippedDir, SAMPLE_SOURCES, LIMITS } from '../../site/lib/code-scan.js';
+import { listZip, readEntry, ZipError } from '../../site/lib/zip.js';
+import { makeZip } from './make-zip.mjs';
 import { comparePixels, sameAspect, fitSize, percentText, checklistRate, TOLERANCE } from '../../site/lib/image-compare.js';
 import { normalizeColor, toHash, fromHash, shownRatio } from '../../site/lib/contrast-tool.js';
 import * as checklist from '../../site/lib/checklist.js';
@@ -118,6 +120,68 @@ test('파일 고르기: 개수 · 크기 한도의 바로 위와 아래', () => 
   assert.ok(pickFiles(many(1, LIMITS.perFile + 1)).error);
   assert.ok(pickFiles(many(4, LIMITS.total / 4)).files);
   assert.ok(pickFiles(many(5, LIMITS.total / 4)).error);
+});
+
+test('파일 고르기: 한도를 넘어도 사용량을 함께 돌려준다', () => {
+  const over = pickFiles(Array.from({ length: LIMITS.files + 1 }, (_, i) => ({ name: `${i}.js`, path: `${i}.js`, size: 3 })));
+  assert.ok(over.error);
+  assert.equal(over.count, LIMITS.files + 1);
+  assert.equal(over.bytes, (LIMITS.files + 1) * 3);
+  const ok = pickFiles([{ name: 'a.js', path: 'a.js', size: 5 }, { name: 'b.png', path: 'b.png', size: 9 }]);
+  assert.deepEqual([ok.count, ok.bytes, ok.skipped], [1, 5, 1]);
+});
+
+test('용량 표시: 한도를 넘은 값이 한도와 같은 숫자로 보이지 않는다', () => {
+  assert.equal(sizeText(999), '999B');
+  assert.equal(sizeText(1000), '1KB');
+  assert.equal(sizeText(LIMITS.total), '8MB');
+  assert.equal(sizeText(LIMITS.total + 1), '8.1MB');
+  assert.equal(sizeText(LIMITS.perFile), '2MB');
+});
+
+test('폴더 훑기: 빌드 산출물 폴더에는 들어가지 않는다', () => {
+  assert.equal(isSkippedDir('node_modules'), true);
+  assert.equal(isSkippedDir('.git'), true);
+  assert.equal(isSkippedDir('src'), false);
+  assert.equal(isSkippedDir('distribution'), false);
+});
+
+// ── ZIP ─────────────────────────────────────────────────────────────────────
+const text = (bytes) => new TextDecoder().decode(bytes);
+
+test('ZIP: 압축한 항목과 그대로 담은 항목을 풀고, 폴더 · macOS 자원 파일은 목록에서 뺀다', async () => {
+  const zip = makeZip([
+    { path: 'p/', content: '', store: true },
+    { path: 'p/a.html', content: '<button class="btn">확인</button>'.repeat(50) },
+    { path: 'p/b.js', content: 'open()', store: true },
+    { path: '__MACOSX/p/._a.html', content: 'x' },
+    { path: 'p/.DS_Store', content: 'x' },
+  ]);
+  const entries = listZip(zip);
+  assert.deepEqual(entries.map((e) => [e.path, e.name]), [['p/a.html', 'a.html'], ['p/b.js', 'b.js']]);
+  assert.equal(text(await readEntry(zip, entries[0])), '<button class="btn">확인</button>'.repeat(50));
+  assert.equal(text(await readEntry(zip, entries[1])), 'open()');
+});
+
+test('ZIP: UTF-8 표시가 없는 EUC-KR 이름을 읽는다', () => {
+  // "가.js" 의 EUC-KR 바이트
+  const zip = makeZip([{ path: Buffer.from([0xb0, 0xa1, 0x2e, 0x6a, 0x73]), content: 'x', flags: 0 }]);
+  assert.equal(listZip(zip)[0].path, '가.js');
+});
+
+test('ZIP: 선언한 크기까지는 풀고, 그보다 크게 풀리면 멈춘다', async () => {
+  const body = 'a'.repeat(1000);
+  const exact = makeZip([{ path: 'a.js', content: body }]);
+  assert.equal((await readEntry(exact, listZip(exact)[0])).length, 1000);
+  const lying = makeZip([{ path: 'a.js', content: body, declared: 999 }]);
+  await assert.rejects(readEntry(lying, listZip(lying)[0]), ZipError);
+});
+
+test('ZIP: ZIP 이 아닌 파일 · 암호가 걸린 항목은 이유를 대고 거절한다', async () => {
+  assert.throws(() => listZip(new TextEncoder().encode('<html></html> 이것은 ZIP 이 아니다')), ZipError);
+  assert.throws(() => listZip(new Uint8Array(4)), ZipError);
+  const locked = makeZip([{ path: 'a.js', content: 'x', flags: 0x801 }]);
+  await assert.rejects(readEntry(locked, listZip(locked)[0]), /암호/);
 });
 
 // ── 시안 비교 ───────────────────────────────────────────────────────────────
