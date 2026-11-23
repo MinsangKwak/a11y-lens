@@ -25,3 +25,13 @@ export const LIMITS = {
 };
 
 export const PROVIDER_LABEL = { github: 'GitHub', google: 'Google', kakao: '카카오' };
+
+// 파일 · ZIP 검사의 원본 저장 한도. db/web-files.sql 의 web_plans 기본값과 같아야 한다.
+// 원본을 DB 에 두므로(무료 500MB) 작게 잡았다. 넘는 파일은 요약만 남는다
+export const FILES = { fileBytes: 5_000_000, storageBytes: 20_000_000 };
+
+// 원본을 나눠 보내는 조각의 크기(바이트). base64 로 3분의 4가 되어도 DB 함수의 조각 한도(40만 자) 안이다
+export const CHUNK_BYTES = 240_000;
+
+// 원본 저장의 동의문 판. 주소 검사의 동의와 따로 받는다 — 서버에 남는 것이 다르다
+export const FILE_CONSENT_VERSION = 'files-2026-11-23';
