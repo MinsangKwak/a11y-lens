@@ -64,7 +64,7 @@ pnpm site:deploy                   # 빌드 후 배포
 
 ## 체험 페이지의 구조
 
-`/try/`는 붙여넣은 HTML을 `sandbox="allow-scripts"` 프레임(`/try/runner.html`)에 띄우고, 부모가 `AUDIT`·`RUN_AXE`의 소스를 넘겨 그 안에서 돌립니다. CLI의 `page.evaluate`, 데스크톱의 격리 월드 주입과 같은 "직렬화해서 넘기는" 길이라 판정은 셋이 같습니다.
+`/try/`는 붙여넣은 HTML과 ZIP 안의 화면을 `sandbox="allow-scripts"` 프레임(`/try/runner.html`)에 띄우고, 부모가 `AUDIT`·`RUN_AXE`의 소스를 넘겨 그 안에서 돌립니다. CLI의 `page.evaluate`, 데스크톱의 격리 월드 주입과 같은 "직렬화해서 넘기는" 길이라 판정은 셋이 같습니다.
 
 - 프레임은 출처가 없어 체험 페이지나 다른 저장소에 손대지 못합니다.
 - 붙여넣은 HTML의 스크립트와 인라인 이벤트는 실행하지 않고, 외부 그림·글꼴도 불러오지 않습니다(`runner.html`의 CSP).
@@ -75,7 +75,7 @@ pnpm site:deploy                   # 빌드 후 배포
 
 | 주소 | 화면 | 규칙이 있는 자리 |
 | --- | --- | --- |
-| `/try/` | 검사 스튜디오 · 재검수 비교 | `packages/core` (`suggestColor` · `suggestBacking` · `diff` · `recheck`) |
+| `/try/` | 검사 시작(범위 → 대상 → 결과) · ZIP 사이트 검사 · 재검수 비교 | `packages/core` (`suggestColor` · `suggestBacking` · `diff` · `recheck`) · `site/lib/zip.js` · `site/lib/zip-site.js` |
 | `/first-click/` | 첫클릭 테스트 | `site/lib/first-click.js` |
 | `/reference/` | 코드 레퍼런스 · 시안 비교. ZIP · 폴더 · 파일을 끌어다 놓거나 골라 올린다 | `site/lib/code-scan.js` · `site/lib/image-compare.js` · `site/lib/zip.js` · `site/lib/limits.js`(올리는 한도) |
 | `/contrast/` | 명암비 계산 | `packages/core` (`contrastRatio` · `suggestColor`), 입력 읽기는 `site/lib/contrast-tool.js` |
@@ -90,7 +90,7 @@ pnpm site:deploy                   # 빌드 후 배포
 - 새 의존성은 없습니다. 코드 레퍼런스는 파서 라이브러리 대신 작은 어휘 분석기로 읽고, 고른 코드는 실행하지 않습니다.
 - 재검수 비교의 "요소 재확인"은 `runner.js`가 직전에 걸렸던 선택자가 수정본에 남아 있는지 재서 넘긴 값으로 가릅니다. 고쳐진 자리의 실측값도 같은 `AUDIT`으로 잽니다.
 - 페이지의 CSP는 `connect-src 'none'`이 기본입니다. 고른 파일과 입력은 서버로 가지 않습니다. 로그인이 켜진 빌드에서 서버를 부르는 세 화면(`/try/` · `/pricing/` · `/account/`)만 `'self'`로 열립니다.
-- `pnpm site:test`가 규칙 34건, 서버 경계 30건, 브라우저 시나리오 16건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
+- `pnpm site:test`가 규칙 38건, 서버 경계 30건, 브라우저 시나리오 19건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
 
 ## 주소 검사와 로그인
 
