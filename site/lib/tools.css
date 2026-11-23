@@ -89,6 +89,23 @@
   cursor: pointer;
 }
 .file-pick label.file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* 올리는 자리. 점선 테두리로 놓을 수 있는 곳임을 알리고, 끌고 들어오면 실선 · 강조색으로 바뀐다 */
+.drop { padding: 20px; border: 2px dashed var(--edge); border-radius: 12px; background: var(--surface); }
+.drop.over { border-style: solid; border-color: var(--accent); background: var(--code); }
+.drop[aria-busy="true"] { border-style: solid; }
+.drop-title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.drop .file-pick { margin-top: 12px; }
+.limits { margin: 12px 0 0; display: grid; gap: 4px; font-size: 14px; }
+.limits div { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 12px; }
+.limits dt { font-weight: 700; }
+.limits dd { margin: 0; color: var(--dim); }
+.usage { margin-top: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-box); background: var(--surface); display: grid; gap: 8px; max-width: 520px; }
+.usage-origin { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.usage label { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 2px 12px; align-items: center; font-size: 14px; }
+.usage label span { font-variant-numeric: tabular-nums; }
+.usage progress { grid-column: 1 / -1; width: 100%; height: 12px; accent-color: var(--accent); }
+.usage label.over { color: var(--fail); font-weight: 700; }
+.usage label.over progress { accent-color: var(--fail); }
 /* 파일 입력은 이름표가 대신 보이므로 화면에서만 감춘다. 키보드 초점은 그대로 받는다 */
 .visually-hidden {
   position: absolute;
@@ -111,6 +128,7 @@
 .pair { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
 .slot { display: flex; flex-direction: column; gap: 8px; }
 .slot img, .diffmap img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-box); background: #fff; }
+.slot img[hidden] { display: none; }
 .score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px; margin-top: 24px; }
 .score strong { font-size: 32px; }
 .overlay { position: relative; margin-top: 16px; }
