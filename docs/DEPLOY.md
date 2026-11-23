@@ -8,7 +8,8 @@
 | --- | --- | --- |
 | Cloudflare Workers Free | 정적 자산 요청은 횟수 제한 없이 무료. Worker 스크립트 호출은 하루 10만 건, 호출마다 하위 요청 50건 · CPU 10ms | 스크립트는 `/api/`와 없는 주소에서만 돕니다. 주소 검사 한 번이 스크립트를 최대 14번(문서 1 + 스타일시트 12 + 결과 1) 부릅니다 |
 | Supabase Free | 프로젝트 2개, DB 500MB, 월 활성 사용자 5만 명. 일주일 동안 요청이 없으면 프로젝트가 멈춤 | 계정 · 사용량 · 주소 검사 기록(계정당 최근 30건). 데스크톱과 같은 프로젝트를 씁니다 |
-| GitHub Actions(비공개 저장소) | 계정 플랜의 월 무료 시간 | 배포 1회 1분 안팎. `site/`·`packages/core/src/` 등 페이지에 들어가는 파일이 바뀐 `main` 반영 때만 실행 |
+| Cloudflare Workers Builds | Free 플랜에 월 3,000분, 동시 1건, 한 번에 20분까지 | `main`에 반영될 때만 빌드 · 배포 1회 |
+| GitHub Actions(비공개 저장소) | 계정 플랜의 월 무료 시간 | 자동으로는 쓰지 않습니다. 2026-11-23 에 계정 예산의 90% 를 써서 PR · push 마다 돌던 검사와 배포를 껐습니다. 두 워크플로는 직접 돌릴 때만 돕니다 |
 
 Supabase 의 무료 한도 수치는 바뀔 수 있으니 프로젝트를 만들 때 요금 안내에서 다시 확인합니다.
 
@@ -25,13 +26,31 @@ Supabase 의 무료 한도 수치는 바뀔 수 있으니 프로젝트를 만들
 
 | 단계 | 무엇이 도나 |
 | --- | --- |
-| 기능 브랜치 → `dev` PR | `검사` 워크플로가 페이지를 빌드하고 a11y-lens CLI로 명암비·접근성을 검사합니다. 미달이면 실패합니다 |
-| `dev` → `main` 머지 | `소개 페이지 배포` 워크플로가 Cloudflare에 배포합니다 |
-| 수동 | Actions 탭에서 `소개 페이지 배포`를 `main`으로 실행합니다 |
+| 기능 브랜치 → `dev` PR | 자동 검사는 없습니다. 올리기 전에 손에서 `pnpm verify`와 `pnpm site:test`를 돌리고 결과를 PR 에 적습니다 |
+| `dev` → `main` 머지 | Cloudflare Workers Builds 가 `main`을 받아 빌드하고 배포합니다. GitHub Actions 는 쓰지 않습니다 |
+| 예비 | Cloudflare 빌드가 막히면 Actions 탭에서 `소개 페이지 배포`를 `main`으로 직접 실행합니다(시크릿 필요, Actions 시간 사용) |
 
 `dev`의 중간 상태는 배포하지 않습니다. 미리보기 주소(`preview_urls`)도 꺼 두었습니다.
 
-## 처음 한 번 할 일
+## Cloudflare 가 직접 빌드하게 잇기
+
+Cloudflare 대시보드에서 한 번 합니다.
+
+1. Workers & Pages → `a11y-lens` → Settings → Builds → **Connect** 로 GitHub 저장소 `a11y-lens`를 잇습니다. GitHub 쪽에서는 "Cloudflare Workers & Pages" 앱에 이 저장소 하나만 허락합니다.
+2. 빌드 설정을 넣습니다.
+
+   | 칸 | 값 |
+   | --- | --- |
+   | Git branch | `main` |
+   | Build command | `pnpm site:build` |
+   | Deploy command | `npx --yes wrangler@4.156.0 deploy` |
+   | Root directory | 비워 둠 |
+   | Enable Preview Builds(Branch control) | **끔**. 켜면 `dev`와 기능 브랜치의 중간 상태가 올라갑니다 |
+   | Build variables | `ELECTRON_SKIP_BINARY_DOWNLOAD` = `1`. 쓰지 않는 Electron(150MB)을 받지 않게 합니다 |
+
+Node 버전은 `.node-version`(22), pnpm 버전은 `package.json`의 `packageManager`를 따릅니다. 대시보드의 Worker 이름은 `wrangler.jsonc`의 `name`과 같아야 합니다. 빌드는 테스트를 돌리지 않습니다 — 검증은 머지 전에 끝나 있어야 합니다.
+
+## Actions 로 배포할 때(예비) 처음 한 번 할 일
 
 1. **Cloudflare 계정**을 만들고 대시보드의 Workers & Pages에 한 번 들어갑니다. 이때 `workers.dev` 서브도메인이 정해집니다.
 2. **계정 ID**를 복사합니다. 대시보드 Workers & Pages 화면 오른쪽 또는 계정 홈의 Account ID입니다.
