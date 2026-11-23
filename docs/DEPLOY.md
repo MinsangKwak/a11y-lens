@@ -8,7 +8,8 @@
 | --- | --- | --- |
 | Cloudflare Workers Free | 정적 자산 요청은 횟수 제한 없이 무료. Worker 스크립트 호출은 하루 10만 건, 호출마다 하위 요청 50건 · CPU 10ms | 스크립트는 `/api/`와 없는 주소에서만 돕니다. 주소 검사 한 번이 스크립트를 최대 14번(문서 1 + 스타일시트 12 + 결과 1) 부릅니다 |
 | Supabase Free | 프로젝트 2개, DB 500MB, 월 활성 사용자 5만 명. 일주일 동안 요청이 없으면 프로젝트가 멈춤 | 계정 · 사용량 · 주소 검사 기록(계정당 최근 30건). 데스크톱과 같은 프로젝트를 씁니다 |
-| GitHub Actions(비공개 저장소) | 계정 플랜의 월 무료 시간 | 배포 1회 1분 안팎. `site/`·`packages/core/src/` 등 페이지에 들어가는 파일이 바뀐 `main` 반영 때만 실행 |
+| Cloudflare Workers Builds | Free 플랜에 월 3,000분, 동시 1건, 한 번에 20분까지 | `main`에 반영될 때만 빌드 · 배포 1회 |
+| GitHub Actions(비공개 저장소) | 계정 플랜의 월 무료 시간 | 자동으로는 쓰지 않습니다. 2026-11-23 에 계정 예산의 90% 를 써서 PR · push 마다 돌던 검사와 배포를 껐습니다. 두 워크플로는 직접 돌릴 때만 돕니다 |
 
 Supabase 의 무료 한도 수치는 바뀔 수 있으니 프로젝트를 만들 때 요금 안내에서 다시 확인합니다.
 
@@ -25,13 +26,31 @@ Supabase 의 무료 한도 수치는 바뀔 수 있으니 프로젝트를 만들
 
 | 단계 | 무엇이 도나 |
 | --- | --- |
-| 기능 브랜치 → `dev` PR | `검사` 워크플로가 페이지를 빌드하고 a11y-lens CLI로 명암비·접근성을 검사합니다. 미달이면 실패합니다 |
-| `dev` → `main` 머지 | `소개 페이지 배포` 워크플로가 Cloudflare에 배포합니다 |
-| 수동 | Actions 탭에서 `소개 페이지 배포`를 `main`으로 실행합니다 |
+| 기능 브랜치 → `dev` PR | 자동 검사는 없습니다. 올리기 전에 손에서 `pnpm verify`와 `pnpm site:test`를 돌리고 결과를 PR 에 적습니다 |
+| `dev` → `main` 머지 | Cloudflare Workers Builds 가 `main`을 받아 빌드하고 배포합니다. GitHub Actions 는 쓰지 않습니다 |
+| 예비 | Cloudflare 빌드가 막히면 Actions 탭에서 `소개 페이지 배포`를 `main`으로 직접 실행합니다(시크릿 필요, Actions 시간 사용) |
 
 `dev`의 중간 상태는 배포하지 않습니다. 미리보기 주소(`preview_urls`)도 꺼 두었습니다.
 
-## 처음 한 번 할 일
+## Cloudflare 가 직접 빌드하게 잇기
+
+Cloudflare 대시보드에서 한 번 합니다.
+
+1. Workers & Pages → `a11y-lens` → Settings → Builds → **Connect** 로 GitHub 저장소 `a11y-lens`를 잇습니다. GitHub 쪽에서는 "Cloudflare Workers & Pages" 앱에 이 저장소 하나만 허락합니다.
+2. 빌드 설정을 넣습니다.
+
+   | 칸 | 값 |
+   | --- | --- |
+   | Git branch | `main` |
+   | Build command | `pnpm site:build` |
+   | Deploy command | `npx --yes wrangler@4.156.0 deploy` |
+   | Root directory | 비워 둠 |
+   | Enable Preview Builds(Branch control) | **끔**. 켜면 `dev`와 기능 브랜치의 중간 상태가 올라갑니다 |
+   | Build variables | `ELECTRON_SKIP_BINARY_DOWNLOAD` = `1`. 쓰지 않는 Electron(150MB)을 받지 않게 합니다 |
+
+Node 버전은 `.node-version`(22), pnpm 버전은 `package.json`의 `packageManager`를 따릅니다. 대시보드의 Worker 이름은 `wrangler.jsonc`의 `name`과 같아야 합니다. 빌드는 테스트를 돌리지 않습니다 — 검증은 머지 전에 끝나 있어야 합니다.
+
+## Actions 로 배포할 때(예비) 처음 한 번 할 일
 
 1. **Cloudflare 계정**을 만들고 대시보드의 Workers & Pages에 한 번 들어갑니다. 이때 `workers.dev` 서브도메인이 정해집니다.
 2. **계정 ID**를 복사합니다. 대시보드 Workers & Pages 화면 오른쪽 또는 계정 홈의 Account ID입니다.
@@ -83,6 +102,7 @@ pnpm site:deploy                   # 빌드 후 배포
 | `/guide/` | 사용 안내 · 기록 삭제 | `site/lib/store.js` |
 | `/try/`의 주소로 검사 | 주소 검사 · 동의 창 | `worker/lib/guard.js` · `worker/lib/fetcher.js` · `site/lib/remote.js` · `db/web.sql` |
 | `/pricing/` · `/account/` | 무료 한도 · 사용량 · 기록 삭제 · 계정 삭제 | `worker/lib/plans.js` · `db/web.sql` |
+| `/try/`의 "계정에 저장" · `/account/`의 저장한 검사 | 파일 · ZIP 검사의 요약과 원본 저장 · 내려받기 · 삭제 | `site/try/save.js` · `worker/index.js` · `db/web-files.sql` |
 
 - 화면 코드(각 폴더의 `.js`)는 그리기와 입력만 하고, 집계·분석 규칙은 `site/lib/`에 둡니다. `scripts/test/site-lib.test.mjs`가 화면 없이 경계를 봅니다.
 - 메뉴는 `site/_partials/nav.html` 한 벌이고, `scripts/build-site.mjs`가 각 페이지의 `<!-- @nav -->` 자리에 끼우며 현재 위치(`aria-current`)를 넣습니다. `site/`를 빌드 없이 그대로 열면 메뉴가 보이지 않습니다.
@@ -90,7 +110,7 @@ pnpm site:deploy                   # 빌드 후 배포
 - 새 의존성은 없습니다. 코드 레퍼런스는 파서 라이브러리 대신 작은 어휘 분석기로 읽고, 고른 코드는 실행하지 않습니다.
 - 재검수 비교의 "요소 재확인"은 `runner.js`가 직전에 걸렸던 선택자가 수정본에 남아 있는지 재서 넘긴 값으로 가릅니다. 고쳐진 자리의 실측값도 같은 `AUDIT`으로 잽니다.
 - 페이지의 CSP는 `connect-src 'none'`이 기본입니다. 고른 파일과 입력은 서버로 가지 않습니다. 로그인이 켜진 빌드에서 서버를 부르는 세 화면(`/try/` · `/pricing/` · `/account/`)만 `'self'`로 열립니다.
-- `pnpm site:test`가 규칙 37건, 서버 경계 31건, 브라우저 시나리오 19건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
+- `pnpm site:test`가 규칙 37건, 서버 경계 33건, 브라우저 시나리오 22건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
 
 ## 주소 검사와 로그인
 
@@ -148,6 +168,38 @@ pnpm site:deploy                   # 빌드 후 배포
 5. **돌아올 주소**를 넣습니다. Authentication → URL Configuration 의 Redirect URLs 에 `https://a11y-lens.<서브도메인>.workers.dev/api/auth/callback`을 더합니다.
 6. **`wrangler.jsonc`의 `vars`**에 Project URL 과 publishable(또는 `anon`) 키, 켠 제공자를 적고 `main`에 반영합니다. 두 값은 공개해도 되는 값입니다. `service_role` · secret 키는 넣지 않습니다.
 
+### 파일 · ZIP 검사의 저장
+
+로그인한 사람이 검사 화면에서 "계정에 저장"을 켠 검사만 서버에 남습니다. 기본은 꺼짐이고, 처음 켤 때 무엇이 남는지 보여 주고 주소 검사와 별개의 동의(`files-2026-11-23`)를 받습니다. 켜지 않거나 동의하지 않으면 지금처럼 브라우저 안에서만 검사합니다.
+
+원본은 Postgres 의 `bytea` 열에 둡니다. Supabase Storage 나 R2 를 쓰지 않은 이유는 용량 한도 · 본인만 읽기 · 기한 삭제 · 계정 삭제를 전부 `service_role` 키 없이 DB 함수와 RLS 로 지킬 수 있어서입니다. 저장소를 따로 두면 기한이 지난 파일을 지우는 데 서버 비밀이 필요합니다.
+
+| 무엇 | 값 | 어디서 지키나 |
+| --- | --- | --- |
+| 원본 한 개 | 5MB. 넘으면 요약만 남김 | `web_begin_file` |
+| 계정 합계 | 20MB. 넘으면 요약만 남김 | `web_begin_file` |
+| 전체 합계 | 300MB(무료 DB 500MB 안). 넘으면 요약만 남김 | `web_begin_file` |
+| 하루 저장 건수 | 50건 | `web_begin_file` |
+| 보관 | 주소 검사와 같은 최근 30건 · 30일 | `web_begin_file` · `web-file-retention` |
+| 올리는 단위 | 240,000바이트씩 순서대로, 선언한 크기까지만, 10분 안에 | `web_put_chunk` |
+| 형식 | ZIP 은 머리의 `PK` 서명과 꼬리의 끝 기록, HTML 은 NUL 바이트와 실행 파일 · PDF 서명이 없을 것. 어긋나면 원본을 버리고 요약만 남김 | `web_seal_file` |
+
+서버는 원본을 **풀지 않고 해석하지 않고 실행하지 않습니다.** 검사는 올리기 전에 브라우저가 마쳤고, 서버는 받은 바이트를 그대로 두었다가 본인에게 그대로 돌려줍니다. 그래서 ZIP 폭탄과 압축 안의 경로 조작은 서버에서 일어날 자리가 없습니다. 파일 이름은 폴더 경로와 제어 문자를 뗀 120자까지만 받고 DB 의 값으로만 씁니다 — 서버의 파일 경로로 쓰지 않습니다. 내려받은 원본은 페이지가 열지 않고 파일로만 내려 줍니다.
+
+막지 못하는 것도 적습니다. 원본 안에 무엇이 들었는지(악성 코드, 개인정보)는 보지 않습니다. 본인만 내려받으므로 남에게 퍼지지는 않습니다. DB 는 Supabase 가 디스크 단위로 암호화하지만 이 저장소가 따로 암호화하지는 않습니다.
+
+켜는 순서: SQL Editor 에서 `db/web-files.sql`을 한 번 실행하고, 맨 아래 주석의 `cron.schedule`(`web-file-retention`)을 실행합니다. 실행하기 전에는 서버가 상태를 읽지 못해 검사 화면과 내 계정이 저장 구역을 보이지 않습니다. 배포와 SQL 의 순서는 어느 쪽이 먼저여도 됩니다.
+
+실제 Supabase 에서 확인하지 못한 것: 조각을 올리고 받는 함수가 PostgREST 를 거쳐 실제 크기(5MB)에서 시간 한도 안에 도는지. 가짜 서버와 빈 Postgres 에서만 확인했습니다.
+
+### ZIP 검사는 회원만
+
+로그인이 켜진 빌드에서 ZIP 파일 검사는 회원만 씁니다. 회원이 아닌 사람이 ZIP 을 넣거나 ZIP 없이 검사하기를 누르면 "회원가입 후 사용할 수 있습니다. 회원가입하시겠어요?" 창을 띄우고, 가입을 고르면 로그인으로 보냈다가 검사 화면으로 돌려보냅니다. HTML 붙여넣기 · 예제 화면 · 나머지 도구는 가입 없이 그대로입니다. 로그인이 꺼진 빌드에는 이 문이 없습니다.
+
+누가 쓸 수 있는지는 서버가 `/api/me`의 `features.zip`으로 정하고(`worker/index.js`의 `me`), 화면(`site/try/member.js`)은 그 값만 봅니다. 지금은 로그인한 사람 모두입니다. 가입 승인제를 붙이려면 그 값을 DB 의 승인 여부로 바꿉니다.
+
+한계: ZIP 은 브라우저 안에서 풀고 검사하므로 이것은 **화면의 문**입니다. 서버가 지키는 주소 검사 한도와 달리, 페이지의 스크립트를 고쳐 쓰는 사람은 막지 못합니다. 서버가 지키는 것은 저장(원본 · 요약)입니다.
+
 ### 한 사람 한 계정
 
 한 사람이 제공자마다 계정을 따로 가지면 무료 한도가 제공자 수만큼 늘어납니다. 두 겹으로 묶습니다.
@@ -178,13 +230,13 @@ pnpm site:deploy                   # 빌드 후 배포
 
 ### DB 함수 확인
 
-`db/test/web.test.sql`이 한도의 경계(5번째 통과 · 6번째 거절), 추가 검사권, 스스로 사용량을 고치지 못함, 계정 사이의 격리, 한 계정 한 로그인(나중 로그인이 자리를 가져가고 앞선 로그인은 읽기도 막힘), 보관 개수, 계정 삭제를 봅니다. Supabase 가 아닌 빈 Postgres 16 에서 돕니다.
+`db/test/web.test.sql`이 한도의 경계(5번째 통과 · 6번째 거절), 추가 검사권, 스스로 사용량을 고치지 못함, 계정 사이의 격리, 한 계정 한 로그인(나중 로그인이 자리를 가져가고 앞선 로그인은 읽기도 막힘), 보관 개수, 계정 삭제, 그리고 파일 저장(한도 바로 아래 · 바로 위, 조각 순서와 넘침, 형식 확인, 용량, 계정 사이의 격리, 삭제)을 봅니다. Supabase 가 아닌 빈 Postgres 16 에서 돕니다.
 
 ```bash
 createdb webtest && cd db/test && psql -d webtest -q -f web.test.sql   # 끝에 "web.sql 확인 통과"
 ```
 
-CI 에는 넣지 않았습니다. `db/web.sql`을 고치면 손으로 돌립니다.
+CI 에는 넣지 않았습니다. `db/web.sql` · `db/web-files.sql`을 고치면 손으로 돌립니다.
 
 ### 손으로 띄워 보기
 

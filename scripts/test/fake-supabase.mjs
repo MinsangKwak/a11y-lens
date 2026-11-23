@@ -2,7 +2,7 @@
 // 시험용 가짜 바깥 세상 — Supabase, DNS, 검사 대상 사이트. Worker 가 내보내는 요청을 전부 여기서 받는다.
 // 한도 · 격리의 진짜 판단은 db/web.sql 에 있고 db/test/web.test.sql 이 본다. 여기는 그 함수들의 응답 모양만 흉내 낸다
 
-import { FREE } from '../../worker/lib/plans.js';
+import { FILES, FREE } from '../../worker/lib/plans.js';
 
 export const SUPABASE = 'https://fake.supabase.co';
 export const ENV = { SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', AUTH_PROVIDERS: 'github,google,kakao' };
@@ -32,7 +32,7 @@ export const createWorld = () => {
   const sidOf = new Map();
   const issue = (email, sid) => {
     serial += 1;
-    if (!users.has(email)) users.set(email, { email, consents: new Set(), used: 0, bonus: 0, scans: [], gone: false, providers: ['github'], current: null });
+    if (!users.has(email)) users.set(email, { email, consents: new Set(), used: 0, bonus: 0, scans: [], files: [], gone: false, providers: ['github'], current: null });
     const session = sid ?? serial;
     const access = `h.${b64({ email, sub: email, n: serial, session_id: session, app_metadata: { providers: users.get(email).providers } })}.s`;
     const refresh = `rt-${serial}`;
@@ -51,6 +51,8 @@ export const createWorld = () => {
   world.expire = (access) => tokens.delete(access);
 
   const status = (u, consent) => ({ plan: 'free', daily: FREE.dailyScans, used: u.used, bonus: u.bonus, stored: u.scans.length, storedLimit: FREE.storedScans, retentionDays: FREE.retentionDays, consent: u.consents.has(consent) });
+
+  const fileStatus = (u, consent) => ({ consent: u.consents.has(consent), usedBytes: u.files.filter((f) => f.keep).reduce((n, f) => n + f.bytes, 0), storageBytes: FILES.storageBytes, fileBytes: FILES.fileBytes, count: u.files.length, countLimit: FREE.storedScans, retentionDays: FREE.retentionDays });
 
   const functions = {
     web_status: (u, a) => status(u, a.p_consent),
@@ -85,6 +87,45 @@ export const createWorld = () => {
       const before = u.scans.length;
       u.scans = u.scans.filter((s) => a.p_id && s.id !== a.p_id);
       return before - u.scans.length;
+    },
+    web_file_status: (u, a) => fileStatus(u, a.p_consent),
+    web_begin_file: (u, a) => {
+      if (!u.consents.has(a.p_consent)) return { ok: false, reason: 'consent' };
+      const used = u.files.filter((f) => f.keep).reduce((n, f) => n + f.bytes, 0);
+      const why = a.p_bytes > FILES.fileBytes ? 'size' : used + a.p_bytes > FILES.storageBytes ? 'storage' : null;
+      serial += 1;
+      const file = { id: `00000000-0000-4000-9000-${String(serial).padStart(12, '0')}`, kind: a.p_kind, name: a.p_name, bytes: a.p_bytes, pages: a.p_pages, at: new Date().toISOString(), summary: a.p_summary, keep: !why, sealed: false, chunks: 0, source: Buffer.alloc(0) };
+      u.files.unshift(file);
+      return { ok: true, id: file.id, store: !why, why, status: fileStatus(u, a.p_consent) };
+    },
+    web_put_chunk: (u, a) => {
+      const file = u.files.find((f) => f.id === a.p_id);
+      const piece = Buffer.from(a.p_data, 'base64');
+      if (!file || !file.keep || file.sealed || file.chunks !== a.p_seq || file.source.length + piece.length > file.bytes) return false;
+      file.source = Buffer.concat([file.source, piece]);
+      file.chunks += 1;
+      return true;
+    },
+    web_seal_file: (u, a) => {
+      const file = u.files.find((f) => f.id === a.p_id);
+      if (!file || !file.keep || file.sealed) return false;
+      const good = file.kind === 'zip' ? file.source.subarray(0, 2).toString() === 'PK' : !file.source.includes(0);
+      if (file.source.length !== file.bytes || !good) {
+        file.keep = false;
+        file.source = Buffer.alloc(0);
+        return false;
+      }
+      file.sealed = true;
+      return true;
+    },
+    web_file_chunk: (u, a) => {
+      const file = u.files.find((f) => f.id === a.p_id);
+      return file?.sealed ? file.source.subarray(a.p_seq * a.p_size, (a.p_seq + 1) * a.p_size).toString('base64') : null;
+    },
+    web_delete_files: (u, a) => {
+      const before = u.files.length;
+      u.files = u.files.filter((f) => a.p_id && f.id !== a.p_id);
+      return before - u.files.length;
     },
     web_delete_account: (u) => {
       users.delete(u.email);
@@ -133,6 +174,7 @@ export const createWorld = () => {
       return fn ? reply(fn(user, body)) : reply({ message: 'no function' }, 404);
     }
     if (url.pathname === '/rest/v1/web_url_scans') return reply(user.current !== sidOf.get(bearer) ? [] : user.scans.map(({ id, host, path, at, summary }) => ({ id, host, path, at, summary })));
+    if (url.pathname === '/rest/v1/web_file_scans') return reply(user.current !== sidOf.get(bearer) ? [] : user.files.map(({ source, chunks, ...row }) => row));
     return reply({ message: 'not found' }, 404);
   };
 

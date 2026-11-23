@@ -1,6 +1,6 @@
 // 체험판을 Cloudflare Workers 로 올린다. 페이지는 정적 자산이고, /api/ 만 Worker 스크립트(worker/index.js)가 받는다.
 // 정적 자산 요청은 무료 플랜에서도 횟수 제한 없이 무료다. Worker 호출(하루 10만 건 무료)은 /api/ 와 없는 주소에서만 생긴다.
-// 배포는 .github/workflows/deploy-site.yml 이 main 에 반영될 때만 한다. 설정 방법은 docs/DEPLOY.md 에 있다.
+// 배포는 Cloudflare Workers Builds 가 main 에 반영될 때 한다. 대시보드의 Worker 이름이 아래 name 과 같아야 빌드가 된다. 설정 방법은 docs/DEPLOY.md 에 있다.
 {
   "name": "a11y-lens",
   "compatibility_date": "2026-11-01",

@@ -100,6 +100,8 @@
 .limits dt { font-weight: 700; }
 .limits dd { margin: 0; color: var(--dim); }
 .usage { margin-top: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-box); background: var(--surface); display: grid; gap: 8px; max-width: 520px; }
+/* display 를 정한 규칙이 hidden 속성을 덮어, 고른 파일이 없어도 빈 상자가 보였다 */
+.usage[hidden] { display: none; }
 .usage-origin { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .usage label { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; align-items: center; font-size: 14px; }
 .usage label span { font-variant-numeric: tabular-nums; }
