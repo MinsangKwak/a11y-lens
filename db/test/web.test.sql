@@ -14,6 +14,7 @@ grant usage on schema public, auth to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 
 \ir ../web.sql
+\ir ../web-files.sql
 
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
 -- a 계정의 로그인 둘(a1 이 먼저, a2 가 나중)과 b 계정의 로그인 하나
@@ -108,6 +109,70 @@ select public.web_agree('v1');
 select public.web_begin_scan('example.com', '/' || n, 'v1') from generate_series(1, 5) n;
 select pg_temp.expect('보관 개수만큼만 남는다', (select count(*) from public.web_url_scans), 3::bigint);
 
+-- ── 파일 검사 기록과 원본(web-files.sql) ─────────────────────────────────────
+-- 경계를 작은 숫자로 보려고 시험용 요금제의 한도를 줄인다: 원본 한 개 10바이트, 합계 25바이트
+reset role;
+update public.web_plans set stored_scans = 100, file_bytes = 10, storage_bytes = 25 where plan = 'probe';
+set role authenticated;
+select pg_temp.expect('파일 저장도 동의 전에는 받지 않는다', public.web_begin_file('zip', 'a.zip', 10, 1, '{}', 'f1')->>'reason', 'consent');
+select public.web_agree('f1');
+select pg_temp.expect('이름이 없으면 받지 않는다', public.web_begin_file('zip', '', 10, 1, '{}', 'f1')->>'reason', 'invalid');
+select pg_temp.expect('모르는 형식은 받지 않는다', public.web_begin_file('exe', 'a.exe', 10, 1, '{}', 'f1')->>'reason', 'invalid');
+
+-- 원본 한 개의 한도: 바로 아래(10)는 원본을 두고 바로 위(11)는 요약만 남긴다
+select public.web_begin_file('zip', 'site.zip', 10, 2, '{"fail":1}', 'f1') as made \gset
+select pg_temp.expect('한도와 같은 크기는 원본을 둔다', (:'made'::jsonb->>'store')::boolean, true);
+select (:'made'::jsonb->>'id')::uuid as zip_id \gset
+select public.web_begin_file('zip', 'big.zip', 11, 2, '{"fail":1}', 'f1') as big \gset
+select pg_temp.expect('한도를 넘으면 요약만 남긴다', :'big'::jsonb->>'why', 'size');
+select pg_temp.expect('요약만 남긴 줄은 용량을 쓰지 않는다', (public.web_file_status('f1')->>'usedBytes')::bigint, 10::bigint);
+
+-- 조각은 순서대로, 밝힌 크기까지만 받는다. 10바이트짜리 가장 작은 ZIP 꼴: PK0304 + PK0506 + 00 00
+select pg_temp.expect('순서가 아닌 조각은 받지 않는다', public.web_put_chunk(:'zip_id', 1, encode('\x504b0304'::bytea, 'base64')), false);
+select pg_temp.expect('첫 조각을 받는다', public.web_put_chunk(:'zip_id', 0, encode('\x504b0304504b'::bytea, 'base64')), true);
+select pg_temp.expect('밝힌 크기를 넘는 조각은 받지 않는다', public.web_put_chunk(:'zip_id', 1, encode('\x0506000000'::bytea, 'base64')), false);
+select pg_temp.expect('확인 전의 원본은 내려 주지 않는다', public.web_file_chunk(:'zip_id', 0, 100), null::text);
+select pg_temp.expect('크기가 모자라면 닫지 못하고 원본을 버린다', public.web_seal_file(:'zip_id'), false);
+select pg_temp.expect('버린 원본은 용량을 돌려준다', (public.web_file_status('f1')->>'usedBytes')::bigint, 0::bigint);
+
+select (public.web_begin_file('zip', 'site.zip', 10, 2, '{"fail":1}', 'f1')->>'id')::uuid as zip_id \gset
+select public.web_put_chunk(:'zip_id', 0, encode('\x504b0304504b'::bytea, 'base64'));
+select pg_temp.expect('마지막 조각을 받는다', public.web_put_chunk(:'zip_id', 1, encode('\x05060000'::bytea, 'base64')), true);
+select pg_temp.expect('크기와 형식이 맞으면 닫는다', public.web_seal_file(:'zip_id'), true);
+select pg_temp.expect('닫은 뒤에는 더 받지 않는다', public.web_put_chunk(:'zip_id', 2, encode('\x00'::bytea, 'base64')), false);
+select pg_temp.expect('원본을 조각으로 돌려준다', decode(public.web_file_chunk(:'zip_id', 0, 6), 'base64') || decode(public.web_file_chunk(:'zip_id', 1, 6), 'base64'), '\x504b0304504b05060000'::bytea);
+
+-- 이름이 아니라 내용으로 형식을 본다
+select (public.web_begin_file('zip', 'fake.zip', 10, 1, '{}', 'f1')->>'id')::uuid as fake_id \gset
+select public.web_put_chunk(:'fake_id', 0, encode('<p>zip 아님'::bytea, 'base64'));
+select pg_temp.expect('ZIP 이 아닌 내용은 ZIP 으로 두지 않는다', public.web_seal_file(:'fake_id'), false);
+select (public.web_begin_file('html', 'page.html', 5, 1, '{}', 'f1')->>'id')::uuid as html_id \gset
+select public.web_put_chunk(:'html_id', 0, encode('<p>a\000'::bytea, 'base64'));
+select pg_temp.expect('0 바이트가 든 것은 HTML 로 두지 않는다', public.web_seal_file(:'html_id'), false);
+select (public.web_begin_file('html', 'page.html', 5, 1, '{}', 'f1')->>'id')::uuid as html_id \gset
+select public.web_put_chunk(:'html_id', 0, encode('<p>a '::bytea, 'base64'));
+select pg_temp.expect('글자로 된 HTML 은 둔다', public.web_seal_file(:'html_id'), true);
+
+-- 계정 합계의 한도: 지금 15. 10 을 더해 25(한도와 같음)는 되고, 1 을 더 넣으면 요약만 남긴다
+select pg_temp.expect('합계가 한도와 같아질 때까지 둔다', (public.web_begin_file('zip', 'b.zip', 10, 1, '{}', 'f1')->>'store')::boolean, true);
+select pg_temp.expect('합계를 넘기면 요약만 남긴다', public.web_begin_file('html', 'c.html', 1, 1, '{}', 'f1')->>'why', 'storage');
+
+-- 하루 건수는 기록을 지워도 줄지 않는다. 49건을 쓴 상태에서 50번째는 되고 51번째는 지운 뒤에도 안 된다
+reset role;
+update public.web_usage set files = 49 where owner = '00000000-0000-0000-0000-00000000000b';
+set role authenticated;
+select pg_temp.expect('하루 50번째는 받는다', (public.web_begin_file('html', 'd.html', 1, 1, '{}', 'f1')->>'ok')::boolean, true);
+select public.web_delete_files((select id from public.web_file_scans where name = 'd.html'));
+select pg_temp.expect('지워도 51번째는 받지 않는다', public.web_begin_file('html', 'e.html', 1, 1, '{}', 'f1')->>'reason', 'rate');
+
+-- 직접 쓰지 못한다
+do $$
+begin
+  update public.web_file_scans set keep = true;
+  raise exception '실패: 파일 기록을 직접 고쳤다';
+exception when insufficient_privilege then null;
+end $$;
+
 -- 한 계정은 한 로그인만 쓴다. 나중 로그인이 자리를 가져가면 앞선 로그인은 읽기도 쓰기도 막힌다
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a1';
@@ -115,10 +180,14 @@ select pg_temp.expect('자리를 가진 로그인은 기록을 본다', (select 
 set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a2';
 select pg_temp.expect('나중 로그인이 자리를 가져간다', public.web_claim_session(), true);
 select pg_temp.expect('나중 로그인이 기록을 본다', (select count(*) from public.web_url_scans), 1::bigint);
+select pg_temp.expect('남의 원본은 내려받지 못한다', public.web_file_chunk(:'zip_id', 0, 100), null::text);
+select pg_temp.expect('남의 파일 기록은 보이지 않는다', (select count(*) from public.web_file_scans), 0::bigint);
+select pg_temp.expect('남의 파일 기록을 지우지 못한다', public.web_delete_files(:'zip_id'), 0);
 set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a1';
 select pg_temp.expect('밀려난 로그인은 기록을 보지 못한다', (select count(*) from public.web_url_scans), 0::bigint);
 select pg_temp.expect('밀려난 로그인은 결과를 남기지 못한다', public.web_finish_scan((select id from public.web_url_scans limit 1), '{"fail":1}'), false);
 select pg_temp.expect('먼저 만든 로그인은 자리를 되찾지 못한다', public.web_claim_session(), false);
+select pg_temp.expect('밀려난 로그인은 파일 기록을 보지 못한다', (select count(*) from public.web_file_scans), 0::bigint);
 do $$
 begin
   perform public.web_begin_scan('example.com', '/old', 'v1');
@@ -145,8 +214,11 @@ reset role;
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000b1';
+select pg_temp.expect('파일 기록 한 건을 원본과 함께 지운다', public.web_delete_files(:'zip_id'), 1);
+select pg_temp.expect('지운 만큼 용량이 돌아온다', (public.web_file_status('f1')->>'usedBytes')::bigint, 15::bigint);
 select public.web_delete_account();
 reset role;
+select pg_temp.expect('지운 계정의 파일 기록과 원본이 남지 않는다', (select count(*) from public.web_file_scans where owner = '00000000-0000-0000-0000-00000000000b'), 0::bigint);
 select pg_temp.expect('지운 계정의 기록이 남지 않는다', (select count(*) from public.web_url_scans where owner = '00000000-0000-0000-0000-00000000000b'), 0::bigint);
 select pg_temp.expect('다른 계정의 기록은 그대로다', (select count(*) from public.web_url_scans where owner = '00000000-0000-0000-0000-00000000000a'), 1::bigint);
 

@@ -9,6 +9,7 @@ import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../serve-site.mjs';
 import { createWorld, ENV, SUPABASE, html } from './fake-supabase.mjs';
+import { makeZip } from './make-zip.mjs';
 
 const dist = (name) => fileURLToPath(new URL(`../../dist/${name}/`, import.meta.url));
 for (const name of ['site', 'site-account']) {
@@ -173,5 +174,117 @@ test('한도를 다 쓰면 대상 사이트에 요청하지 않고 언제 다시
   await page.fill('#url', 'http://192.168.0.1/admin');
   await page.press('#url', 'Enter');
   await page.waitForFunction(() => document.getElementById('url-status').textContent.includes('숫자로 된 주소'));
+  await context.close();
+});
+
+test('파일 저장: 켜지 않거나 동의하지 않으면 서버로 가지 않고, 동의하면 요약과 원본이 남아 내려받고 지울 수 있다', async () => {
+  const { context, page, errors } = await signIn();
+  const user = world.user('tester@example.com');
+  const source = '<!doctype html><html lang="ko"><head><title>저장</title><style>p{color:#999;background:#fff}</style></head><body><main><h1>저장</h1><p>흐린 저장 문구입니다</p></main></body></html>';
+  const scan = async () => {
+    await page.goto(on.base + '/try/');
+    await page.click('#to-source');
+    await page.check('input[name="kind"][value="html"]');
+    await page.waitForSelector('#save-choice:not([hidden])');
+    await page.fill('#html', source);
+  };
+  const done = () => page.waitForFunction(() => document.getElementById('contrast').textContent.includes('흐린 저장 문구'), null, { timeout: 30000 });
+
+  // 기본은 꺼짐이다. 켜지 않은 검사는 올라가지 않는다
+  await scan();
+  assert.equal(await page.isChecked('#save-on'), false);
+  await page.click('#run');
+  await done();
+  assert.equal(user.files.length, 0);
+  assert.equal(await page.locator('#save-status').innerText(), '');
+
+  // 동의를 거절하면 저장이 꺼진 채로 브라우저 안에서만 검사한다
+  await scan();
+  await page.click('#save-on');
+  await page.waitForSelector('dialog#save-consent[open]');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'save-consent-title', '동의 창은 제목부터 읽는다');
+  assert.match(await page.locator('#save-consent').innerText(), /5MB[\s\S]*20MB[\s\S]*최근 30건까지, 30일 동안/);
+  await page.click('#save-consent-no');
+  assert.equal(await page.isChecked('#save-on'), false);
+  assert.match(await page.locator('#save-note').innerText(), /동의하지 않아/);
+  await page.click('#run');
+  await done();
+  assert.equal(user.files.length, 0, '거절하면 아무것도 올라가지 않는다');
+
+  // 동의하고 켠 검사는 요약과 원본이 남는다
+  await scan();
+  await page.click('#save-on');
+  await page.click('#save-consent-yes');
+  await page.waitForFunction(() => document.getElementById('save-note').textContent.includes('저장합니다'));
+  await page.click('#run');
+  await page.waitForFunction(() => document.getElementById('save-status').textContent.includes('저장했습니다'), null, { timeout: 30000 });
+  assert.equal(user.files.length, 1);
+  const [file] = user.files;
+  assert.deepEqual([file.kind, file.sealed, file.source.toString('utf8')], ['html', true, source], '원본은 넣은 그대로 남는다');
+  assert.deepEqual([file.summary.fail, file.pages], [1, 1]);
+  assert.equal(JSON.stringify(file.summary).includes('흐린 저장'), false, '요약에는 수치만 있다');
+
+  // 내 계정에서 보고, 받은 원본이 넣은 것과 같고, 지우면 원본도 사라진다
+  await page.goto(on.base + '/account/');
+  await page.waitForSelector('#files tr');
+  assert.match(await page.locator('#files tr').first().innerText(), /명암비 미달 1[\s\S]*내려받기/);
+  assert.notEqual(await page.locator('#m-storage').innerText(), '–');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#files button:has-text("내려받기")')]);
+  const stream = await download.createReadStream();
+  const parts = [];
+  for await (const part of stream) parts.push(part);
+  assert.equal(Buffer.concat(parts).toString('utf8'), source);
+  await page.click('#fclear');
+  await page.click('#fclear-confirm');
+  await page.waitForSelector('#files-empty:not([hidden])');
+  assert.equal(user.files.length, 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('파일 저장: 로그인하지 않으면 저장 대신 로그인 길만 보이고 검사는 그대로 된다', async () => {
+  const { page, errors } = await open(on.base, '/try/');
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="html"]');
+  await page.waitForSelector('#save-gate:not([hidden])');
+  assert.equal(await page.locator('#save-choice').isVisible(), false);
+  await page.check('input[name="kind"][value="sample"]');
+  assert.equal(await page.locator('#save-area').isVisible(), false, '예제 화면에는 저장을 권하지 않는다');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('ZIP 검사는 회원만: 비회원이 넣으면 가입을 권하는 창을 띄우고, 회원은 그대로 검사한다', async () => {
+  const zip = { name: 'site.zip', mimeType: 'application/zip', buffer: Buffer.from(makeZip([{ path: 'index.html', content: '<!doctype html><html lang="ko"><head><title>가</title><style>p{color:#999;background:#fff}</style></head><body><main><h1>가</h1><p>흐린 ZIP 문구입니다</p></main></body></html>' }])) };
+  const guest = await open(on.base, '/try/');
+  await guest.page.click('#to-source');
+  await guest.page.setInputFiles('#pick-zip', zip);
+  await guest.page.waitForSelector('dialog#member-gate[open]');
+  assert.equal(await guest.page.evaluate(() => document.activeElement.id), 'member-gate-title', '창은 제목부터 읽는다');
+  assert.match(await guest.page.locator('#member-gate').innerText(), /회원가입 후 사용할 수 있습니다[\s\S]*회원가입하시겠어요\?/);
+  assert.match(await guest.page.locator('#member-gate-yes').getAttribute('href'), /^\/(account\/|api\/auth\/login\?provider=)/);
+  await guest.page.click('#member-gate-no');
+  assert.equal(await guest.page.locator('#zip-picked').isVisible(), false, 'ZIP 을 받아들이지 않는다');
+  assert.match(await guest.page.locator('#source-status').innerText(), /회원가입 후/);
+  // ZIP 없이 검사하기를 눌러도 같은 창이 뜬다
+  await guest.page.click('#run');
+  await guest.page.waitForSelector('dialog#member-gate[open]');
+  await guest.page.keyboard.press('Escape');
+  // 가입 없이 쓰는 길은 그대로다
+  await guest.page.check('input[name="kind"][value="sample"]');
+  await guest.page.click('#run');
+  await guest.page.waitForSelector('#step-result:not([hidden])');
+  assert.deepEqual(guest.errors, []);
+  await guest.page.close();
+
+  const { context, page, errors } = await signIn();
+  await page.goto(on.base + '/try/');
+  await page.click('#to-source');
+  await page.setInputFiles('#pick-zip', zip);
+  await page.waitForSelector('#zip-picked:not([hidden])');
+  await page.click('#run');
+  await page.waitForFunction(() => document.getElementById('contrast').textContent.includes('흐린 ZIP 문구'), null, { timeout: 30000 });
+  assert.equal(await page.locator('#member-gate').evaluate((d) => d.open), false);
+  assert.deepEqual(errors, []);
   await context.close();
 });

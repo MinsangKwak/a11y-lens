@@ -7,7 +7,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { checkUrl, isPublicV4, isPublicV6, judgeAnswers } from '../../worker/lib/guard.js';
 import { fetchPublic } from '../../worker/lib/fetcher.js';
-import { CONSENT_VERSION, FREE, LIMITS } from '../../worker/lib/plans.js';
+import { CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS } from '../../worker/lib/plans.js';
 import { handle } from '../../worker/index.js';
 import { decode, failureText, fetchNotes, sniffCharset, toCache, todayKst, usageView } from '../../site/lib/remote.js';
 import { createWorld, ENV, SUPABASE, html, moved } from './fake-supabase.mjs';
@@ -218,6 +218,8 @@ test('로그인한 계정에 다른 제공자를 잇고, 이미 이어진 제공
   const world = createWorld();
   const cookie = cookieOf(world.signIn());
   const me = await (await call(world, '/api/me', { cookie })).json();
+  // 회원 전용 기능은 서버가 정해 내려 준다. 로그인하지 않으면 꺼져 있다
+  assert.deepEqual([me.features, (await (await call(world, '/api/me')).json()).features], [{ zip: true }, { zip: false }]);
   assert.deepEqual(me.user.providers, ['github']);
   assert.deepEqual(me.providers.map((p) => p.id), ['github', 'google', 'kakao']);
   const go = await call(world, '/api/auth/link?provider=kakao', { cookie });
@@ -252,6 +254,70 @@ test('한 계정은 한 로그인만 쓴다. 새로 로그인하면 앞선 로�
   world.expire(firstTokens['__Host-al-at']);
   assert.equal((await (await call(world, '/api/me', { cookie: first })).json()).user, null);
   assert.equal((await post(world, '/api/scan-url', { url: 'https://site.example.com/notice?token=secret' }, { cookie: second })).status, 200);
+});
+
+// 원본을 조각으로 올린다. 화면(site/lib/api.js)이 하는 일을 그대로 한다
+const upload = async (world, cookie, id, bytes) => {
+  for (let seq = 0; seq * CHUNK_BYTES < bytes.length; seq += 1) {
+    const piece = bytes.subarray(seq * CHUNK_BYTES, (seq + 1) * CHUNK_BYTES).toString('base64');
+    const res = await handle(new Request(`${ORIGIN}/api/files/chunk?id=${id}&seq=${seq}`, { method: 'POST', headers: { cookie, origin: ORIGIN, 'content-type': 'text/plain' }, body: piece }), ENV, { fetch: world.fetch });
+    assert.equal((await res.json()).result, true);
+  }
+  return (await (await post(world, '/api/files/seal', { id }, { cookie })).json()).result;
+};
+
+test('파일 검사는 동의한 계정만 남기고, 이름은 경로를 떼고, 원본은 조각으로 받아 본인에게만 돌려준다', async () => {
+  const world = createWorld();
+  const cookie = cookieOf(world.signIn());
+  const item = { kind: 'zip', name: 'C:\\work\\고객사\\site.zip', bytes: 0, pages: 3, summary: { scanned: 40, fail: 2, undeterminable: 1, issues: 4, selector: '#secret' } };
+  // 두 조각이 되는 크기의 ZIP 꼴
+  const bytes = Buffer.concat([Buffer.from('PK\u0003\u0004'), Buffer.alloc(CHUNK_BYTES, 65)]);
+  item.bytes = bytes.length;
+
+  assert.equal((await post(world, '/api/files/begin', item)).status, 401, '로그인 없이는 남기지 않는다');
+  const early = await (await post(world, '/api/files/begin', item, { cookie })).json();
+  assert.equal(early.result.reason, 'consent', '주소 검사 동의와 별개로 원본 저장 동의를 받는다');
+  assert.equal((await post(world, '/api/consent', { version: 'files-old' }, { cookie })).status, 409);
+  assert.equal((await post(world, '/api/consent', { version: FILE_CONSENT_VERSION }, { cookie })).status, 200);
+
+  const begun = (await (await post(world, '/api/files/begin', item, { cookie })).json()).result;
+  assert.equal(begun.store, true);
+  assert.equal(await upload(world, cookie, begun.id, bytes), true);
+
+  const list = await (await call(world, '/api/files', { cookie })).json();
+  assert.equal(list.files[0].name, 'site.zip', '올린 사람의 폴더 경로는 남기지 않는다');
+  assert.deepEqual(list.files[0].summary, { scanned: 40, fail: 2, undeterminable: 1, issues: 4, stylesFound: 0, stylesApplied: 0, pages: 3 }, '요약은 수치만');
+  assert.equal('source' in list.files[0], false, '목록에는 원본을 싣지 않는다');
+  assert.equal(list.status.usedBytes, bytes.length);
+
+  const parts = [];
+  for (let seq = 0; seq < 2; seq += 1) parts.push(Buffer.from((await (await call(world, `/api/files/chunk?id=${begun.id}&seq=${seq}`, { cookie })).json()).data, 'base64'));
+  assert.equal(Buffer.concat(parts).equals(bytes), true, '내려받은 원본이 올린 것과 같다');
+
+  const other = cookieOf(world.signIn('other@example.com'));
+  assert.equal((await call(world, `/api/files/chunk?id=${begun.id}&seq=0`, { cookie: other })).status, 404, '남의 원본은 없다고 답한다');
+  assert.equal((await call(world, '/api/files/chunk?id=nope&seq=0', { cookie })).status, 400);
+
+  assert.equal((await (await post(world, '/api/files/delete', { id: begun.id }, { cookie })).json()).result, 1);
+  assert.equal((await call(world, `/api/files/chunk?id=${begun.id}&seq=0`, { cookie })).status, 404, '지운 원본은 내려받지 못한다');
+});
+
+test('원본 한 개의 한도를 넘으면 요약만 남기고, 형식이 다르거나 base64 가 아닌 조각은 받지 않는다', async () => {
+  const world = createWorld();
+  const cookie = cookieOf(world.signIn());
+  await post(world, '/api/consent', { version: FILE_CONSENT_VERSION }, { cookie });
+  const begin = async (kind, bytes) => (await (await post(world, '/api/files/begin', { kind, name: `a.${kind}`, bytes, pages: 1, summary: {} }, { cookie })).json()).result;
+  assert.equal((await begin('zip', FILES.fileBytes)).store, true, '한도와 같은 크기는 원본을 둔다');
+  const over = await begin('zip', FILES.fileBytes + 1);
+  assert.equal(over.store, false);
+  assert.equal(over.why, 'size');
+
+  const fake = await begin('zip', 5);
+  assert.equal(await upload(world, cookie, fake.id, Buffer.from('<p>a ')), false, '내용이 ZIP 이 아니면 원본을 두지 않는다');
+  const raw = await handle(new Request(`${ORIGIN}/api/files/chunk?id=${fake.id}&seq=0`, { method: 'POST', headers: { cookie, origin: ORIGIN, 'content-type': 'text/plain' }, body: '","p_id":"x' }), ENV, { fetch: world.fetch });
+  assert.equal(raw.status, 400, 'base64 가 아닌 본문은 DB 로 넘기지 않는다');
+  assert.equal((await post(world, '/api/files/begin', { kind: 'exe', name: 'a.exe', bytes: 5, pages: 1, summary: {} }, { cookie })).status, 400);
+  assert.equal((await post(world, '/api/files/begin', { kind: 'zip', name: '../', bytes: 5, pages: 1, summary: {} }, { cookie })).status, 400, '이름이 경로뿐이면 받지 않는다');
 });
 
 test('다른 출처가 보낸 POST 는 받지 않는다', async () => {
@@ -367,6 +433,10 @@ test('무료 한도는 DB · 서버 · 요금제 화면이 같은 숫자를 쓴�
   assert.deepEqual([shown('free-daily'), shown('free-stored'), shown('free-days')], seed);
   assert.match(page, new RegExp(`스타일시트는 ${LIMITS.stylesPerScan}장\\(장마다 ${LIMITS.styleBytes / 1024}KB\\)`));
   assert.match(page, new RegExp(`문서는 ${LIMITS.pageBytes / 1024 / 1024}MB`));
+  // 원본 저장 한도도 DB 의 기본값 · 서버 · 요금제 화면이 같아야 한다
+  const files = await readFile(new URL('../../db/web-files.sql', import.meta.url), 'utf8');
+  assert.deepEqual([Number(/file_bytes\s+bigint not null default (\d+)/.exec(files)[1]), Number(/storage_bytes bigint not null default (\d+)/.exec(files)[1])], [FILES.fileBytes, FILES.storageBytes]);
+  assert.deepEqual([shown('free-file') * 1e6, shown('free-storage') * 1e6], [FILES.fileBytes, FILES.storageBytes]);
 });
 
 // ── 브라우저 쪽 규칙 ────────────────────────────────────────────────────────

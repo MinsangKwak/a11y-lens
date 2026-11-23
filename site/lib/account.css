@@ -65,3 +65,7 @@ dialog.consent .row-actions { display: flex; flex-wrap: wrap; gap: 12px; margin:
 
 /* display 를 정한 요소는 hidden 속성이 듣지 않는다. 숨긴 것은 숨겨져 있어야 한다 */
 .url-scan form[hidden], .plan-usage [hidden], .account-box [hidden] { display: none; }
+
+/* 검사 화면의 "계정에 저장" 선택. 켜야만 서버로 가는 선택이라 실행 버튼 바로 위에 둔다 */
+.save-box { max-width: 760px; margin: 16px 0; }
+.save-box .hint { margin: 8px 0 0; }

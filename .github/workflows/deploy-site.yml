@@ -1,4 +1,5 @@
-# 소개 페이지를 Cloudflare 에 배포한다.
+# 소개 페이지를 Cloudflare 에 배포하는 예비 길이다. 평소 배포는 Cloudflare Workers Builds 가 main 을 보고 직접 한다(docs/DEPLOY.md).
+# Actions 시간이 계정 예산에서 나가므로 자동으로는 돌지 않는다. Cloudflare 쪽 빌드가 막혔을 때만 직접 돌린다.
 #
 # main 은 태그 붙은 릴리스만 모이는 안정 브랜치다(지침 9장). dev 의 중간 상태는 배포하지 않는다.
 # 비공개 저장소는 Actions 시간이 월 한도로 잡힌다. Electron 바이너리는 받지 않고, 체험 페이지에 필요한
@@ -6,17 +7,6 @@
 name: 소개 페이지 배포
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'site/**'
-      - 'worker/**'
-      - 'packages/core/src/**'
-      - 'pnpm-lock.yaml'
-      - 'docs/assets/architecture.svg'
-      - 'scripts/build-site.mjs'
-      - 'wrangler.jsonc'
-      - '.github/workflows/deploy-site.yml'
   workflow_dispatch:
 
 # 겹친 배포가 순서를 뒤집지 않게 하나씩만 돌린다
