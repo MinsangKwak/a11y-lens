@@ -1,6 +1,8 @@
 'use strict';
 // 시안과 구현 화면의 픽셀 대조. 캔버스와 떼어 RGBA 배열만 받아 node 테스트로 경계를 확인한다
 
+export { IMAGE_LIMITS } from './limits.js';
+
 // RGB 각 채널 차이가 모두 이 값 이하면 같은 픽셀로 본다. 내보내기·압축이 만드는 미세한 차이를 흡수한다
 export const TOLERANCE = 16;
 // 긴 변을 이 크기로 줄여 대조한다. 큰 캡처를 그대로 비교하면 브라우저가 멈춘다
