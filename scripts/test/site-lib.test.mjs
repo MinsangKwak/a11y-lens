@@ -6,6 +6,8 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { scanSources, pickFiles, SAMPLE_SOURCES, LIMITS } from '../../site/lib/code-scan.js';
 import { comparePixels, sameAspect, fitSize, percentText, checklistRate, TOLERANCE } from '../../site/lib/image-compare.js';
+import { normalizeColor, toHash, fromHash, shownRatio } from '../../site/lib/contrast-tool.js';
+import * as checklist from '../../site/lib/checklist.js';
 import { restore, boxFrom, summarize, withQuestion, withBox, withPoint, inside, MAX_POINTS, MIN_SIDE, initial } from '../../site/lib/first-click.js';
 
 // ── 첫클릭 ──────────────────────────────────────────────────────────────────
@@ -158,4 +160,57 @@ test('긴 변을 800px 로 줄이고 작은 이미지는 키우지 않는다', (
 test('점검표 일치율은 판정한 항목만 분모로 센다', () => {
   assert.equal(checklistRate(['미확인', '미확인']), null);
   assert.equal(checklistRate(['일치', '차이 있음', '미확인', '미확인']), 50);
+});
+
+// ── 명암비 계산 ─────────────────────────────────────────────────────────────
+test('사람이 적은 색을 #RRGGBB 로 맞춘다', () => {
+  assert.equal(normalizeColor('#abc'), '#AABBCC');
+  assert.equal(normalizeColor('767676'), '#767676');
+  assert.equal(normalizeColor(' rgb(118, 118, 118) '), '#767676');
+  assert.equal(normalizeColor('rgb(256, 0, 0)'), null, '255 를 넘으면 읽지 않는다');
+  assert.equal(normalizeColor('rgb(255, 0, 0)'), '#FF0000');
+  assert.equal(normalizeColor('gray'), null);
+});
+
+test('주소에 실은 색을 그대로 되읽는다', () => {
+  assert.deepEqual(fromHash(toHash('#767676', '#FFFFFF')), { fg: '#767676', bg: '#FFFFFF' });
+  assert.equal(fromHash('#fg=zzz&bg=fff'), null);
+  assert.equal(fromHash(''), null);
+});
+
+test('보여 주는 명암비는 반올림하되 미달이 기준에 닿아 보이면 내린다', () => {
+  assert.equal(shownRatio(4.478, [4.5]), '4.48', '보고서와 같은 반올림');
+  assert.equal(shownRatio(4.499, [4.5]), '4.49', '4.50 으로 보이면 통과처럼 읽힌다');
+  assert.equal(shownRatio(4.5, [4.5]), '4.50');
+});
+
+// ── 수동 점검표 ─────────────────────────────────────────────────────────────
+test('해당 없음은 통과율의 분모에서 뺀다', () => {
+  const d = checklist.initial();
+  const [a, b, c] = checklist.ITEMS;
+  d.entries[a.id].state = '통과';
+  d.entries[b.id].state = '문제 있음';
+  d.entries[c.id].state = '해당 없음';
+  const s = checklist.summarize(d);
+  assert.equal(s.rate, 50);
+  assert.equal(s.pending, checklist.ITEMS.length - 3);
+  assert.equal(checklist.summarize(checklist.initial()).rate, null, '판정 전에는 비율을 내지 않는다');
+});
+
+test('결과 글은 문제 있는 항목을 앞에 두고 미확인을 숨기지 않는다', () => {
+  const d = checklist.initial();
+  d.target = '회원가입';
+  d.entries[checklist.ITEMS[1].id] = { state: '문제 있음', note: '닫기 버튼에 초점 표시 없음' };
+  const text = checklist.toText(d, new Date(0));
+  assert.ok(text.indexOf('[문제 있음]') < text.indexOf('[아직 확인하지 않음]'));
+  assert.match(text, /닫기 버튼에 초점 표시 없음/);
+  assert.match(text, /미확인 9/);
+});
+
+test('저장된 점검표에서 모르는 항목 · 상태는 버린다', () => {
+  const id = checklist.ITEMS[0].id;
+  const d = checklist.restore({ target: 't', entries: { [id]: { state: '합격', note: 'n' }, gone: { state: '통과', note: '' } } });
+  assert.equal(d.entries[id].state, '미확인');
+  assert.equal(d.entries[id].note, 'n');
+  assert.equal('gone' in d.entries, false);
 });
