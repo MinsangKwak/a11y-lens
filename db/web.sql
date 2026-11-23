@@ -61,21 +61,44 @@ create table public.web_url_scans (
 
 create index web_url_scans_recent on public.web_url_scans (owner, at desc);
 
+-- 계정에서 지금 쓸 수 있는 로그인 하나. 한 계정을 여러 사람이 돌려 쓰지 못하게, 새로 로그인하면 이 줄이 바뀌고
+-- 앞선 로그인은 아래 함수와 정책에서 막힌다. Supabase 의 "사용자당 세션 하나" 설정은 유료라 여기서 한다
+create table public.web_sessions (
+  owner      uuid primary key references auth.users (id) on delete cascade,
+  session_id uuid not null,
+  since      timestamptz not null default now()
+);
+
 alter table public.web_plans        enable row level security;
 alter table public.web_entitlements enable row level security;
 alter table public.web_consents     enable row level security;
 alter table public.web_usage        enable row level security;
 alter table public.web_url_scans    enable row level security;
+alter table public.web_sessions     enable row level security;
 
 -- 한도표는 누구나 읽는다. 나머지는 자기 줄만 읽는다. 쓰기 정책은 두지 않는다
 create policy read_plans on public.web_plans for select using (true);
-create policy own_entitlements on public.web_entitlements for select using (owner = auth.uid());
-create policy own_consents on public.web_consents for select using (owner = auth.uid());
-create policy own_usage on public.web_usage for select using (owner = auth.uid());
-create policy own_url_scans on public.web_url_scans for select using (owner = auth.uid());
+-- 토큰의 세션 번호. 갱신해도 같은 로그인이면 그대로다
+create function public.web_session_id() returns uuid
+language sql stable set search_path = '' as $$
+  select nullif(auth.jwt() ->> 'session_id', '')::uuid;
+$$;
+
+-- 이 토큰이 계정의 지금 로그인인가. 줄이 없는 계정(한 번도 웹에 로그인하지 않음)도 아니다
+create function public.web_session_ok() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.web_sessions w where w.owner = auth.uid() and w.session_id = public.web_session_id());
+$$;
+
+-- 밀려난 로그인은 읽기도 막는다. 토큰이 만료될 때까지 기록을 볼 수 있으면 끊은 것이 아니다
+create policy own_entitlements on public.web_entitlements for select using (owner = auth.uid() and public.web_session_ok());
+create policy own_consents on public.web_consents for select using (owner = auth.uid() and public.web_session_ok());
+create policy own_usage on public.web_usage for select using (owner = auth.uid() and public.web_session_ok());
+create policy own_url_scans on public.web_url_scans for select using (owner = auth.uid() and public.web_session_ok());
+create policy own_sessions on public.web_sessions for select using (owner = auth.uid());
 
 -- Supabase 는 public 의 표에 기본으로 모든 권한을 준다. 정책이 없어 막히긴 하지만 권한 자체도 거둔다
-revoke insert, update, delete, truncate on public.web_plans, public.web_entitlements, public.web_consents, public.web_usage, public.web_url_scans from anon, authenticated;
+revoke insert, update, delete, truncate on public.web_plans, public.web_entitlements, public.web_consents, public.web_usage, public.web_url_scans, public.web_sessions from anon, authenticated;
 
 -- ── 함수 ────────────────────────────────────────────────────────────────────
 -- security definer 로 표를 쓰되, 누구의 줄인지는 항상 auth.uid() 로 정한다. 인자로 받지 않는다.
@@ -94,6 +117,30 @@ language sql stable set search_path = '' as $$
   select (now() at time zone 'Asia/Seoul')::date;
 $$;
 
+-- 방금 한 로그인을 계정의 지금 로그인으로 삼는다. 로그인 직후 Worker 가 한 번 부른다.
+-- 더 늦게 만들어진 세션만 자리를 가져간다 — 밀려난 쪽이 이 함수를 직접 불러 자리를 되찾지 못하게 한다
+create function public.web_claim_session() returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  sid uuid := public.web_session_id();
+  born timestamptz;
+begin
+  if me is null or sid is null then
+    raise exception 'login required' using errcode = '28000';
+  end if;
+  select s.created_at into born from auth.sessions s where s.id = sid and s.user_id = me;
+  if born is null then
+    return false;
+  end if;
+  insert into public.web_sessions as w (owner, session_id) values (me, sid)
+  on conflict (owner) do update set session_id = excluded.session_id, since = now()
+  where w.session_id <> excluded.session_id
+    and born > coalesce((select o.created_at from auth.sessions o where o.id = w.session_id), '-infinity'::timestamptz);
+  return public.web_session_ok();
+end;
+$$;
+
 create function public.web_status(p_consent text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -102,6 +149,9 @@ declare
 begin
   if me is null then
     raise exception 'login required' using errcode = '28000';
+  end if;
+  if not public.web_session_ok() then
+    raise exception 'session displaced' using errcode = '28000';
   end if;
   lim := public.web_plan_of(me);
   return jsonb_build_object(
@@ -125,6 +175,9 @@ begin
   if me is null then
     raise exception 'login required' using errcode = '28000';
   end if;
+  if not public.web_session_ok() then
+    raise exception 'session displaced' using errcode = '28000';
+  end if;
   if p_version is null or length(p_version) > 40 then
     return false;
   end if;
@@ -145,6 +198,9 @@ declare
 begin
   if me is null then
     raise exception 'login required' using errcode = '28000';
+  end if;
+  if not public.web_session_ok() then
+    raise exception 'session displaced' using errcode = '28000';
   end if;
   if not exists (select 1 from public.web_consents c where c.owner = me and c.version = p_consent) then
     return jsonb_build_object('ok', false, 'reason', 'consent');
@@ -187,7 +243,7 @@ declare
   hit integer;
 begin
   update public.web_url_scans s set assets = s.assets + 1
-  where s.id = p_scan and s.owner = auth.uid() and s.assets < least(p_max, 20) and s.at > now() - interval '5 minutes'
+  where s.id = p_scan and s.owner = auth.uid() and public.web_session_ok() and s.assets < least(p_max, 20) and s.at > now() - interval '5 minutes'
   returning 1 into hit;
   return hit is not null;
 end;
@@ -203,7 +259,7 @@ begin
     return false;
   end if;
   update public.web_url_scans s set summary = p_summary
-  where s.id = p_scan and s.owner = auth.uid() and s.summary is null
+  where s.id = p_scan and s.owner = auth.uid() and public.web_session_ok() and s.summary is null
   returning 1 into hit;
   return hit is not null;
 end;
@@ -218,6 +274,9 @@ declare
 begin
   if me is null then
     raise exception 'login required' using errcode = '28000';
+  end if;
+  if not public.web_session_ok() then
+    raise exception 'session displaced' using errcode = '28000';
   end if;
   delete from public.web_url_scans s where s.owner = me and (p_id is null or s.id = p_id);
   get diagnostics gone = row_count;
@@ -234,6 +293,9 @@ begin
   if me is null then
     raise exception 'login required' using errcode = '28000';
   end if;
+  if not public.web_session_ok() then
+    raise exception 'session displaced' using errcode = '28000';
+  end if;
   delete from auth.users where id = me;
   return true;
 end;
@@ -243,12 +305,14 @@ $$;
 revoke execute on function
   public.web_plan_of(uuid), public.web_today(), public.web_status(text), public.web_agree(text),
   public.web_begin_scan(text, text, text), public.web_use_asset(uuid, integer), public.web_finish_scan(uuid, jsonb),
-  public.web_delete_scans(uuid), public.web_delete_account()
+  public.web_delete_scans(uuid), public.web_delete_account(),
+  public.web_session_id(), public.web_session_ok(), public.web_claim_session()
 from public, anon;
 grant execute on function
   public.web_today(), public.web_status(text), public.web_agree(text),
   public.web_begin_scan(text, text, text), public.web_use_asset(uuid, integer), public.web_finish_scan(uuid, jsonb),
-  public.web_delete_scans(uuid), public.web_delete_account()
+  public.web_delete_scans(uuid), public.web_delete_account(),
+  public.web_session_id(), public.web_session_ok(), public.web_claim_session()
 to authenticated;
 
 -- ── 보관 기간 ───────────────────────────────────────────────────────────────
