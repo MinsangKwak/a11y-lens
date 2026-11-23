@@ -1,0 +1,144 @@
+'use strict';
+// 주소로 검사. 서버는 문서와 스타일시트를 받아 주기만 하고, 문서 해석과 판정은 검사 프레임이 한다.
+// 여기는 받아 온 바이트를 글자로 풀어 프레임에 넘기고, 프레임이 알려 준 스타일시트를 마저 받아 온다
+import { $, el } from '/lib/dom.js';
+import { agree, fetchMe, fetchPage, fetchStyle, finishScan, rememberStatus } from '/lib/api.js';
+import { decode, failureText, fetchNotes, sniffCharset } from '/lib/remote.js';
+
+const MAX_STYLES = 12;
+
+const status = $('url-status');
+const notes = $('fetch-notes');
+const dialog = $('consent');
+let me = null;
+// 검사 스튜디오가 넘겨주는 길 — start: 검사 시작, inspect: 프레임에 문서 묻기, isReady: 엔진 준비 여부
+let tools = null;
+
+const say = (text) => { status.textContent = text; };
+
+const showNotes = (items) => {
+  notes.replaceChildren();
+  for (const n of items) notes.append(el('li', n.warn ? 'warn' : '', n.text));
+};
+
+// 바깥 스타일시트를 서버를 거쳐 받는다. 어느 것을 받을지는 검사 프레임이 문서를 읽어 알려 준다 —
+// 받아 온 문서를 이 페이지에서 해석하지 않는다
+const collect = async (sheets, scan, charset) => {
+  const styles = [];
+  let applied = 0;
+  for (const [i, href] of sheets.slice(0, MAX_STYLES).entries()) {
+    say(`스타일시트를 받는 중입니다… (${i + 1} / ${sheets.length})`);
+    const got = href ? await fetchStyle(scan, href) : { ok: false };
+    if (!got.ok) {
+      styles.push(null);
+      continue;
+    }
+    // 선언이 없는 스타일시트는 문서의 인코딩을 따른다
+    const declared = /^@charset\s+"([\w-]+)"/i.exec(String.fromCharCode(...got.bytes.subarray(0, 64)))?.[1];
+    styles.push(decode(got.bytes, got.headers.get('x-charset') || declared || charset));
+    applied += 1;
+  }
+  return { styles, applied };
+};
+
+// 동의 창을 띄우고 답을 기다린다. Esc 로 닫으면 동의하지 않은 것이다
+const askConsent = () => new Promise((done) => {
+  $('consent-stored').textContent = me.limits.storedScans;
+  $('consent-days').textContent = me.limits.retentionDays;
+  const answer = (value) => () => {
+    dialog.close();
+    done(value);
+  };
+  $('consent-yes').onclick = answer(true);
+  $('consent-no').onclick = answer(false);
+  dialog.oncancel = () => done(false);
+  dialog.showModal();
+  // 첫 버튼이 아니라 제목에서 읽기 시작하게 한다. 내용을 듣기 전에 동의 버튼에 닿지 않게 하려는 것이다
+  $('consent-title').focus();
+});
+
+const scan = async () => {
+  const url = $('url').value.trim();
+  if (!url) {
+    say('검사할 주소를 넣어 주세요.');
+    $('url').focus();
+    return;
+  }
+  if (!me.status.consent) {
+    if (!(await askConsent())) {
+      say('동의하지 않아 주소 검사를 하지 않았습니다. HTML 붙여넣기 검사는 그대로 쓸 수 있습니다.');
+      $('url').focus();
+      return;
+    }
+    if (!(await agree(me.consentVersion))) {
+      say('동의를 남기지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+      return;
+    }
+    me.status.consent = true;
+  }
+  if (!tools.isReady()) {
+    say('검사 엔진을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.');
+    return;
+  }
+  $('run-url').disabled = true;
+  showNotes([]);
+  say('서버가 문서를 받아 오는 중입니다…');
+  const page = await fetchPage(url);
+  if (!page.ok) {
+    $('run-url').disabled = false;
+    say(failureText(page.status, page.body));
+    if (page.status === 401) await refresh();
+    return;
+  }
+  const scanId = page.headers.get('x-scan-id');
+  const finalUrl = page.headers.get('x-final-url');
+  try { rememberStatus(JSON.parse(page.headers.get('x-usage'))); } catch { /* 표시만 늦는다. 다음 확인에서 맞춰진다 */ }
+  const charset = sniffCharset(page.bytes, page.headers.get('x-charset') ?? '');
+  const html = decode(page.bytes, charset);
+  const found = await tools.inspect(html, finalUrl);
+  const { styles, applied } = await collect(found.sheets, scanId, charset);
+  const imports = found.imports + styles.reduce((n, css) => n + (css?.match(/@import\b/gi)?.length ?? 0), 0);
+  const info = { url: finalUrl, stylesFound: found.sheets.length, stylesApplied: applied, imports, scripts: found.scripts, frames: found.frames };
+  const shown = new URL(finalUrl);
+  const started = tools.start(html, shown.host + shown.pathname, {
+    styles,
+    fetch: info,
+    done: (report) => {
+      $('run-url').disabled = false;
+      showNotes(fetchNotes(info));
+      say(`${shown.host}${shown.pathname} 검사를 마쳤습니다. 결과는 아래에 있습니다.`);
+      const count = (v) => report.findings.filter((f) => f.verdict === v).length;
+      // 서버에는 수치만 보낸다. 선택자와 글귀는 이 창에만 있다
+      finishScan(scanId, {
+        scanned: report.scanned,
+        fail: count('fail'),
+        undeterminable: count('undeterminable'),
+        issues: report.axe ? report.axe.issues.filter((i) => i.verdict === 'fail').length : 0,
+        stylesFound: info.stylesFound,
+        stylesApplied: info.stylesApplied,
+      });
+    },
+  });
+  if (!started) {
+    $('run-url').disabled = false;
+    say('검사 엔진을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.');
+    return;
+  }
+  say('받아 온 문서를 검사하는 중입니다…');
+};
+
+const refresh = async () => {
+  me = await fetchMe().catch(() => null);
+  const signedIn = Boolean(me?.configured && me.user);
+  $('url-gate').hidden = signedIn;
+  $('url-form').hidden = !signedIn;
+};
+
+export const init = async (given) => {
+  tools = given;
+  $('url-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    scan();
+  });
+  await refresh();
+};
