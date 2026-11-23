@@ -16,6 +16,10 @@ alter table public.web_plans
   add column file_bytes    bigint not null default 5000000  check (file_bytes >= 0),
   add column storage_bytes bigint not null default 20000000 check (storage_bytes >= 0);
 
+-- 하루에 남긴 파일 기록의 수. 기록의 줄 수로 세면 안 된다 — 보관 개수(30)로 잘려 50 에 닿지 못하고,
+-- 지우면 다시 0 이 된다. 주소 검사 횟수와 같은 표에 따로 센다
+alter table public.web_usage add column files integer not null default 0;
+
 -- 파일 검사 한 건. 요약(이름 · 크기 · 화면 수 · 결과 수치)은 항상 남고, 원본은 한도 안일 때만 남는다
 create table public.web_file_scans (
   id      uuid primary key default gen_random_uuid(),
@@ -113,10 +117,15 @@ begin
   update public.web_file_scans f set keep = false, source = null, chunks = 0
   where f.owner = me and f.keep and not f.sealed and f.at < now() - interval '10 minutes';
 
-  -- 하루에 남길 수 있는 건수. 한 건이 작아도 끝없이 넣으면 표가 찬다
-  if (select count(*) from public.web_file_scans f where f.owner = me and f.at > now() - interval '1 day') >= 50 then
+  -- 하루에 남길 수 있는 건수. 한 건이 작아도 끝없이 넣고 지우면 쓰기와 전송량을 계속 쓴다
+  insert into public.web_usage as u (owner, day, files) values (me, public.web_today(), 1)
+  on conflict (owner, day) do update set files = u.files + 1 where u.files < 50;
+  if not found then
     return jsonb_build_object('ok', false, 'reason', 'rate');
   end if;
+
+  -- 전체 합계는 계정을 가리지 않고 차례로 본다. 계정별 잠금만으로는 서로 다른 계정이 같은 합계를 읽고 함께 넘긴다
+  perform pg_advisory_xact_lock(hashtextextended('web-files-total', 7));
 
   if p_bytes > lim.file_bytes then
     store := false; why := 'size';
