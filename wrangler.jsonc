@@ -9,7 +9,11 @@
     "directory": "./dist/site",
     "binding": "ASSETS",
     // 없는 주소에 빈 응답 대신 안내 페이지를 준다
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // /api/ 는 자산을 찾아보기 전에 Worker 가 먼저 받는다. 이 줄이 없으면 주소창으로 여는 요청(로그인 시작,
+    // 로그인 뒤 돌아오는 callback)은 자산 쪽이 먼저 받아 404 안내 페이지로 답한다 — fetch 로 부르는 /api/me 는
+    // 되는데 로그인만 안 되는 꼴이 된다. 2026-11-23 첫 배포에서 그렇게 깨졌다
+    "run_worker_first": ["/api/*"]
   },
   // 로그인 · 주소 검사 · 사용량은 아래 두 값이 모두 있을 때만 켜진다. 비어 있으면 빌드가 그 화면과 문구를 뺀다.
   // 둘 다 공개해도 되는 값이다(격리는 RLS 가 한다). service_role · secret 키는 여기에도 어디에도 넣지 않는다(지침 5장)
