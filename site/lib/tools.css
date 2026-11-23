@@ -101,7 +101,7 @@
 .limits dd { margin: 0; color: var(--dim); }
 .usage { margin-top: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-box); background: var(--surface); display: grid; gap: 8px; max-width: 520px; }
 .usage-origin { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-.usage label { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 2px 12px; align-items: center; font-size: 14px; }
+.usage label { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; align-items: center; font-size: 14px; }
 .usage label span { font-variant-numeric: tabular-nums; }
 .usage progress { grid-column: 1 / -1; width: 100%; height: 12px; accent-color: var(--accent); }
 .usage label.over { color: var(--fail); font-weight: 700; }
