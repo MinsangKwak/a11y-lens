@@ -1,0 +1,138 @@
+'use strict';
+// 내 계정. 로그인 상태에 따라 로그인 길 또는 사용량 · 기록 · 삭제를 보여 준다
+import { $, el } from '/lib/dom.js';
+import { deleteAccount, deleteScans, fetchMe, history, logout } from '/lib/api.js';
+
+const state = $('state');
+const show = (id, on) => { $(id).hidden = !on; };
+
+// 지우는 일은 한 번 더 묻는다. 묻는 동안 초점을 확인 버튼으로 옮겨 무엇을 누르게 되는지 알린다
+const confirmStep = (prefix, start, message, run) => {
+  const status = $(`${prefix}-status`);
+  const set = (on) => {
+    start.hidden = on;
+    $(`${prefix}-confirm`).hidden = !on;
+    $(`${prefix}-cancel`).hidden = !on;
+    (on ? $(`${prefix}-confirm`) : start).focus();
+  };
+  start.addEventListener('click', () => {
+    status.textContent = message;
+    set(true);
+  });
+  $(`${prefix}-cancel`).addEventListener('click', () => {
+    status.textContent = '지우지 않았습니다.';
+    set(false);
+  });
+  $(`${prefix}-confirm`).addEventListener('click', async () => {
+    set(false);
+    const message = await run();
+    // 버튼이 사라지거나 비활성이 될 수 있어 결과 문장으로 초점을 옮긴다.
+    // 계정을 지우면 이 구역째 숨겨지므로 그때는 맨 위의 상태 문장에 적는다
+    const target = status.offsetParent ? status : state;
+    target.textContent = message;
+    target.tabIndex = -1;
+    target.focus();
+  });
+};
+
+const resultOf = (s) => {
+  if (!s) return '검사를 마치지 못함';
+  const parts = [`글자 ${s.scanned}개`, `명암비 미달 ${s.fail}`, `판단 불가 ${s.undeterminable}`, `규칙 위반 ${s.issues}`];
+  if (s.stylesFound > s.stylesApplied) parts.push(`스타일 ${s.stylesFound - s.stylesApplied}개 미반영`);
+  return parts.join(' · ');
+};
+
+const loadHistory = async () => {
+  const { scans } = await history();
+  const body = $('history');
+  body.replaceChildren();
+  for (const scan of scans) {
+    const row = el('tr');
+    row.append(el('td', 'num', new Date(scan.at).toLocaleString('ko-KR')));
+    row.append(el('td', '', scan.host + scan.path));
+    row.append(el('td', '', resultOf(scan.summary)));
+    const cell = el('td');
+    const button = el('button', 'small secondary', '지우기');
+    button.type = 'button';
+    button.setAttribute('aria-label', `${scan.host}${scan.path} 기록 지우기`);
+    button.addEventListener('click', async () => {
+      const ok = await deleteScans(scan.id);
+      $('clear-status').textContent = ok ? '기록 한 건을 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      if (ok) await refresh();
+    });
+    cell.append(button);
+    row.append(cell);
+    body.append(row);
+  }
+  show('history-empty', scans.length === 0);
+  $('clear').disabled = scans.length === 0;
+};
+
+const refresh = async () => {
+  const me = await fetchMe().catch(() => null);
+  if (!me?.configured) {
+    state.textContent = '계정 상태를 확인하지 못했습니다. 잠시 뒤 다시 열어 주세요.';
+    return;
+  }
+  const signedIn = Boolean(me.user);
+  show('signed-out', !signedIn);
+  for (const id of ['signed-in', 'records', 'leave']) show(id, signedIn);
+  if (!signedIn) {
+    // 왜 로그인이 끝났는지 말하지 않으면 고장으로 읽힌다
+    if (me.displaced) state.textContent = '같은 계정으로 다른 곳에서 로그인해 이 브라우저의 로그인이 끝났습니다. 한 계정은 한 곳에서만 쓸 수 있습니다.';
+    else state.textContent = new URLSearchParams(location.search).get('login') === 'failed' ? '로그인을 마치지 못했습니다. 다시 시도해 주세요.' : '로그인하지 않았습니다.';
+    const box = $('providers');
+    box.replaceChildren();
+    for (const p of me.providers) {
+      const a = el('a', 'cta', `${p.label}로 로그인`);
+      a.href = `/api/auth/login?provider=${encodeURIComponent(p.id)}&next=${encodeURIComponent('/account/')}`;
+      box.append(a);
+    }
+    if (!me.providers.length) box.append('로그인 제공자가 아직 설정되지 않았습니다.');
+    return;
+  }
+  const s = me.status;
+  state.textContent = '로그인했습니다.';
+  $('who').textContent = me.user.email ? `${me.user.email} · ${s.plan === 'free' ? '무료 플랜' : s.plan}` : s.plan === 'free' ? '무료 플랜' : s.plan;
+  $('m-used').textContent = `${s.used} / ${s.daily}`;
+  $('m-stored').textContent = `${s.stored} / ${s.storedLimit}`;
+  $('m-bonus').textContent = `${s.bonus}회`;
+  // 이어진 제공자는 이름만, 아직 잇지 않은 제공자는 잇는 길을 보여 준다
+  const list = $('linked');
+  list.replaceChildren();
+  for (const p of me.providers) {
+    const item = el('li');
+    item.append(el('span', '', p.label));
+    if (me.user.providers.includes(p.id)) {
+      item.append(el('span', 'dim', '연결됨'));
+    } else {
+      const a = el('a', '', `${p.label} 연결하기`);
+      a.href = `/api/auth/link?provider=${encodeURIComponent(p.id)}`;
+      item.append(a);
+    }
+    list.append(item);
+  }
+  const why = new URLSearchParams(location.search).get('link');
+  if (why === 'taken') state.textContent = '그 로그인은 이미 다른 계정에 이어져 있습니다. 그 계정으로 로그인해 계정을 지운 뒤 다시 이어 주세요.';
+  if (why === 'failed') state.textContent = '로그인을 잇지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  await loadHistory();
+};
+
+$('logout').addEventListener('click', async () => {
+  state.textContent = (await logout()) ? '로그아웃했습니다.' : '로그아웃하지 못했습니다.';
+  await refresh();
+});
+
+confirmStep('clear', $('clear'), '서버에 남은 검사 기록을 전부 지웁니다. 되돌릴 수 없고, 오늘 쓴 횟수는 돌아오지 않습니다.', async () => {
+  const ok = await deleteScans();
+  if (ok) await refresh();
+  return ok ? '검사 기록을 전부 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+});
+
+confirmStep('leave', $('leave-start'), '계정과 서버에 남은 기록을 전부 지웁니다. 데스크톱 앱의 검사 이력도 함께 지워지며 되돌릴 수 없습니다.', async () => {
+  const ok = await deleteAccount();
+  if (ok) await refresh();
+  return ok ? '계정을 지웠습니다.' : '계정을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+});
+
+refresh();

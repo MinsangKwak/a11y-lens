@@ -4,7 +4,8 @@
 // 지금 값은 서버 없이 브라우저 메모리에서만 처리해도 탭이 멈추지 않는 선으로 잡았다
 
 // 코드 레퍼런스. zip 은 풀기 전 ZIP 파일 자체의 크기다 — 그림 · 글꼴이 함께 든 프로젝트를 받으려고 합계보다 넉넉히 둔다
-export const LIMITS = { files: 200, perFile: 2_000_000, total: 8_000_000, zip: 30_000_000 };
+// pages 는 ZIP 하나에서 검사할 HTML 화면 수다. 화면마다 검사 프레임을 다시 그리므로 기다릴 만한 선에서 끊는다
+export const LIMITS = { files: 200, perFile: 2_000_000, total: 8_000_000, zip: 30_000_000, pages: 20 };
 
 // 시안 비교의 이미지 한 장. 디코딩한 픽셀은 파일보다 훨씬 커서 화소 수도 함께 묶는다
 export const IMAGE_LIMITS = { bytes: 8_000_000, pixels: 32_000_000, types: ['image/png', 'image/jpeg', 'image/webp'] };
