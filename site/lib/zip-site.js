@@ -38,17 +38,3 @@ export const findSheet = (byPath, href, pagePath) => {
   const top = pagePath.includes('/') ? pagePath.slice(0, pagePath.indexOf('/') + 1) : '';
   return byPath.get(path) ?? (top && !path.startsWith(top) ? byPath.get(top + path) : undefined) ?? null;
 };
-
-/**
- * 문서에서 무엇을 반영했고 무엇을 못 했는지를 문장으로 만든다.
- * 반영하지 못한 스타일이 있으면 수치가 실제 화면과 다를 수 있다 — 조용히 넘기지 않는다(지침 1장)
- */
-export const sourceNotes = (info) => {
-  const notes = [];
-  const missed = info.stylesFound - info.stylesApplied;
-  if (missed > 0) notes.push({ warn: true, text: `스타일시트 ${info.stylesFound}개 중 ${missed}개를 반영하지 못했습니다. 그 스타일이 정하는 색은 결과에 빠져 있습니다.` });
-  if (info.imports > 0) notes.push({ warn: true, text: `스타일 안의 @import ${info.imports}건은 따라가지 않았습니다. 거기서 정하는 색은 결과에 빠져 있습니다.` });
-  if (info.scripts > 0) notes.push({ warn: false, text: `스크립트 ${info.scripts}개는 실행하지 않았습니다. 스크립트가 그리는 화면은 검사에 들어가지 않습니다.` });
-  if (info.frames > 0) notes.push({ warn: false, text: `프레임 ${info.frames}개의 안쪽은 불러오지 않았습니다.` });
-  return notes;
-};
