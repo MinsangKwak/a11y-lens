@@ -54,10 +54,14 @@ jobs:
       # 배포하는 소개 페이지도 이 도구로 검사한다. 접근성 도구의 소개 페이지가 기준에 미달하면 그 자체가 반증이다
       # 이미 빌드한 CLI 와 설치한 브라우저를 그대로 쓰므로 추가 설치가 없다
       # 체험판의 집계·분석 규칙과 브라우저 시나리오(scripts/test)도 같은 빌드로 돌린다
+      # 로그인이 켜진 빌드(site-account)는 설정과 무관하게 따로 만들어, 켜졌을 때만 보이는 화면도 같은 기준으로 검사한다
       - name: 소개 페이지 자체 검사
         run: |
           node scripts/build-site.mjs
+          SITE_LOGIN=on SITE_OUT=site-account node scripts/build-site.mjs
           node --test scripts/test/*.test.mjs
           python3 -m http.server 8788 --bind 127.0.0.1 --directory dist/site >/dev/null 2>&1 &
+          python3 -m http.server 8789 --bind 127.0.0.1 --directory dist/site-account >/dev/null 2>&1 &
           sleep 1
           node packages/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/ http://127.0.0.1:8788/404.html http://127.0.0.1:8788/first-click/ http://127.0.0.1:8788/reference/ http://127.0.0.1:8788/guide/ http://127.0.0.1:8788/contrast/ http://127.0.0.1:8788/checklist/
+          node packages/cli/dist/index.js http://127.0.0.1:8789/ http://127.0.0.1:8789/try/ http://127.0.0.1:8789/guide/ http://127.0.0.1:8789/pricing/ http://127.0.0.1:8789/account/

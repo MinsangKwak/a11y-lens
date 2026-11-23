@@ -1,13 +1,23 @@
-// 소개 페이지를 Cloudflare Workers 정적 자산으로 올린다.
-// Worker 스크립트(main)를 두지 않는다 — 정적 자산 요청은 무료 플랜에서도 횟수 제한 없이 무료다.
+// 체험판을 Cloudflare Workers 로 올린다. 페이지는 정적 자산이고, /api/ 만 Worker 스크립트(worker/index.js)가 받는다.
+// 정적 자산 요청은 무료 플랜에서도 횟수 제한 없이 무료다. Worker 호출(하루 10만 건 무료)은 /api/ 와 없는 주소에서만 생긴다.
 // 배포는 .github/workflows/deploy-site.yml 이 main 에 반영될 때만 한다. 설정 방법은 docs/DEPLOY.md 에 있다.
 {
   "name": "a11y-lens",
   "compatibility_date": "2026-11-01",
+  "main": "./worker/index.js",
   "assets": {
     "directory": "./dist/site",
+    "binding": "ASSETS",
     // 없는 주소에 빈 응답 대신 안내 페이지를 준다
     "not_found_handling": "404-page"
+  },
+  // 로그인 · 주소 검사 · 사용량은 아래 두 값이 모두 있을 때만 켜진다. 비어 있으면 빌드가 그 화면과 문구를 뺀다.
+  // 둘 다 공개해도 되는 값이다(격리는 RLS 가 한다). service_role · secret 키는 여기에도 어디에도 넣지 않는다(지침 5장)
+  "vars": {
+    "SUPABASE_URL": "",
+    "SUPABASE_PUBLISHABLE_KEY": "",
+    // Supabase 대시보드에서 켠 로그인 제공자. github · google · kakao 중에서 쉼표로 적는다
+    "AUTH_PROVIDERS": "github,google,kakao"
   },
   // 미리보기 주소가 따로 열리지 않게 끈다. 비공개 저장소의 작업 중인 내용이 공개 주소로 새지 않게 하려는 것이다
   "preview_urls": false,

@@ -24,5 +24,22 @@
         <ul aria-labelledby="nav-help">
           <li><a href="/guide/">사용 안내</a></li>
         </ul>
+<!-- @login -->
+        <p class="group" id="nav-account">계정</p>
+        <ul aria-labelledby="nav-account">
+          <li><a href="/pricing/">요금제</a></li>
+          <li><a href="/account/">내 계정</a></li>
+        </ul>
+<!-- @/login -->
       </nav>
+<!-- @login -->
+      <div class="plan-usage" role="group" aria-labelledby="usage-title">
+        <p class="usage-title" id="usage-title">주소 검사 사용량</p>
+        <div id="usage-body">
+          <p class="dim">로그인하면 사이트 주소를 넣어 검사할 수 있습니다.</p>
+          <p class="links"><a href="/account/">로그인</a><a href="/pricing/">요금제</a></p>
+        </div>
+      </div>
+      <script type="module" src="/usage.js"></script>
+<!-- @/login -->
     </header>

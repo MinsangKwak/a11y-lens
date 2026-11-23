@@ -7,7 +7,18 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const out = join(root, 'dist', 'site');
+
+// 로그인(주소 검사 · 사용량 · 요금제)은 wrangler.jsonc 에 Supabase 주소와 공개 키가 둘 다 있을 때만 켠다.
+// 꺼진 빌드에서는 그 화면과 문구를 통째로 뺀다 — 서버가 받지 않는 기능을 페이지가 있는 것처럼 말하지 않게 한다(지침 7장)
+// 시험은 SITE_LOGIN · SITE_OUT 으로 설정과 무관하게 두 빌드를 모두 만든다
+const wrangler = await readFile(join(root, 'wrangler.jsonc'), 'utf8');
+const setting = (name) => new RegExp(`"${name}"\\s*:\\s*"([^"]*)"`).exec(wrangler)?.[1] ?? '';
+const login = process.env.SITE_LOGIN ? process.env.SITE_LOGIN === 'on' : Boolean(setting('SUPABASE_URL') && setting('SUPABASE_PUBLISHABLE_KEY'));
+const out = join(root, 'dist', process.env.SITE_OUT || 'site');
+
+// <!-- @login --> … <!-- @/login --> 는 켜진 빌드에만, @nologin 은 꺼진 빌드에만 남긴다
+const block = (name) => new RegExp(`[ \\t]*<!-- @${name} -->\\n?([\\s\\S]*?)[ \\t]*<!-- @/${name} -->\\n?`, 'g');
+const gate = (html) => html.replace(block(login ? 'login' : 'nologin'), '$1').replace(block(login ? 'nologin' : 'login'), '');
 
 // 지난 빌드가 남긴 파일이 함께 올라가지 않게 매번 비운다
 await rm(out, { recursive: true, force: true });
@@ -17,15 +28,25 @@ await cp(join(root, 'site'), out, { recursive: true });
 // 현재 위치(aria-current)는 페이지 주소로 정한다. 스크립트 없이도 읽히도록 빌드 시점에 넣는다
 const nav = await readFile(join(root, 'site', '_partials', 'nav.html'), 'utf8');
 await rm(join(out, '_partials'), { recursive: true, force: true });
+if (!login) {
+  for (const dir of ['account', 'pricing']) await rm(join(out, dir), { recursive: true, force: true });
+}
 for (const file of await readdir(out, { recursive: true })) {
   if (!file.endsWith('.html')) continue;
   const path = join(out, file);
-  const html = await readFile(path, 'utf8');
+  let html = await readFile(path, 'utf8');
   if (!html.includes('<!-- @nav -->')) continue;
   const name = file.split('\\').join('/');
   const here = name === 'index.html' ? '/' : name.endsWith('/index.html') ? '/' + name.slice(0, -'index.html'.length) : null;
   const marked = here ? nav.replace(`href="${here}">`, `href="${here}" aria-current="page">`) : nav;
-  await writeFile(path, html.replace('<!-- @nav -->\n', marked));
+  html = gate(html.replace('<!-- @nav -->\n', marked));
+  if (login) {
+    // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
+    html = html.replace('  </head>', '    <link rel="stylesheet" href="/lib/account.css" />\n  </head>');
+    // 서버를 부르는 페이지만 같은 출처로의 연결을 연다. 나머지는 'none' 그대로라 고른 파일이 서버로 갈 길이 없다
+    if (html.includes('name="a11y-lens-api"')) html = html.replace("connect-src 'none'", "connect-src 'self'");
+  }
+  await writeFile(path, html);
 }
 
 // 구조도는 문서와 같은 원본을 쓴다. PNG(200KB) 대신 4KB 짜리 SVG 를 올린다
@@ -52,4 +73,4 @@ for (const file of files) {
   const info = await stat(join(out, file));
   if (info.isFile()) bytes += info.size;
 }
-console.log(`dist/site: ${files.length}개 항목, ${bytes}바이트`);
+console.log(`${out.slice(root.length)}: ${files.length}개 항목, ${bytes}바이트, 로그인 ${login ? '켬' : '끔'}`);
