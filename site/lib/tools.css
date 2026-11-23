@@ -1,0 +1,139 @@
+/* 첫클릭 · 레퍼런스 · 안내 페이지가 함께 쓰는 틀. 색과 간격은 site.css · try.css 의 토큰을 그대로 쓴다 */
+:root { --hit: #5ee6a8; --aim: #f0b429; }
+
+.panel {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+}
+.panel h2 { margin-bottom: 12px; }
+.panel h2:focus { outline: none; }
+.panel h2:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 0; }
+.field + .row-actions { margin-top: 12px; }
+
+/* 첫클릭 */
+.study { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 300px; padding: 32px 0; }
+.side p { color: var(--dim); }
+.side p.dim { font-size: 14px; }
+
+.screen {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.screen img { display: block; width: 100%; height: auto; }
+.screen:not([disabled]) { cursor: crosshair; outline: 2px dashed var(--aim); outline-offset: 2px; }
+.screen:not([disabled]):focus-visible { outline: 3px solid var(--fg); }
+/* 비활성 화면을 흐리게 하면 목표 영역이 읽히지 않는다. 버튼 공통 규칙을 되돌린다 */
+.screen[disabled] { opacity: 1; cursor: default; }
+.target {
+  position: absolute;
+  border: 3px solid var(--aim);
+  background: rgba(240, 180, 41, .15);
+  border-radius: 4px;
+}
+.target[hidden], .cursor[hidden] { display: none; }
+.cursor {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 2px solid #16181d;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+}
+.points .point {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: #d6336c;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; }
+.metrics div { padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-box); }
+.metrics dt { color: var(--dim); font-size: 14px; }
+.metrics dd { margin: 0; font-size: 24px; font-weight: 700; }
+
+.numbers { margin-top: 16px; }
+.numbers summary, .disclose summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; }
+.grid4 { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid4 label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--dim); }
+
+/* 레퍼런스 분석 */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
+.tabs button[aria-selected="false"] { background: transparent; color: var(--fg); border-color: var(--line); }
+.tabpanel { padding-bottom: 40px; }
+.tabpanel[hidden] { display: none; }
+
+.file-pick { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.file-pick label.file {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 20px;
+  border: 1px solid var(--fg);
+  border-radius: var(--r-box);
+  font-weight: 700;
+  cursor: pointer;
+}
+.file-pick label.file:focus-within { outline: 2px solid var(--fg); outline-offset: 2px; }
+/* 파일 입력은 이름표가 대신 보이므로 화면에서만 감춘다. 키보드 초점은 그대로 받는다 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ref-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 24px; }
+.ref-head h3 { margin: 0; }
+.stat summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; min-height: var(--tap); align-items: center; cursor: pointer; }
+.stat summary b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.stat summary span { color: var(--dim); font-size: 14px; }
+.evidence { margin: 8px 0 0; padding: 8px 12px; border-left: 2px solid var(--line); }
+.evidence strong { display: block; font-size: 14px; }
+.evidence code { display: block; margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; border: 0; padding: 0; color: var(--dim); }
+
+.pair { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+.slot { display: flex; flex-direction: column; gap: 8px; }
+.slot img, .diffmap img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-box); background: #fff; }
+.score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px; margin-top: 24px; }
+.score strong { font-size: 32px; }
+.overlay { position: relative; margin-top: 16px; }
+.overlay img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-box); background: #fff; }
+.overlay img + img { position: absolute; inset: 0; }
+.range { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; max-width: 360px; }
+.range input { padding: 0; }
+.checks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.checks li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* 안내 */
+.steps dt { font-weight: 700; margin-top: 16px; }
+.steps dt:first-child { margin-top: 0; }
+.steps dd { margin: 4px 0 0; color: var(--dim); }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th, .table td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+.table th { white-space: nowrap; }
+.table td { color: var(--dim); }
+
+@media (max-width: 860px) {
+  .study { grid-template-columns: 1fr; }
+  .pair { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .metrics { grid-template-columns: 1fr; }
+  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { padding: 16px; }
+}
