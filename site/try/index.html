@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'none'" />
     <meta name="description" content="a11y-lens 의 실제 판정 엔진과 접근성 규칙 60개를 브라우저에서 돌려 보는 체험 페이지" />
-    <title>a11y-lens 체험 · 명암비·접근성 검사</title>
+    <title>a11y-lens 검사 스튜디오 · 명암비·접근성 검사</title>
     <link rel="stylesheet" href="/site.css" />
     <link rel="stylesheet" href="/try/try.css" />
     <script type="module" src="/try/try.js"></script>
@@ -18,18 +18,22 @@
       <nav aria-label="사이트">
         <ul>
           <li><a href="/">소개</a></li>
-          <li><a href="/try/" aria-current="page">체험</a></li>
+          <li><a href="/try/" aria-current="page">검사</a></li>
+          <li><a href="/first-click/">첫클릭</a></li>
+          <li><a href="/reference/">레퍼런스</a></li>
+          <li><a href="/guide/">안내</a></li>
         </ul>
       </nav>
     </header>
 
     <main id="main" class="try">
       <section class="hero" aria-labelledby="title">
-        <h1 id="title">직접 검사해 보기</h1>
+        <h1 id="title">검사 스튜디오</h1>
         <p class="lead">
           데스크톱 앱·CLI와 같은 판정 엔진과 접근성 규칙 60개가 이 브라우저 안에서 그대로 돕니다.
           예제를 고르거나 검사할 HTML을 붙여넣으세요. 입력한 내용은 어디에도 전송되지 않습니다.
-          "수정 전"을 검사한 뒤 "수정 후"를 고르면 두 검사를 같은 자리끼리 대조합니다.
+          "수정 전"을 검사한 뒤 "수정 후"를 고르면 두 검사를 같은 자리끼리 대조해
+          개선 확인 · 계속 확인 · 신규 발견 · 요소 재확인으로 나누고, 미달 자리에는 고칠 색과 CSS 를 제안합니다.
         </p>
       </section>
 
@@ -61,6 +65,7 @@
         <div class="actions">
           <button id="run" type="submit">검사하기</button>
           <button id="download" type="button" class="secondary" disabled>JSON 보고서 받기</button>
+          <button id="copy-request" type="button" class="secondary" disabled>수정 요청서 복사</button>
           <p id="status" class="status" role="status" aria-live="polite"></p>
         </div>
       </form>
@@ -74,9 +79,10 @@
           <h2 id="result-title">결과</h2>
           <div id="summary" class="summary"></div>
           <div id="compare" class="compare" hidden>
-            <h3>직전 검사와 대조</h3>
+            <h3>재검수 비교 · 직전 검사와 대조</h3>
             <p id="compare-note" class="hint"></p>
-            <ul id="compare-list" class="list"></ul>
+            <div id="compare-counts" class="summary"></div>
+            <ul id="compare-list" class="list changes"></ul>
           </div>
           <h3>명암비</h3>
           <ul id="contrast" class="list"></ul>
@@ -92,6 +98,7 @@
         <ul class="plain">
           <li>주소를 넣어 다른 사이트를 검사하지 않습니다. 서버가 남의 사이트를 긁지 않는다는 설계 원칙 때문이며, 실제 사이트 검사는 데스크톱 앱과 CLI가 맡습니다.</li>
           <li>대조는 이 창에서 직전 검사와만 합니다. 검사 이력은 저장하지 않으며, 창을 닫으면 사라집니다.</li>
+          <li>추천색은 바탕을 그대로 둔 채 기준을 넘는 가장 가까운 글자색입니다. 그림·그라데이션 위 글자는 색을 추측하지 않고 단색 받침 예시만 내며, 적용 후 실제 화면에서 다시 재야 합니다.</li>
           <li>자동 검사의 한계(키보드 조작, 대체 텍스트 내용, 200% 확대 등)는 <a href="/#limits">소개 페이지</a>에 적었습니다.</li>
         </ul>
       </section>

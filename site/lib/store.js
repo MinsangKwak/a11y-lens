@@ -1,0 +1,47 @@
+'use strict';
+// 이 브라우저에만 남기는 기록. 페이지는 localStorage 를 직접 만지지 않고 여기만 부른다.
+// 로그인을 붙일 때 이 모듈의 read · write · clear 를 계정 저장소로 갈아 끼우면 페이지는 그대로 둔다.
+// 저장 공간이 막힌 환경(사생활 보호 창, 차단 설정)에서도 페이지가 돌도록 실패는 삼키고 기본값을 돌려준다
+
+const PREFIX = 'a11y-lens:';
+
+// 지울 때 빠뜨리지 않게 남기는 기록의 이름을 한곳에 모은다
+export const KEYS = {
+  firstClick: 'first-click.v1',
+};
+
+export const read = (key, fallback) => {
+  try {
+    const raw = localStorage.getItem(PREFIX + key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+};
+
+export const write = (key, value) => {
+  try {
+    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// 이 사이트가 남긴 기록만 지운다. 같은 출처의 다른 저장값은 건드리지 않는다
+export const clear = () => {
+  try {
+    for (const key of Object.values(KEYS)) localStorage.removeItem(PREFIX + key);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const count = () => {
+  try {
+    return Object.values(KEYS).filter((key) => localStorage.getItem(PREFIX + key) !== null).length;
+  } catch {
+    return 0;
+  }
+};
