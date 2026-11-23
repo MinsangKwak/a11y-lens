@@ -78,7 +78,9 @@ const refresh = async () => {
   show('signed-out', !signedIn);
   for (const id of ['signed-in', 'records', 'leave']) show(id, signedIn);
   if (!signedIn) {
-    state.textContent = new URLSearchParams(location.search).get('login') === 'failed' ? '로그인을 마치지 못했습니다. 다시 시도해 주세요.' : '로그인하지 않았습니다.';
+    // 왜 로그인이 끝났는지 말하지 않으면 고장으로 읽힌다
+    if (me.displaced) state.textContent = '같은 계정으로 다른 곳에서 로그인해 이 브라우저의 로그인이 끝났습니다. 한 계정은 한 곳에서만 쓸 수 있습니다.';
+    else state.textContent = new URLSearchParams(location.search).get('login') === 'failed' ? '로그인을 마치지 못했습니다. 다시 시도해 주세요.' : '로그인하지 않았습니다.';
     const box = $('providers');
     box.replaceChildren();
     for (const p of me.providers) {
