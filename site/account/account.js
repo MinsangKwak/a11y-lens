@@ -1,7 +1,8 @@
 'use strict';
 // 내 계정. 로그인 상태에 따라 로그인 길 또는 사용량 · 기록 · 삭제를 보여 준다
 import { $, el } from '/lib/dom.js';
-import { deleteAccount, deleteScans, fetchMe, history, logout } from '/lib/api.js';
+import { deleteAccount, deleteFiles, deleteScans, fetchMe, fetchSource, fileState, history, logout } from '/lib/api.js';
+import { sizeText } from '/lib/limits.js';
 
 const state = $('state');
 const show = (id, on) => { $(id).hidden = !on; };
@@ -68,6 +69,66 @@ const loadHistory = async () => {
   $('clear').disabled = scans.length === 0;
 };
 
+// 저장한 파일 검사. 원본은 누를 때 받아 온다 — 목록에는 싣지 않는다
+const loadFiles = async (me) => {
+  const got = await fileState().catch(() => null);
+  const state = got?.body?.status;
+  // 저장 표가 아직 없는 서버에서는 이 구역을 보이지 않는다
+  show('saved', Boolean(state));
+  if (!state) return;
+  $('m-storage').textContent = `${sizeText(state.usedBytes)} / ${sizeText(state.storageBytes)}`;
+  const body = $('files');
+  body.replaceChildren();
+  const status = $('fclear-status');
+  for (const file of got.body.files) {
+    const row = el('tr');
+    row.append(el('td', 'num', new Date(file.at).toLocaleString('ko-KR')));
+    row.append(el('td', '', `${file.name} · ${sizeText(file.bytes)}${file.kind === 'zip' ? ` · 화면 ${file.pages}개` : ''}`));
+    row.append(el('td', '', resultOf(file.summary)));
+    const source = el('td');
+    if (file.keep && file.sealed) {
+      const get = el('button', 'small secondary', '내려받기');
+      get.type = 'button';
+      get.setAttribute('aria-label', `${file.name} 원본 내려받기`);
+      get.addEventListener('click', async () => {
+        status.textContent = `${file.name} 원본을 받는 중입니다…`;
+        const blob = await fetchSource(file.id, file.bytes, me.files.chunkBytes).catch(() => null);
+        if (!blob) {
+          status.textContent = '원본을 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+          return;
+        }
+        // 받은 원본은 열지 않고 파일로만 내려 준다. 이 페이지에서 해석하지 않는다
+        const link = el('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = file.name;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        status.textContent = `${file.name} 원본을 내려받았습니다.`;
+      });
+      source.append(get);
+    } else {
+      source.append(el('span', 'dim', '요약만 저장됨'));
+    }
+    row.append(source);
+    const cell = el('td');
+    const button = el('button', 'small secondary', '지우기');
+    button.type = 'button';
+    button.setAttribute('aria-label', `${file.name} 기록 지우기`);
+    button.addEventListener('click', async () => {
+      const ok = await deleteFiles(file.id);
+      if (ok) await loadFiles(me);
+      status.textContent = ok ? '기록 한 건을 원본과 함께 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+    });
+    cell.append(button);
+    row.append(cell);
+    body.append(row);
+  }
+  show('files-empty', got.body.files.length === 0);
+  $('fclear').disabled = got.body.files.length === 0;
+};
+
+let account = null;
+
 const refresh = async () => {
   const me = await fetchMe().catch(() => null);
   if (!me?.configured) {
@@ -77,7 +138,9 @@ const refresh = async () => {
   const signedIn = Boolean(me.user);
   show('signed-out', !signedIn);
   for (const id of ['signed-in', 'records', 'leave']) show(id, signedIn);
+  account = signedIn ? me : null;
   if (!signedIn) {
+    show('saved', false);
     // 왜 로그인이 끝났는지 말하지 않으면 고장으로 읽힌다
     if (me.displaced) state.textContent = '같은 계정으로 다른 곳에서 로그인해 이 브라우저의 로그인이 끝났습니다. 한 계정은 한 곳에서만 쓸 수 있습니다.';
     else state.textContent = new URLSearchParams(location.search).get('login') === 'failed' ? '로그인을 마치지 못했습니다. 다시 시도해 주세요.' : '로그인하지 않았습니다.';
@@ -116,6 +179,7 @@ const refresh = async () => {
   if (why === 'taken') state.textContent = '그 로그인은 이미 다른 계정에 이어져 있습니다. 그 계정으로 로그인해 계정을 지운 뒤 다시 이어 주세요.';
   if (why === 'failed') state.textContent = '로그인을 잇지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
   await loadHistory();
+  await loadFiles(me);
 };
 
 $('logout').addEventListener('click', async () => {
@@ -127,6 +191,12 @@ confirmStep('clear', $('clear'), '서버에 남은 검사 기록을 전부 지�
   const ok = await deleteScans();
   if (ok) await refresh();
   return ok ? '검사 기록을 전부 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+});
+
+confirmStep('fclear', $('fclear'), '저장한 파일 검사의 기록과 원본을 전부 지웁니다. 되돌릴 수 없습니다.', async () => {
+  const ok = await deleteFiles();
+  if (ok && account) await loadFiles(account);
+  return ok ? '파일 기록과 원본을 전부 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
 });
 
 confirmStep('leave', $('leave-start'), '계정과 서버에 남은 기록을 전부 지웁니다. 데스크톱 앱의 검사 이력도 함께 지워지며 되돌릴 수 없습니다.', async () => {
