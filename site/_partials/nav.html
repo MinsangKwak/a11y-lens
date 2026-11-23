@@ -9,20 +9,37 @@
         <ul>
           <li><a href="/">소개</a></li>
         </ul>
-        <p class="group" id="nav-audit">검수</p>
+        <p class="group" id="nav-audit">검사</p>
         <ul aria-labelledby="nav-audit">
-          <li><a href="/try/">검사 스튜디오</a></li>
-          <li><a href="/contrast/">명암비 계산</a></li>
-          <li><a href="/checklist/">수동 점검표</a></li>
+          <li><a href="/try/">검사 시작</a></li>
         </ul>
-        <p class="group" id="nav-verify">검증</p>
+        <p class="group" id="nav-verify">이어서 확인</p>
         <ul aria-labelledby="nav-verify">
+          <li><a href="/checklist/">수동 점검표</a></li>
           <li><a href="/first-click/">첫클릭 테스트</a></li>
           <li><a href="/reference/">레퍼런스 분석</a></li>
+          <li><a href="/contrast/">명암비 계산</a></li>
         </ul>
         <p class="group" id="nav-help">도움말</p>
         <ul aria-labelledby="nav-help">
           <li><a href="/guide/">사용 안내</a></li>
         </ul>
+<!-- @login -->
+        <p class="group" id="nav-account">계정</p>
+        <ul aria-labelledby="nav-account">
+          <li><a href="/pricing/">요금제</a></li>
+          <li><a href="/account/">내 계정</a></li>
+        </ul>
+<!-- @/login -->
       </nav>
+<!-- @login -->
+      <div class="plan-usage" role="group" aria-labelledby="usage-title">
+        <p class="usage-title" id="usage-title">주소 검사 사용량</p>
+        <div id="usage-body">
+          <p class="dim">로그인하면 사이트 주소를 넣어 검사할 수 있습니다.</p>
+          <p class="links"><a href="/account/">로그인</a><a href="/pricing/">요금제</a></p>
+        </div>
+      </div>
+      <script type="module" src="/usage.js"></script>
+<!-- @/login -->
     </header>

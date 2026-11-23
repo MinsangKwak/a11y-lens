@@ -1,0 +1,67 @@
+/* 로그인이 켜진 빌드에만 들어가는 스타일 — 메뉴 아래의 사용량 표시, 동의 창, 요금제 · 내 계정 화면 */
+/* 사용량은 메뉴의 맨 아래(화면 왼쪽 아래)에 붙인다. 메뉴가 화면보다 길면 함께 밀려 내려간다 */
+.side { display: flex; flex-direction: column; }
+.plan-usage { margin-top: auto; padding: 16px 12px 4px; border-top: 1px solid var(--line); font-size: 14px; }
+.side nav { margin-bottom: 24px; }
+.plan-usage .plan-usage-title { margin: 0 0 8px; color: var(--dim); font-size: 13px; font-weight: 700; }
+.plan-usage p { margin: 0 0 4px; color: var(--fg); }
+.plan-usage p.dim { color: var(--dim); font-size: 13px; }
+.plan-usage .meter { margin-bottom: 12px; }
+.plan-usage strong { font-variant-numeric: tabular-nums; }
+.bar { display: block; height: 8px; border: 1px solid var(--edge); border-radius: 4px; overflow: hidden; background: var(--surface); }
+.bar span { display: block; height: 100%; background: var(--accent); }
+/* 다 찼을 때는 색과 함께 빗금으로도 알린다 */
+.bar span.full { background: repeating-linear-gradient(135deg, var(--fail) 0 4px, var(--surface) 4px 6px); }
+.plan-usage .links { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 0; }
+.plan-usage .links a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+@media (max-width: 900px) {
+  .side { display: block; }
+  .side nav { margin-bottom: 0; }
+  .plan-usage { margin-top: 8px; padding: 8px 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .plan-usage .plan-usage-title { margin: 0; }
+  .plan-usage #usage-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .plan-usage .meter { margin: 0; }
+  .plan-usage .bar { display: none; }
+}
+
+/* 주소 검사 */
+.url-scan { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.url-scan form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 0 0 8px; }
+.url-scan .field { flex: 1 1 320px; }
+.url-scan input { width: 100%; }
+.notes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.notes li { padding: 8px 12px; border-left: 4px solid var(--line); background: var(--surface); color: var(--dim); }
+.notes li.warn { border-left-color: var(--unknown); color: var(--fg); }
+
+/* 동의 창 */
+dialog.consent { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px; color: var(--fg); background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; }
+dialog.consent::backdrop { background: rgba(0, 0, 0, .6); }
+dialog.consent h2 { font-size: 20px; margin-bottom: 12px; }
+dialog.consent h2:focus { outline: none; }
+dialog.consent dl { margin: 0 0 16px; }
+dialog.consent dt { font-weight: 700; margin-top: 12px; }
+dialog.consent dd { margin: 4px 0 0; color: var(--dim); }
+dialog.consent .row-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+
+/* 요금제 */
+.plans { width: 100%; border-collapse: collapse; font-size: 15px; }
+.plans caption { text-align: left; color: var(--dim); font-size: 14px; padding-bottom: 8px; }
+.plans th, .plans td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
+.plans thead th { font-size: 18px; }
+.plans td { color: var(--dim); }
+.plans .now { color: var(--fg); font-weight: 700; }
+.scroll { overflow-x: auto; }
+.tag-soon, .tag-now { display: inline-flex; margin-left: 8px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 13px; font-weight: 700; vertical-align: middle; }
+.tag-soon { color: var(--dim); border-style: dashed; }
+.tag-now { color: var(--pass); }
+
+/* 내 계정 */
+.account-box { padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-box); }
+.account-box .cta { margin-top: 0; }
+.history td button, .history th button { margin: 0; }
+.history .num { font-variant-numeric: tabular-nums; }
+.danger { border-color: var(--fail); }
+
+/* display 를 정한 요소는 hidden 속성이 듣지 않는다. 숨긴 것은 숨겨져 있어야 한다 */
+.url-scan form[hidden], .plan-usage [hidden], .account-box [hidden] { display: none; }

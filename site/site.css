@@ -245,3 +245,4 @@ code {
   .ruler .tick { font-size: 12px; white-space: normal; width: 44%; }
   .ruler .tick.t45 { text-align: right; }
 }
+.sub { margin-top: 32px; }

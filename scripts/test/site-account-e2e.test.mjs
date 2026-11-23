@@ -1,0 +1,177 @@
+'use strict';
+// site-account-e2e.test.mjs — 로그인이 켜진 빌드(dist/site-account)를 Worker 와 함께 띄워 주소 검사를 끝까지 따라간다.
+// Supabase · DNS · 검사 대상 사이트는 가짜다. 실제 Supabase 와 붙는 자리는 여기서 확인하지 못한다(docs/DEPLOY.md 의 한계)
+// 꺼진 빌드(dist/site)에는 이 기능의 화면도 문구도 없어야 한다는 것도 함께 본다
+
+import { strict as assert } from 'node:assert';
+import test from 'node:test';
+import { stat } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { serve } from '../serve-site.mjs';
+import { createWorld, ENV, SUPABASE, html } from './fake-supabase.mjs';
+
+const dist = (name) => fileURLToPath(new URL(`../../dist/${name}/`, import.meta.url));
+for (const name of ['site', 'site-account']) {
+  if (!(await stat(dist(name) + 'index.html').catch(() => null))) throw new Error(`dist/${name} 가 없습니다. pnpm site:test 로 실행하세요.`);
+}
+
+const world = createWorld();
+// 글자색을 바깥 스타일시트가 정하는 화면. 스타일시트를 받아 끼우지 못하면 미달이 잡히지 않는다
+world.pages.set('https://site.example.com/notice?from=mail', html(`<!doctype html><html lang="ko"><head><title>공지</title>
+<link rel="stylesheet" href="/css/main.css"><link rel="stylesheet" href="/css/gone.css"><link rel="stylesheet" media="print" href="/css/print.css">
+<style>h1{color:#111}</style><script src="/app.js"></script></head><body><main><h1>공지</h1><p class="note">흐린 안내 문구입니다</p></main></body></html>`));
+world.pages.set('https://site.example.com/css/main.css', html('body{background:#fff;color:#222}.note{color:#999}', 'text/css'));
+
+const on = await serve({ root: dist('site-account'), env: ENV, fetch: world.fetch });
+const off = await serve({ root: dist('site'), env: { SUPABASE_URL: '', SUPABASE_PUBLISHABLE_KEY: '' }, fetch: world.fetch });
+
+const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const chromium = (pw.default ?? pw).chromium;
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+
+test.after(async () => {
+  await browser.close();
+  on.server.close();
+  off.server.close();
+});
+
+const open = async (base, path, context) => {
+  const page = await (context ?? browser).newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(base + path);
+  return { page, errors };
+};
+
+// 로그인 제공자 화면은 띄울 수 없다. 제공자로 넘어가기 직전까지 가서 검증값 쿠키를 받고,
+// 제공자가 "로그인 성공" 으로 돌려보낸 것처럼 돌아오는 주소를 직접 연다
+const signIn = async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const { page, errors } = await open(on.base, '/account/', context);
+  await page.waitForSelector('#signed-out:not([hidden])');
+  const href = await page.locator('#providers a').first().getAttribute('href');
+  const away = await context.request.get(on.base + href, { maxRedirects: 0 });
+  assert.equal(new URL(away.headers().location).origin, SUPABASE);
+  await page.goto(on.base + '/api/auth/callback?code=good');
+  await page.waitForSelector('#signed-in:not([hidden])');
+  return { context, page, errors };
+};
+
+test('꺼진 빌드: 주소 검사의 화면 · 문구 · 서버 연결이 없다', async () => {
+  const { page, errors } = await open(off.base, '/try/');
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
+  assert.equal(await page.locator('#url-form').count(), 0);
+  assert.equal(await page.locator('.plan-usage').count(), 0);
+  assert.match(await page.locator('main').innerText(), /주소 검사는 준비 중입니다/);
+  assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
+  assert.equal((await page.goto(off.base + '/pricing/')).status(), 404);
+  assert.equal((await page.goto(off.base + '/account/')).status(), 404);
+  assert.deepEqual(errors.filter((e) => !e.includes('404')), []);
+  await page.close();
+});
+
+test('로그인 전: 주소 검사 대신 로그인 길을 보여 주고 요금제는 지금 한도를 적는다', async () => {
+  const { page, errors } = await open(on.base, '/try/');
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
+  assert.equal(await page.locator('#url-form').isHidden(), true);
+  assert.equal(await page.locator('#url-gate').isVisible(), true);
+  assert.match(await page.locator('.plan-usage').innerText(), /로그인하면/);
+  await page.goto(on.base + '/pricing/');
+  assert.match(await page.locator('table.plans').innerText(), /하루 5회/);
+  assert.match(await page.locator('main').innerText(), /결제할 수 있는 요금제는 아직 없습니다/);
+  await page.goto(on.base + '/account/');
+  await page.waitForSelector('#signed-out:not([hidden])');
+  assert.match(await page.locator('#providers').innerText(), /GitHub로 로그인/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('파일을 고르는 페이지는 로그인이 켜져도 서버와 통신하지 않는다', async () => {
+  const { page, errors } = await open(on.base, '/reference/');
+  const before = world.calls.length;
+  assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
+  assert.equal(await page.locator('.plan-usage').isVisible(), true, '사용량은 남겨 둔 값으로 그린다');
+  await page.waitForTimeout(300);
+  assert.equal(world.calls.length, before);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바깥 스타일까지 받아 잰 뒤 수치만 남긴다', async () => {
+  const { context, page, errors } = await signIn();
+  assert.equal(page.url(), on.base + '/account/', '로그인을 시작한 화면으로 돌아온다');
+  assert.match(await page.locator('#who').innerText(), /tester@example\.com · 무료 플랜/);
+  assert.equal(await page.evaluate(() => document.cookie), '', '토큰은 스크립트가 읽을 수 없는 쿠키에 있다');
+  const linked = await page.locator('#linked').innerText();
+  assert.match(linked, /GitHub\s*연결됨/);
+  assert.match(linked, /Google 연결하기/, '아직 잇지 않은 로그인은 이 계정에 잇는 길을 보여 준다');
+
+  await page.goto(on.base + '/try/');
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
+  await page.waitForSelector('#url-form:not([hidden])');
+  await page.fill('#url', 'https://site.example.com/notice?from=mail');
+  await page.click('#run-url');
+  await page.waitForSelector('dialog#consent[open]');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'consent-title', '동의 창은 제목부터 읽는다');
+  assert.match(await page.locator('#consent').innerText(), /최근 30건까지, 30일 동안/);
+  await page.click('#consent-no');
+  assert.match(await page.locator('#url-status').innerText(), /동의하지 않아/);
+  assert.deepEqual(world.sent('site.example.com'), [], '거절하면 대상 사이트에 요청하지 않는다');
+
+  await page.click('#run-url');
+  await page.click('#consent-yes');
+  await page.waitForFunction(() => document.getElementById('url-status').textContent.includes('마쳤'), null, { timeout: 30000 });
+  const contrast = await page.locator('#contrast').innerText();
+  assert.match(contrast, /흐린 안내 문구입니다/);
+  assert.match(contrast, /2\.85 : 1/, '바깥 스타일시트의 #999 가 흰 바탕에서 2.85 : 1 로 잡힌다');
+  const notes = await page.locator('#source-notes').innerText();
+  assert.match(notes, /스타일시트 2개 중 1개를 반영하지 못했습니다/, '인쇄용은 세지 않고, 받지 못한 한 장은 경고한다');
+  assert.match(notes, /스크립트 1개는 실행하지 않았습니다/);
+  assert.match(await page.locator('.plan-usage').innerText(), /오늘 주소 검사 1 \/ 5/);
+
+  // 서버에 남은 것은 호스트 · 경로 · 수치뿐이다
+  await page.goto(on.base + '/account/');
+  await page.waitForSelector('#history tr');
+  const row = await page.locator('#history tr').first().innerText();
+  assert.match(row, /site\.example\.com\/notice/);
+  assert.match(row, /명암비 미달 1/);
+  assert.match(row, /스타일 1개 미반영/);
+  const stored = JSON.stringify(world.scans());
+  for (const secret of ['from=mail', '흐린 안내', '.note', '#999']) assert.equal(stored.includes(secret), false, `${secret} 는 서버에 남지 않는다`);
+
+  await page.click('#clear');
+  await page.click('#clear-confirm');
+  await page.waitForSelector('#history-empty:not([hidden])');
+  assert.equal(world.scans().length, 0);
+  assert.match(await page.locator('#m-used').innerText(), /1 \/ 5/, '기록을 지워도 쓴 횟수는 그대로다');
+
+  await page.click('#logout');
+  await page.waitForSelector('#signed-out:not([hidden])');
+  // 받지 못한 스타일시트 한 장의 422 는 브라우저가 콘솔에 적는다. 그 밖의 오류는 없어야 한다
+  assert.deepEqual(errors.filter((e) => !e.includes('422')), []);
+  await context.close();
+});
+
+test('한도를 다 쓰면 대상 사이트에 요청하지 않고 언제 다시 되는지 알린다', async () => {
+  const { context, page } = await signIn();
+  world.user('tester@example.com').used = 5;
+  await page.goto(on.base + '/try/');
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="url"]');
+  await page.waitForSelector('#url-form:not([hidden])');
+  const before = world.sent('site.example.com').length;
+  await page.fill('#url', 'https://site.example.com/notice');
+  await page.press('#url', 'Enter');
+  await page.waitForFunction(() => document.getElementById('url-status').textContent.includes('자정'));
+  assert.equal(world.sent('site.example.com').length, before);
+  assert.match(await page.locator('.plan-usage').innerText(), /오늘 횟수를 모두 썼습니다/);
+  // 걸러지는 주소는 이유를 말한다
+  await page.fill('#url', 'http://192.168.0.1/admin');
+  await page.press('#url', 'Enter');
+  await page.waitForFunction(() => document.getElementById('url-status').textContent.includes('숫자로 된 주소'));
+  await context.close();
+});

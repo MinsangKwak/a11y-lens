@@ -134,3 +134,70 @@ button.small { padding: 0 16px; font-size: 14px; }
 }
 .changes .kind { font-weight: 700; }
 .changes .area, .changes .values { color: var(--dim); font-size: 14px; }
+
+/* ── 단계형 흐름 ─────────────────────────────────────────────────────────── */
+/* 지금 단계는 색과 함께 굵기 · 채운 번호로, 지난 단계는 체크 글자로 알린다 */
+.stepbar { list-style: none; counter-reset: step; display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 24px 0 0; padding: 0; }
+.stepbar li { counter-increment: step; display: flex; align-items: center; gap: 8px; color: var(--dim); }
+.stepbar li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stepbar li.done::before { content: "✓"; border-color: var(--pass); color: var(--pass); }
+.stepbar li[aria-current="step"] { color: var(--fg); font-weight: 700; }
+.stepbar li[aria-current="step"]::before { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+.step { padding: 32px 0 40px; }
+.step[hidden] { display: none; }
+.step h2:focus-visible, .step h2:focus { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.step .actions { margin-top: 24px; }
+.recap { margin: 0 0 16px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface); max-width: none; }
+
+fieldset { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+fieldset[disabled] { opacity: .6; }
+legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.choices { display: grid; gap: 8px; max-width: 760px; }
+.choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 16px; border: 1px solid var(--edge); border-radius: var(--r-box); background: var(--surface); cursor: pointer; }
+.choice input { width: 20px; height: 20px; min-height: 0; margin: 4px 0 0; padding: 0; accent-color: var(--accent); }
+.choice strong { display: block; }
+.choice .hint { display: block; }
+.choice:has(input:checked) { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.choice:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* 넣는 방법은 한 줄의 고르는 칸이다. 고른 칸은 채운 색과 굵기로 알린다 */
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.kinds legend { float: left; width: 100%; }
+.kinds label { position: relative; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 16px; border: 1px solid var(--edge); border-radius: var(--r-box); cursor: pointer; }
+.kinds input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; min-height: 0; cursor: pointer; }
+.kinds label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 700; }
+.kinds label:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.kind-panel { max-width: 900px; }
+.kind-panel[hidden] { display: none; }
+.pending-box { padding: 20px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); }
+.pending-box p:last-child { margin-bottom: 0; }
+
+.notes { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--dim); }
+.notes:empty { display: none; }
+.notes li.warn, td.warn { color: var(--unknown); font-weight: 700; }
+.notes li.warn::before { content: "주의 · "; }
+.table-wrap { overflow-x: auto; margin-bottom: 16px; }
+#pages button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+#pages button { text-align: left; overflow-wrap: anywhere; }
+.results h4 { margin: 24px 0 8px; font-size: 16px; }
+.next { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--line); }
+.next .tools h4 { margin: 0; font-size: 18px; }
+.next .tools h4 a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+/* 주소 검사 칸. 로그인이 켜진 빌드에만 나온다 */
+/* display 를 정하면 hidden 속성이 지워지므로 따로 숨긴다 */
+.url-form[hidden] { display: none; }
+.url-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 0 0 8px; }
+.url-form .field { flex: 1 1 320px; }
+.url-form input { width: 100%; }
