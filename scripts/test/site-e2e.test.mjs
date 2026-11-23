@@ -349,6 +349,9 @@ test('작업 이어보기: 홈에서 마지막 결과를 열고 원본 없이 �
   assert.equal(await page.locator('#recent-work .work-row').count(), 1);
   assert.equal(await page.locator('#resume-work').innerText(), '결과 이어보기');
   await page.click('#resume-work');
+  // 눌러서 넘어간 화면이 결과를 다시 그릴 때까지 기다린다. 바로 재면 이동 전 화면을 본다
+  await page.waitForURL('**/try/?resume=1');
+  await page.waitForSelector('#step-result:not([hidden])');
   assert.equal(await page.locator('#step-result').isVisible(), true);
   assert.equal(await page.locator('#preview-empty').isVisible(), true);
   assert.equal(await page.locator('#target').isHidden(), true);
@@ -372,7 +375,8 @@ test('작업 이어보기: 홈에서 마지막 결과를 열고 원본 없이 �
 test('결과 분류: 선택자 검색과 판정 필터를 함께 쓰고 근거 마크업을 펼친다', async () => {
   const { page, errors } = await open('/try/?kind=sample');
   await runSample(page, 'before');
-  await page.fill('#result-query', '.note');
+  // 엔진이 내는 선택자는 클래스가 아니라 경로다. 흐린 안내 문구(.note)의 경로로 찾는다
+  await page.fill('#result-query', 'p:nth-of-type(1)');
   assert.equal(await page.locator('#contrast > li:visible').count(), 1);
   await page.click('[data-filter="undeterminable"]');
   assert.equal(await page.locator('#contrast > li:visible').count(), 0);
@@ -403,6 +407,8 @@ test('모바일 메뉴: 열기와 Esc 닫기, 움직임 끄기와 시스템 설�
   await page.reload();
   assert.equal(await page.locator('#motion-toggle').getAttribute('aria-pressed'), 'true');
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // 시스템 설정의 변경 알림은 다음 틱에 온다
+  await page.waitForSelector('#motion-toggle:disabled');
   assert.equal(await page.locator('#motion-toggle').isDisabled(), true);
   assert.deepEqual(errors, []);
   await page.close();
