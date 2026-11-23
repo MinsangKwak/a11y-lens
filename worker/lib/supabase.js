@@ -55,6 +55,8 @@ export const linkUrl = (env, deps, token, provider, redirectTo, challenge) => {
 export const exchangeCode = (env, deps, code, verifier) => call(env, deps, '/auth/v1/token?grant_type=pkce', { body: { auth_code: code, code_verifier: verifier } });
 export const refreshSession = (env, deps, refresh) => call(env, deps, '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: refresh } });
 export const signOut = (env, deps, token) => call(env, deps, '/auth/v1/logout?scope=local', { token });
+// 이 로그인만 남기고 같은 계정의 다른 로그인을 끊는다. 갱신 토큰이 무효가 된다
+export const signOutOthers = (env, deps, token) => call(env, deps, '/auth/v1/logout?scope=others', { token });
 export const rpc = (env, deps, token, name, args = {}) => call(env, deps, `/rest/v1/rpc/${name}`, { token, body: args });
 export const select = (env, deps, token, query) => call(env, deps, `/rest/v1/${query}`, { method: 'GET', token });
 

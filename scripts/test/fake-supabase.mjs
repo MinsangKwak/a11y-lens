@@ -28,16 +28,26 @@ export const createWorld = () => {
     user: (email) => users.get(email),
   };
 
-  const issue = (email) => {
+  // sid 는 로그인 한 번의 번호다. 갱신해도 같은 번호를 이어 쓴다
+  const sidOf = new Map();
+  const issue = (email, sid) => {
     serial += 1;
-    if (!users.has(email)) users.set(email, { email, consents: new Set(), used: 0, bonus: 0, scans: [], gone: false, providers: ['github'] });
-    const access = `h.${b64({ email, sub: email, n: serial, app_metadata: { providers: users.get(email).providers } })}.s`;
+    if (!users.has(email)) users.set(email, { email, consents: new Set(), used: 0, bonus: 0, scans: [], gone: false, providers: ['github'], current: null });
+    const session = sid ?? serial;
+    const access = `h.${b64({ email, sub: email, n: serial, session_id: session, app_metadata: { providers: users.get(email).providers } })}.s`;
     const refresh = `rt-${serial}`;
     tokens.set(access, email);
     refreshes.set(refresh, email);
+    sidOf.set(access, session);
+    sidOf.set(refresh, session);
     return { access_token: access, refresh_token: refresh, expires_in: 3600 };
   };
-  world.signIn = (email = 'tester@example.com') => issue(email);
+  // 로그인을 마치고 자리까지 잡은 상태. Worker 의 callback 이 하는 일을 건너뛴 지름길이다
+  world.signIn = (email = 'tester@example.com') => {
+    const made = issue(email);
+    users.get(email).current = sidOf.get(made.access_token);
+    return made;
+  };
   world.expire = (access) => tokens.delete(access);
 
   const status = (u, consent) => ({ plan: 'free', daily: FREE.dailyScans, used: u.used, bonus: u.bonus, stored: u.scans.length, storedLimit: FREE.storedScans, retentionDays: FREE.retentionDays, consent: u.consents.has(consent) });
@@ -92,12 +102,19 @@ export const createWorld = () => {
       if (grant === 'refresh_token') {
         const email = refreshes.get(body.refresh_token);
         refreshes.delete(body.refresh_token);
-        return email && users.has(email) ? reply(issue(email)) : reply({ error: 'invalid_grant' }, 400);
+        return email && users.has(email) ? reply(issue(email, sidOf.get(body.refresh_token))) : reply({ error: 'invalid_grant' }, 400);
       }
     }
-    const email = tokens.get(init.headers.authorization.replace('Bearer ', ''));
+    const bearer = init.headers.authorization.replace('Bearer ', '');
+    const email = tokens.get(bearer);
     const user = email && users.get(email);
-    if (url.pathname === '/auth/v1/logout') return new Response(null, { status: 204 });
+    if (url.pathname === '/auth/v1/logout') {
+      // scope=others 는 같은 계정의 다른 로그인이 가진 갱신 토큰을 무효로 만든다. 접근 토큰은 만료까지 살아 있다
+      if (user && url.searchParams.get('scope') === 'others') {
+        for (const [r, e] of refreshes) if (e === email && sidOf.get(r) !== sidOf.get(bearer)) refreshes.delete(r);
+      }
+      return new Response(null, { status: 204 });
+    }
     if (!user) return reply({ message: 'JWT expired' }, 401);
     if (url.pathname === '/auth/v1/user/identities/authorize') {
       const provider = url.searchParams.get('provider');
@@ -105,10 +122,17 @@ export const createWorld = () => {
       return reply({ url: `https://provider.example/${provider}?challenge=${url.searchParams.get('code_challenge')}` });
     }
     if (url.pathname.startsWith('/rest/v1/rpc/')) {
-      const fn = functions[url.pathname.split('/').pop()];
+      const name = url.pathname.split('/').pop();
+      if (name === 'web_claim_session') {
+        // 더 늦게 만든 로그인만 자리를 가져간다
+        if (user.current === null || sidOf.get(bearer) > user.current) user.current = sidOf.get(bearer);
+        return reply(user.current === sidOf.get(bearer));
+      }
+      if (user.current !== sidOf.get(bearer)) return reply({ code: '28000', message: 'session displaced' }, 403);
+      const fn = functions[name];
       return fn ? reply(fn(user, body)) : reply({ message: 'no function' }, 404);
     }
-    if (url.pathname === '/rest/v1/web_url_scans') return reply(user.scans.map(({ id, host, path, at, summary }) => ({ id, host, path, at, summary })));
+    if (url.pathname === '/rest/v1/web_url_scans') return reply(user.current !== sidOf.get(bearer) ? [] : user.scans.map(({ id, host, path, at, summary }) => ({ id, host, path, at, summary })));
     return reply({ message: 'not found' }, 404);
   };
 
