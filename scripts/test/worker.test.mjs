@@ -230,6 +230,30 @@ test('로그인한 계정에 다른 제공자를 잇고, 이미 이어진 제공
   assert.equal(taken.headers.get('location'), '/account/?link=taken');
 });
 
+test('한 계정은 한 로그인만 쓴다. 새로 로그인하면 앞선 로그인은 검사도 기록 읽기도 갱신도 못 한다', async () => {
+  const { world, cookie: first } = await ready();
+  const firstTokens = Object.fromEntries(first.split('; ').map((c) => c.split('=')));
+  // 같은 계정으로 다른 기기에서 로그인한다
+  const go = await call(world, '/api/auth/login?provider=github');
+  const back = await call(world, '/api/auth/callback?code=good', { cookie: go.headers.getSetCookie()[0].split(';')[0] });
+  const second = back.headers.getSetCookie().filter((c) => !c.startsWith('__Host-al-pk')).map((c) => c.split(';')[0]).join('; ');
+  assert.equal((await (await call(world, '/api/me', { cookie: second })).json()).user.email, 'tester@example.com', '새 로그인은 그대로 쓴다');
+
+  const before = world.sent('site.example.com').length;
+  const scan = await post(world, '/api/scan-url', { url: 'https://site.example.com/notice?token=secret' }, { cookie: first });
+  assert.equal(scan.status, 401);
+  assert.equal(world.sent('site.example.com').length, before, '밀려난 로그인으로는 바깥에 요청하지 않는다');
+  assert.match(scan.headers.getSetCookie().join(), /__Host-al-at=; .*Max-Age=0/, '밀려난 기기의 쿠키를 지운다');
+  const me = await (await call(world, '/api/me', { cookie: first })).json();
+  assert.equal(me.user, null);
+  assert.equal(me.displaced, true, '왜 로그인이 끝났는지 화면이 말할 수 있게 알린다');
+  assert.deepEqual((await (await call(world, '/api/history', { cookie: first })).json()).scans, []);
+  // 접근 토큰이 만료된 뒤 갱신으로 되살아나지도 못한다
+  world.expire(firstTokens['__Host-al-at']);
+  assert.equal((await (await call(world, '/api/me', { cookie: first })).json()).user, null);
+  assert.equal((await post(world, '/api/scan-url', { url: 'https://site.example.com/notice?token=secret' }, { cookie: second })).status, 200);
+});
+
 test('다른 출처가 보낸 POST 는 받지 않는다', async () => {
   const { world, cookie } = await ready();
   assert.equal((await post(world, '/api/history/delete', {}, { cookie, origin: 'https://evil.example' })).status, 403);

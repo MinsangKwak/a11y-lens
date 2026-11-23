@@ -7,7 +7,7 @@ import { CONSENT_VERSION, FREE, LIMITS, PROVIDER_LABEL } from './lib/plans.js';
 import { checkUrl } from './lib/guard.js';
 import { fetchPublic } from './lib/fetcher.js';
 import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
-import { authorizeUrl, configured, exchangeCode, identityOf, linkUrl, rpc, select, signOut } from './lib/supabase.js';
+import { authorizeUrl, configured, exchangeCode, identityOf, linkUrl, rpc, select, signOut, signOutOthers } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // 로그인 뒤 돌아갈 자리. 받은 주소로 그대로 보내면 남의 사이트로 넘기는 통로가 된다
@@ -41,7 +41,15 @@ const readJson = async (request) => {
 const rpcJson = async (session, env, deps, name, args) => {
   const res = await session.call((token) => rpc(env, deps, token, name, args));
   if (res === null) return { login: false };
-  if (!res.ok) return { login: true, data: null };
+  if (!res.ok) {
+    // 같은 계정으로 다른 곳에서 새로 로그인해 이 로그인이 밀려났다(db/web.sql 의 web_session_ok).
+    // 판단은 DB 가 했고 여기서는 쿠키를 지워 화면이 로그인을 다시 묻게만 한다
+    if (res.status === 403 && (await res.json().catch(() => null))?.message === 'session displaced') {
+      session.set = clearCookies();
+      return { login: false, displaced: true };
+    }
+    return { login: true, data: null };
+  }
   return { login: true, data: await res.json().catch(() => null) };
 };
 
@@ -92,14 +100,19 @@ const callback = async (request, url, env, deps) => {
   const res = await exchangeCode(env, deps, code, verifier).catch(() => null);
   const cookies = res?.ok ? sessionCookies(await res.json().catch(() => null)) : null;
   if (!cookies) return redirect('/account/?login=failed', [forget]);
+  // 한 계정은 한 로그인만 쓴다. 방금 한 로그인이 자리를 잡고(DB), 앞선 로그인의 갱신 토큰을 끊는다(Supabase).
+  // 둘 중 DB 쪽이 막는 본체다 — 앞선 로그인의 접근 토큰은 만료 전에도 web_ 함수와 기록 읽기에서 거절된다
+  const access = cookies[0].split(';')[0].split('=')[1];
+  await rpc(env, deps, access, 'web_claim_session').catch(() => null);
+  await signOutOthers(env, deps, access).catch(() => null);
   return redirect(back, [forget, ...cookies]);
 };
 
 const me = async (session, env, deps) => {
   const shared = { configured: true, providers: providersOf(env).map((id) => ({ id, label: PROVIDER_LABEL[id] })), limits: FREE, consentVersion: CONSENT_VERSION };
   if (!session.access && !session.refresh) return json({ ...shared, user: null });
-  const { login: signedIn, data } = await rpcJson(session, env, deps, 'web_status', { p_consent: CONSENT_VERSION });
-  if (!signedIn) return json({ ...shared, user: null }, 200, session.set);
+  const { login: signedIn, data, displaced } = await rpcJson(session, env, deps, 'web_status', { p_consent: CONSENT_VERSION });
+  if (!signedIn) return json({ ...shared, user: null, ...(displaced ? { displaced: true } : {}) }, 200, session.set);
   if (!data) return json({ error: 'upstream' }, 502, session.set);
   return json({ ...shared, user: identityOf(session.access), status: data }, 200, session.set);
 };

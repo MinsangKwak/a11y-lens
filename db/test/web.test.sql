@@ -5,7 +5,9 @@
 
 create schema auth;
 create table auth.users (id uuid primary key);
+create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, created_at timestamptz not null default now());
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('session_id', nullif(current_setting('request.jwt.claim.session_id', true), '')) $$;
 create role anon;
 create role authenticated;
 grant usage on schema public, auth to anon, authenticated;
@@ -14,6 +16,11 @@ alter default privileges in schema public grant all on tables to anon, authentic
 \ir ../web.sql
 
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
+-- a 계정의 로그인 둘(a1 이 먼저, a2 가 나중)과 b 계정의 로그인 하나
+insert into auth.sessions values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', now() - interval '2 hours'),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', now() - interval '1 hour'),
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000b', now());
 
 create function pg_temp.expect(label text, got anyelement, want anyelement) returns void language plpgsql as $$
 begin
@@ -24,6 +31,16 @@ end $$;
 
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a1';
+
+-- 자리를 잡지 않은 로그인은 아무것도 하지 못한다
+do $$
+begin
+  perform public.web_status('v1');
+  raise exception '실패: 자리를 잡지 않은 로그인이 상태를 읽었다';
+exception when invalid_authorization_specification then null;
+end $$;
+select pg_temp.expect('로그인이 자리를 잡는다', public.web_claim_session(), true);
 
 select pg_temp.expect('동의 전에는 시작하지 못한다', public.web_begin_scan('example.com', '/', 'v1')->>'reason', 'consent');
 select pg_temp.expect('동의를 남긴다', public.web_agree('v1'), true);
@@ -76,6 +93,8 @@ reset role;
 select id as scan_a from public.web_url_scans limit 1 \gset
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000b1';
+select public.web_claim_session();
 select pg_temp.expect('남의 기록은 보이지 않는다', (select count(*) from public.web_url_scans), 0::bigint);
 select pg_temp.expect('남의 검사에 딸려 받지 못한다', public.web_use_asset(:'scan_a', 12), false);
 select pg_temp.expect('남의 기록을 지우지 못한다', public.web_delete_scans(:'scan_a'), 0);
@@ -88,6 +107,27 @@ set role authenticated;
 select public.web_agree('v1');
 select public.web_begin_scan('example.com', '/' || n, 'v1') from generate_series(1, 5) n;
 select pg_temp.expect('보관 개수만큼만 남는다', (select count(*) from public.web_url_scans), 3::bigint);
+
+-- 한 계정은 한 로그인만 쓴다. 나중 로그인이 자리를 가져가면 앞선 로그인은 읽기도 쓰기도 막힌다
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.expect('자리를 가진 로그인은 기록을 본다', (select count(*) from public.web_url_scans), 1::bigint);
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a2';
+select pg_temp.expect('나중 로그인이 자리를 가져간다', public.web_claim_session(), true);
+select pg_temp.expect('나중 로그인이 기록을 본다', (select count(*) from public.web_url_scans), 1::bigint);
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.expect('밀려난 로그인은 기록을 보지 못한다', (select count(*) from public.web_url_scans), 0::bigint);
+select pg_temp.expect('밀려난 로그인은 결과를 남기지 못한다', public.web_finish_scan((select id from public.web_url_scans limit 1), '{"fail":1}'), false);
+select pg_temp.expect('먼저 만든 로그인은 자리를 되찾지 못한다', public.web_claim_session(), false);
+do $$
+begin
+  perform public.web_begin_scan('example.com', '/old', 'v1');
+  raise exception '실패: 밀려난 로그인이 검사를 시작했다';
+exception when invalid_authorization_specification then null;
+end $$;
+-- 남의 세션 번호를 실은 토큰으로는 자리를 잡지 못한다
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000b1';
+select pg_temp.expect('남의 세션으로는 자리를 잡지 못한다', public.web_claim_session(), false);
 
 -- 로그인하지 않은 호출은 함수에 닿지 못한다
 reset role;
@@ -104,6 +144,7 @@ end $$;
 reset role;
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000b1';
 select public.web_delete_account();
 reset role;
 select pg_temp.expect('지운 계정의 기록이 남지 않는다', (select count(*) from public.web_url_scans where owner = '00000000-0000-0000-0000-00000000000b'), 0::bigint);
