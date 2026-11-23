@@ -1,0 +1,147 @@
+'use strict';
+// site-e2e.test.mjs — 빌드한 dist/site 를 실제 브라우저로 열어 명세의 확인 시나리오를 그대로 따라간다.
+// node scripts/build-site.mjs 가 먼저 돌아 있어야 한다. 정적 서버는 node 내장 http 로 띄워 도구를 늘리지 않는다
+
+import { strict as assert } from 'node:assert';
+import test from 'node:test';
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join, extname, normalize } from 'node:path';
+
+const root = fileURLToPath(new URL('../../dist/site/', import.meta.url));
+if (!(await stat(join(root, 'index.html')).catch(() => null))) {
+  throw new Error('dist/site 가 없습니다. node scripts/build-site.mjs 를 먼저 실행하세요.');
+}
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const server = createServer(async (req, res) => {
+  let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  if (path.endsWith('/')) path += 'index.html';
+  try {
+    const body = await readFile(join(root, path));
+    res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' });
+    res.end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+// 작업 공간이 설치한 playwright 를 이름으로 부른다 — 특정 기기의 경로를 적지 않는다(지침 6장)
+const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const chromium = (pw.default ?? pw).chromium;
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+
+test.after(async () => {
+  await browser.close();
+  server.close();
+});
+
+// 페이지마다 콘솔 오류 · CSP 위반이 없었는지도 함께 본다
+const open = async (path) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(base + path);
+  return { page, errors };
+};
+
+test('검사 스튜디오: 수정본을 대조하면 네 갈래로 나누고 추천색을 낸다', async () => {
+  const { page, errors } = await open('/try/');
+  await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
+  const first = await page.locator('#contrast').innerText();
+  assert.match(first, /추천색 #767676/, '흰 바탕 #999 안내 문구에 #767676 을 제안한다');
+  await page.selectOption('#sample', 'after');
+  await page.waitForFunction(() => !document.getElementById('compare').hidden, null, { timeout: 30000 });
+  const counts = await page.locator('#compare-counts').innerText();
+  assert.match(counts, /계속 확인 1/);
+  assert.match(counts, /요소 재확인 1/);
+  assert.match(counts, /신규 발견 0/);
+  assert.match(counts, /개선 확인 [1-9]/);
+  const list = await page.locator('#compare-list').innerText();
+  assert.match(list, /2\.85 : 1 → 3\.45 : 1/, '덜 고친 자리는 변화량과 함께 남는다');
+  assert.match(list, /잴 수 없음 → 6\.7 : 1/, '고친 자리는 수정본의 실측값을 보여 준다');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('첫클릭: 목표 안과 밖을 한 번씩 고르면 2회 · 1회 · 50%', async () => {
+  const { page, errors } = await open('/first-click/');
+  // 단계가 바뀌면 화면 위의 입력 칸이 사라져 화면 위치가 달라진다. 누를 때마다 다시 잰다
+  const at = async (x, y) => {
+    const box = await page.locator('#screen').boundingBox();
+    await page.locator('#screen').click({ position: { x: box.width * x, y: box.height * y } });
+  };
+  await page.click('#start');
+  await at(0.75, 0.65);
+  await page.click('#again');
+  await at(0.1, 0.1);
+  assert.equal(await page.locator('#m-total').innerText(), '2');
+  assert.equal(await page.locator('#m-hits').innerText(), '1');
+  assert.equal(await page.locator('#m-rate').innerText(), '50%');
+  // 키보드만으로도 참여할 수 있다
+  await page.click('#again');
+  await page.focus('#screen');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#m-total').innerText(), '3');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('안내: 기록을 지우면 첫클릭 집계가 비워진다', async () => {
+  const { page, errors } = await open('/first-click/');
+  await page.click('#start');
+  await page.locator('#screen').click();
+  await page.goto(base + '/guide/');
+  await page.click('#clear');
+  await page.click('#clear-confirm');
+  assert.match(await page.locator('#clear-status').innerText(), /지웠습니다/);
+  await page.goto(base + '/first-click/');
+  assert.equal(await page.locator('#show-result').isHidden(), true, '지난 결과가 없다');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('레퍼런스: btn_primary 검색과 팝업 방식 보기', async () => {
+  const { page, errors } = await open('/reference/');
+  await page.fill('#code-query', 'btn_primary');
+  const classes = await page.locator('#code-list').innerText();
+  assert.match(classes, /\.btn_primary\s+3회 · 3개 파일/);
+  await page.click('#view-popups');
+  const popups = await page.locator('#code-list').innerText();
+  assert.match(popups, /윈도우 팝업 요청/);
+  assert.match(popups, /커스텀 레이어 표시 후보/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('시안 비교: 예제는 차이를 내고, 비율이 다른 이미지는 대조하지 않는다', async () => {
+  const { page, errors } = await open('/reference/');
+  await page.click('#tab-design');
+  await page.click('#design-sample');
+  await page.waitForSelector('#design-result:not([hidden])');
+  assert.match(await page.locator('#score').innerText(), /^\d+\.\d%$/);
+  assert.match(await page.locator('#diff-title').innerText(), /[1-9][\d,]* ?개 픽셀/);
+  // 같은 이미지를 양쪽에 넣으면 100%
+  const png = (w, h) => page.evaluate(([w, h]) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const x = c.getContext('2d');
+    x.fillStyle = '#336';
+    x.fillRect(0, 0, w, h);
+    return c.toDataURL('image/png').split(',')[1];
+  }, [w, h]);
+  const file = async (w, h, name) => ({ name, mimeType: 'image/png', buffer: Buffer.from(await png(w, h), 'base64') });
+  await page.setInputFiles('#pick-a', await file(200, 100, 'a.png'));
+  await page.setInputFiles('#pick-b', await file(200, 100, 'b.png'));
+  await page.waitForFunction(() => document.getElementById('score').textContent === '100.0%');
+  await page.setInputFiles('#pick-b', await file(200, 200, 'c.png'));
+  await page.waitForFunction(() => document.getElementById('design-status').textContent.includes('비율이 다릅니다'));
+  assert.equal(await page.locator('#design-result').isHidden(), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
