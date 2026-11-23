@@ -45,6 +45,13 @@ export const authorizeUrl = (env, provider, redirectTo, challenge) => {
   return url.href;
 };
 
+// 로그인한 계정에 다른 제공자를 잇는다. 주소를 직접 만들지 않고 Supabase 에 물어 받는다 —
+// 누구의 계정에 이을지를 토큰으로 확인한 뒤에만 제공자로 보낼 주소를 내주기 때문이다
+export const linkUrl = (env, deps, token, provider, redirectTo, challenge) => {
+  const query = new URLSearchParams({ provider, redirect_to: redirectTo, code_challenge: challenge, code_challenge_method: 's256', skip_http_redirect: 'true' });
+  return call(env, deps, `/auth/v1/user/identities/authorize?${query}`, { method: 'GET', token });
+};
+
 export const exchangeCode = (env, deps, code, verifier) => call(env, deps, '/auth/v1/token?grant_type=pkce', { body: { auth_code: code, code_verifier: verifier } });
 export const refreshSession = (env, deps, refresh) => call(env, deps, '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: refresh } });
 export const signOut = (env, deps, token) => call(env, deps, '/auth/v1/logout?scope=local', { token });
@@ -54,5 +61,7 @@ export const select = (env, deps, token, query) => call(env, deps, `/rest/v1/${q
 // 화면에 보여 줄 신원. 토큰은 Supabase 가 방금 받아 준 것만 넘긴다 — 여기서 서명을 다시 보지 않는다
 export const identityOf = (token) => {
   const p = payloadOf(token);
-  return p ? { email: typeof p.email === 'string' ? p.email : '' } : null;
+  if (!p) return null;
+  const linked = Array.isArray(p.app_metadata?.providers) ? p.app_metadata.providers.filter((x) => typeof x === 'string') : [];
+  return { email: typeof p.email === 'string' ? p.email : '', providers: linked };
 };

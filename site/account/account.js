@@ -95,6 +95,24 @@ const refresh = async () => {
   $('m-used').textContent = `${s.used} / ${s.daily}`;
   $('m-stored').textContent = `${s.stored} / ${s.storedLimit}`;
   $('m-bonus').textContent = `${s.bonus}회`;
+  // 이어진 제공자는 이름만, 아직 잇지 않은 제공자는 잇는 길을 보여 준다
+  const list = $('linked');
+  list.replaceChildren();
+  for (const p of me.providers) {
+    const item = el('li');
+    item.append(el('span', '', p.label));
+    if (me.user.providers.includes(p.id)) {
+      item.append(el('span', 'dim', '연결됨'));
+    } else {
+      const a = el('a', '', `${p.label} 연결하기`);
+      a.href = `/api/auth/link?provider=${encodeURIComponent(p.id)}`;
+      item.append(a);
+    }
+    list.append(item);
+  }
+  const why = new URLSearchParams(location.search).get('link');
+  if (why === 'taken') state.textContent = '그 로그인은 이미 다른 계정에 이어져 있습니다. 그 계정으로 로그인해 계정을 지운 뒤 다시 이어 주세요.';
+  if (why === 'failed') state.textContent = '로그인을 잇지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
   await loadHistory();
 };
 

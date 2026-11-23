@@ -62,7 +62,7 @@ test('꺼진 빌드: 주소 검사의 화면 · 문구 · 서버 연결이 없�
   const { page, errors } = await open(off.base, '/try/');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
   assert.equal(await page.locator('#url-form').count(), 0);
-  assert.equal(await page.locator('.usage').count(), 0);
+  assert.equal(await page.locator('.plan-usage').count(), 0);
   assert.match(await page.locator('main').innerText(), /주소를 넣어 다른 사이트를 검사하지 않습니다/);
   assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
   assert.equal((await page.goto(off.base + '/pricing/')).status(), 404);
@@ -76,7 +76,7 @@ test('로그인 전: 주소 검사 대신 로그인 길을 보여 주고 요금�
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
   assert.equal(await page.locator('#url-form').isHidden(), true);
   assert.equal(await page.locator('#url-gate').isVisible(), true);
-  assert.match(await page.locator('.usage').innerText(), /로그인하면/);
+  assert.match(await page.locator('.plan-usage').innerText(), /로그인하면/);
   await page.goto(on.base + '/pricing/');
   assert.match(await page.locator('table.plans').innerText(), /하루 5회/);
   assert.match(await page.locator('main').innerText(), /결제할 수 있는 요금제는 아직 없습니다/);
@@ -91,7 +91,7 @@ test('파일을 고르는 페이지는 로그인이 켜져도 서버와 통신�
   const { page, errors } = await open(on.base, '/reference/');
   const before = world.calls.length;
   assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
-  assert.equal(await page.locator('.usage').isVisible(), true, '사용량은 남겨 둔 값으로 그린다');
+  assert.equal(await page.locator('.plan-usage').isVisible(), true, '사용량은 남겨 둔 값으로 그린다');
   await page.waitForTimeout(300);
   assert.equal(world.calls.length, before);
   assert.deepEqual(errors, []);
@@ -103,6 +103,9 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   assert.equal(page.url(), on.base + '/account/', '로그인을 시작한 화면으로 돌아온다');
   assert.match(await page.locator('#who').innerText(), /tester@example\.com · 무료 플랜/);
   assert.equal(await page.evaluate(() => document.cookie), '', '토큰은 스크립트가 읽을 수 없는 쿠키에 있다');
+  const linked = await page.locator('#linked').innerText();
+  assert.match(linked, /GitHub\s*연결됨/);
+  assert.match(linked, /Google 연결하기/, '아직 잇지 않은 로그인은 이 계정에 잇는 길을 보여 준다');
 
   await page.goto(on.base + '/try/');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
@@ -125,7 +128,7 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   const notes = await page.locator('#fetch-notes').innerText();
   assert.match(notes, /스타일시트 2개 중 1개를 반영하지 못했습니다/, '인쇄용은 세지 않고, 받지 못한 한 장은 경고한다');
   assert.match(notes, /스크립트 1개는 실행하지 않았습니다/);
-  assert.match(await page.locator('.usage').innerText(), /오늘 주소 검사 1 \/ 5/);
+  assert.match(await page.locator('.plan-usage').innerText(), /오늘 주소 검사 1 \/ 5/);
 
   // 서버에 남은 것은 호스트 · 경로 · 수치뿐이다
   await page.goto(on.base + '/account/');
@@ -160,7 +163,7 @@ test('한도를 다 쓰면 대상 사이트에 요청하지 않고 언제 다시
   await page.press('#url', 'Enter');
   await page.waitForFunction(() => document.getElementById('url-status').textContent.includes('자정'));
   assert.equal(world.sent('site.example.com').length, before);
-  assert.match(await page.locator('.usage').innerText(), /오늘 횟수를 모두 썼습니다/);
+  assert.match(await page.locator('.plan-usage').innerText(), /오늘 횟수를 모두 썼습니다/);
   // 걸러지는 주소는 이유를 말한다
   await page.fill('#url', 'http://192.168.0.1/admin');
   await page.press('#url', 'Enter');
