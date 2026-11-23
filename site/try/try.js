@@ -209,7 +209,9 @@ const SAMPLE_NAME = { before: '예제 · 수정 전', after: '예제 · 수정 �
 // CLI 의 JSON 보고서와 같은 뼈대로 묶는다. 서버 저장을 붙일 때도 이 모양을 그대로 보낸다
 const buildReport = (job, contrast, axe, errors) => ({
   tool: 'a11y-lens',
-  source: SAMPLE_NAME[job.sample] ?? '직접 입력',
+  source: job.source,
+  // 주소 검사면 서버가 받아 온 문서에서 무엇을 반영했는지 함께 남긴다. 받는 쪽이 결과의 범위를 알 수 있어야 한다
+  ...(job.fetch ? { fetch: job.fetch } : {}),
   scannedAt: new Date().toISOString(),
   options: { contrast: job.options, axe: { rules: AXE_RULES.map((r) => r.id), skipped: AXE_SKIPPED } },
   status: errors.length ? (contrast || axe ? 'partial' : 'failed') : 'complete',
@@ -340,19 +342,15 @@ const requestText = () => {
   return lines.join('\n\n');
 };
 
-const run = () => {
+// 검사 한 건을 프레임에 보낸다. 붙여넣은 HTML 과 주소로 받아 온 문서가 같은 길을 탄다
+// remote 는 주소 검사일 때만 온다 — { styles: 받아 온 바깥 스타일시트, fetch: 받아 온 범위, done: 결과를 받은 뒤 부를 함수 }
+const start = (html, source, remote = null) => {
   if (!ready) {
     status.textContent = '검사 엔진을 불러오는 중입니다…';
-    return;
-  }
-  const html = $('html').value.trim();
-  if (!html) {
-    status.textContent = '검사할 HTML 을 넣어 주세요.';
-    $('html').focus();
-    return;
+    return false;
   }
   counter += 1;
-  pending = { id: counter, options: options(), sample: $('sample').value };
+  pending = { id: counter, options: options(), source, fetch: remote?.fetch, done: remote?.done };
   runButton.disabled = true;
   status.textContent = '검사 중…';
   frame.contentWindow.postMessage({
@@ -364,7 +362,27 @@ const run = () => {
     runAxe: RUN_AXE.toString(),
     rules: AXE_RULES.map((r) => r.id),
     probe: probeOf(latest),
+    styles: remote?.styles,
   }, '*');
+  return true;
+};
+
+// 받아 온 문서에서 따로 받아야 할 스타일시트를 프레임에 묻는다. 남의 문서는 이 페이지가 아니라 샌드박스 안에서만 해석한다
+let inspecting = null;
+const inspect = (html, base) => new Promise((done) => {
+  counter += 1;
+  inspecting = { id: counter, done };
+  frame.contentWindow.postMessage({ type: 'inspect', id: counter, html, base }, '*');
+});
+
+const run = () => {
+  const html = $('html').value.trim();
+  if (!html && ready) {
+    status.textContent = '검사할 HTML 을 넣어 주세요.';
+    $('html').focus();
+    return;
+  }
+  start(html, SAMPLE_NAME[$('sample').value] ?? '직접 입력');
 };
 
 window.addEventListener('message', (event) => {
@@ -375,6 +393,11 @@ window.addEventListener('message', (event) => {
     ready = true;
     status.textContent = '';
     if (!pending) run();
+    return;
+  }
+  if (data?.type === 'inspected' && inspecting?.id === data.id) {
+    inspecting.done(data);
+    inspecting = null;
     return;
   }
   if (data?.type !== 'result' || !pending || data.id !== pending.id) return;
@@ -389,6 +412,7 @@ window.addEventListener('message', (event) => {
   $('download').disabled = false;
   runButton.disabled = false;
   status.textContent = data.errors.length ? '검사 일부가 실패했습니다.' : '검사를 마쳤습니다.';
+  pending.done?.(report);
 });
 
 const loadSample = () => {
@@ -414,3 +438,8 @@ loadSample();
 const ping = () => { if (!ready) frame.contentWindow.postMessage({ type: 'ping' }, '*'); };
 frame.addEventListener('load', ping);
 ping();
+
+// 주소 검사는 로그인이 켜진 빌드에만 있다. 꺼진 빌드에는 이 표시도, 불러올 파일이 부를 서버도 없다
+if (document.querySelector('meta[name="a11y-lens-api"]')) {
+  import('/try/url-scan.js').then((m) => m.init({ start, inspect, isReady: () => ready }));
+}
