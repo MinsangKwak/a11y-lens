@@ -88,7 +88,7 @@
             <p class="dim">ZIP 안의 HTML 화면을 찾아, 같은 ZIP 에 든 스타일시트를 입혀 한 화면씩 검사합니다. 서버로 올라가지 않습니다.</p>
 <!-- @/nologin -->
 <!-- @login -->
-            <p class="dim">ZIP 안의 HTML 화면을 찾아, 같은 ZIP 에 든 스타일시트를 입혀 한 화면씩 검사합니다. 아래의 "계정에 저장"을 켜지 않으면 서버로 올라가지 않습니다.</p>
+            <p class="dim">ZIP 안의 HTML 화면을 찾아, 같은 ZIP 에 든 스타일시트를 입혀 한 화면씩 검사합니다. 아래의 "계정에 저장"을 켜지 않으면 서버로 올라가지 않습니다. ZIP 파일 검사는 회원가입 후 사용할 수 있습니다.</p>
 <!-- @/login -->
             <div class="file-pick">
               <label class="file">ZIP 선택<input id="pick-zip" class="visually-hidden" type="file" accept=".zip" /></label>
@@ -246,11 +246,21 @@
           <dt>보관과 삭제</dt>
           <dd>기록은 최근 <span id="consent-stored">30</span>건까지, <span id="consent-days">30</span>일 동안 두고 넘으면 오래된 것부터 지웁니다. <a href="/account/">내 계정</a>에서 한 건씩 또는 전부, 계정째로도 언제든 지울 수 있습니다.</dd>
           <dt>동의하지 않으면</dt>
-          <dd>주소 검사만 쓸 수 없습니다. ZIP · HTML 검사와 나머지 도구는 지금처럼 브라우저 안에서만 동작합니다.</dd>
+          <dd>주소 검사만 쓸 수 없습니다. ZIP · HTML 검사와 나머지 도구는 그대로 쓸 수 있습니다.</dd>
         </dl>
         <div class="row-actions">
           <button id="consent-yes" type="button">동의하고 검사하기</button>
           <button id="consent-no" type="button" class="secondary">동의하지 않음</button>
+        </div>
+      </dialog>
+
+      <dialog id="member-gate" class="consent" aria-labelledby="member-gate-title">
+        <h2 id="member-gate-title" tabindex="-1">회원가입 후 사용할 수 있습니다</h2>
+        <p>ZIP 파일 검사는 회원만 쓸 수 있습니다. 회원가입하시겠어요? 가입은 로그인 한 번으로 끝나고, 마치면 이 검사 화면으로 돌아옵니다.</p>
+        <p class="hint">HTML 붙여넣기와 예제 화면은 가입 없이 지금처럼 쓸 수 있습니다.</p>
+        <div class="row-actions">
+          <a id="member-gate-yes" class="cta" href="/account/">회원가입하기</a>
+          <button id="member-gate-no" type="button" class="secondary">나중에</button>
         </div>
       </dialog>
 

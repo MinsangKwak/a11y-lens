@@ -110,11 +110,14 @@ const callback = async (request, url, env, deps) => {
 
 const me = async (session, env, deps) => {
   const shared = { configured: true, providers: providersOf(env).map((id) => ({ id, label: PROVIDER_LABEL[id] })), limits: FREE, consentVersion: CONSENT_VERSION, files: { ...FILES, chunkBytes: CHUNK_BYTES, consentVersion: FILE_CONSENT_VERSION } };
-  if (!session.access && !session.refresh) return json({ ...shared, user: null });
+  // 회원 전용 기능을 누가 쓸 수 있는지는 여기 한 곳에서 정한다. 지금은 로그인한 사람 모두다.
+  // 가입 승인제를 붙이면 이 값만 DB 의 승인 여부로 바꾼다 — 화면은 이 값만 본다
+  const guest = { ...shared, user: null, features: { zip: false } };
+  if (!session.access && !session.refresh) return json(guest);
   const { login: signedIn, data, displaced } = await rpcJson(session, env, deps, 'web_status', { p_consent: CONSENT_VERSION });
-  if (!signedIn) return json({ ...shared, user: null, ...(displaced ? { displaced: true } : {}) }, 200, session.set);
+  if (!signedIn) return json({ ...guest, ...(displaced ? { displaced: true } : {}) }, 200, session.set);
   if (!data) return json({ error: 'upstream' }, 502, session.set);
-  return json({ ...shared, user: identityOf(session.access), status: data }, 200, session.set);
+  return json({ ...shared, user: identityOf(session.access), status: data, features: { zip: true } }, 200, session.set);
 };
 
 const scanUrl = async (request, url, session, env, deps) => {
