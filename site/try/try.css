@@ -104,3 +104,36 @@ button[disabled] { opacity: .6; cursor: not-allowed; }
   .board { grid-template-columns: 1fr; }
   .preview iframe { height: 480px; }
 }
+
+/* 추천색 · CSS 조각 */
+.fix { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.snippet {
+  margin: 8px 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #0d0f12;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+}
+button.small { padding: 0 16px; font-size: 14px; }
+.fallback { display: block; width: 100%; margin-top: 8px; }
+
+/* 재검수 비교 · 네 갈래 */
+:root { --missing: #c792ea; }
+.chip.allowed { border-color: var(--allowed); }
+.chip.undeterminable { border-color: var(--unknown); }
+.chip.missing { border-color: var(--missing); }
+.list li.missing { border-left-color: var(--missing); }
+.changes summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  min-height: var(--tap);
+  padding: 8px 0;
+  cursor: pointer;
+}
+.changes summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.changes .kind { font-weight: 700; }
+.changes .area, .changes .values { color: var(--dim); font-size: 14px; }
