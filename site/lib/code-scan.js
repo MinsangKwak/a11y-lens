@@ -3,6 +3,10 @@
 // 파서 라이브러리(parse5 · acorn)를 들이지 않고 작은 어휘 분석기로 읽는다 — 저장소에 새 의존성을 넣지 않기 위해서다(지침 9장).
 // 그 대가로 완전한 구문 해석이 아니다. 놓치거나 잘못 셀 수 있는 자리는 "후보" 로 부르고 원문 위치를 함께 보여 준다
 
+import { LIMITS, sizeText } from './limits.js';
+
+export { LIMITS, sizeText };
+
 // 레이어 팝업을 가리키는 흔한 이름. 클래스·id 의 단어 경계로만 본다
 const LAYER = /(?:^|[.#_\s-])(?:layer(?:popup|pop)?|modal|dialog|popup[-_]?layer)(?:$|[.#_\s-])/i;
 const BUTTON_CLASS = /(^|[-_])(btn|button)([-_]|$)/i;
@@ -240,19 +244,24 @@ export const scanSources = (sources) => {
   return { classes: ranked(maps.classes), popups: ranked(maps.popups), warnings, fileCount: sources.length, buttonCount: counter.buttons };
 };
 
-// 파일 선택 단계의 제한. 브라우저 메모리에서만 처리하므로 한 번에 읽는 양을 묶는다
-export const LIMITS = { files: 200, perFile: 2_000_000, total: 8_000_000 };
+// 파일 선택 단계의 제한. 값은 limits.js 한 곳에 있다
 const SKIP_DIR = /(^|\/)(node_modules|dist|build|\.git)\//;
+/** 끌어다 놓은 폴더를 훑을 때 들어가지 않을 폴더. 들어갔다 버리면 node_modules 에서 멈춘 것처럼 보인다 */
+export const isSkippedDir = (name) => SKIP_DIR.test(`${name}/`);
 
 // 고른 파일 중 분석할 것을 가린다. File 대신 { name, path, size } 만 받아 node 테스트에서도 쓴다
 export const pickFiles = (files) => {
   const candidates = files.filter((f) => /\.(html?|[cm]?js)$/i.test(f.name) && !SKIP_DIR.test(f.path || ''));
   const total = candidates.reduce((sum, f) => sum + f.size, 0);
-  if (!candidates.length) return { error: 'HTML · HTM · JS · MJS · CJS 파일을 선택하세요.' };
-  if (candidates.length > LIMITS.files) return { error: `파일이 ${candidates.length}개입니다. 한 번에 ${LIMITS.files}개까지 분석합니다. 하위 폴더를 골라 주세요.` };
-  if (candidates.some((f) => f.size > LIMITS.perFile)) return { error: '2MB 를 넘는 파일이 있습니다. 압축·번들된 파일은 빼고 골라 주세요.' };
-  if (total > LIMITS.total) return { error: '합계가 8MB 를 넘습니다. 범위를 좁혀 다시 골라 주세요.' };
-  return { files: candidates, skipped: files.length - candidates.length };
+  // 한도를 넘어도 얼마나 넘었는지 보여 줄 수 있게 사용량은 늘 함께 돌려준다
+  const usage = { count: candidates.length, bytes: total, skipped: files.length - candidates.length };
+  const stop = (error) => ({ error, ...usage });
+  if (!candidates.length) return stop('분석할 HTML · HTM · JS · MJS · CJS 파일이 없습니다.');
+  if (candidates.length > LIMITS.files) return stop(`파일이 ${candidates.length}개입니다. 한 번에 ${LIMITS.files}개까지 분석합니다. 하위 폴더를 골라 주세요.`);
+  const big = candidates.find((f) => f.size > LIMITS.perFile);
+  if (big) return stop(`${big.path || big.name} 이 ${sizeText(big.size)} 입니다. 파일 하나는 ${sizeText(LIMITS.perFile)} 까지 읽습니다. 압축·번들된 파일은 빼 주세요.`);
+  if (total > LIMITS.total) return stop(`합계가 ${sizeText(total)} 입니다. ${sizeText(LIMITS.total)} 까지 분석합니다. 범위를 좁혀 주세요.`);
+  return { files: candidates, ...usage };
 };
 
 // 실제 프로젝트 없이도 흐름을 볼 수 있는 예제
