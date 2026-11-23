@@ -6,11 +6,47 @@
 
   // 붙여넣은 문서로 갈아 끼운다.
   // DOMParser 로 만든 script 는 실행되지 않는다 — 검사 대상의 코드는 돌리지 않고 화면만 잰다
-  const mount = (html) => {
+  // styles 는 주소 검사일 때만 온다 — 부모가 서버를 거쳐 받아 온 바깥 스타일시트다. 이 프레임은 바깥을 부르지 못한다
+  const mount = (html, styles) => {
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     // 붙여넣은 문서의 CSP·새로고침 meta 는 꽂히는 순간 이 프레임에 걸려 엔진을 막고, 지워도 풀리지 않는다
     for (const meta of parsed.querySelectorAll('meta[http-equiv]')) meta.remove();
+    if (Array.isArray(styles)) {
+      sheetsOf(parsed).forEach((link, i) => {
+        if (typeof styles[i] !== 'string') return;
+        const style = parsed.createElement('style');
+        style.textContent = styles[i];
+        const media = link.getAttribute('media');
+        if (media) style.setAttribute('media', media);
+        link.replaceWith(style);
+      });
+      // 받지 못한 스타일시트와 나머지 link 는 어차피 이 프레임이 막는다. 개수는 부모가 세어 결과 위에 적는다
+      for (const link of parsed.querySelectorAll('link')) link.remove();
+    }
     document.replaceChild(document.importNode(parsed.documentElement, true), document.documentElement);
+  };
+
+  // 화면에 쓰이는 바깥 스타일시트. 인쇄용은 화면 검사와 무관하고, 대체 스타일시트는 브라우저도 기본으로 쓰지 않는다
+  const sheetsOf = (doc) => [...doc.querySelectorAll('link[href]')].filter((link) => {
+    const rel = (link.getAttribute('rel') || '').toLowerCase().split(/\s+/);
+    if (!rel.includes('stylesheet') || rel.includes('alternate') || link.hasAttribute('disabled')) return false;
+    return (link.getAttribute('media') || '').trim().toLowerCase() !== 'print';
+  });
+
+  // 받아 온 문서를 이 프레임 안에서만 읽어, 따로 받아야 할 스타일시트의 주소와 검사에 들어가지 않는 것의 개수를 알려 준다.
+  // 남의 문서를 부모 페이지에서 해석하지 않으려는 것이다
+  const inspect = (html, base) => {
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    let root = base;
+    try {
+      const own = parsed.querySelector('base[href]');
+      if (own) root = new URL(own.getAttribute('href'), base).href;
+    } catch { root = base; }
+    const sheets = sheetsOf(parsed).map((link) => {
+      try { return new URL(link.getAttribute('href'), root).href; } catch { return null; }
+    });
+    const imports = [...parsed.querySelectorAll('style')].reduce((n, s) => n + (s.textContent.match(/@import\b/gi) || []).length, 0);
+    return { sheets, imports, scripts: parsed.querySelectorAll('script').length, frames: parsed.querySelectorAll('iframe, frame').length };
   };
 
   // 바깥 스코프를 쓰지 않는 함수라 소스만으로 되살릴 수 있다(지침 3장)
@@ -21,13 +57,20 @@
     const job = event.data;
     // 부모의 모듈이 늦게 뜨면 처음 보낸 준비 신호를 놓친다. 물으면 다시 답한다
     if (job && job.type === 'ping') return reply({ type: 'ready' });
+    if (job && job.type === 'inspect') {
+      try {
+        return reply({ type: 'inspected', id: job.id, ...inspect(String(job.html), String(job.base)) });
+      } catch {
+        return reply({ type: 'inspected', id: job.id, sheets: [], imports: 0, scripts: 0, frames: 0 });
+      }
+    }
     if (!job || job.type !== 'scan') return;
     const errors = [];
     let contrast = null;
     let axe = null;
     let probe = null;
     try {
-      mount(job.html);
+      mount(job.html, job.styles);
       // 글꼴·배치가 자리 잡은 뒤에 잰다. 측정 중에 리플로우가 끼면 수치가 달라진다(지침 4장)
       // requestAnimationFrame 은 화면 밖의 샌드박스 프레임에서 멈추므로 타이머로 기다린다
       await new Promise((done) => setTimeout(done, 30));

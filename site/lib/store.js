@@ -9,6 +9,8 @@ const PREFIX = 'a11y-lens:';
 export const KEYS = {
   firstClick: 'first-click.v1',
   checklist: 'checklist.v1',
+  // 마지막으로 확인한 주소 검사 사용량. 숫자만 두고 누구인지는 남기지 않는다
+  account: 'account.v1',
 };
 
 export const read = (key, fallback) => {

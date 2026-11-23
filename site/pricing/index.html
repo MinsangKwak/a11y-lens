@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'" />
+    <meta name="a11y-lens-api" content="on" />
+    <meta name="description" content="a11y-lens 웹 체험판의 무료 한도와 준비 중인 요금제" />
+    <title>a11y-lens 요금제</title>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/try/try.css" />
+    <link rel="stylesheet" href="/lib/tools.css" />
+  </head>
+  <body class="shell">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+<!-- @nav -->
+
+    <main id="main">
+      <section class="hero" aria-labelledby="title">
+        <h1 id="title">요금제</h1>
+        <p class="lead">
+          지금 쓸 수 있는 것은 무료 플랜 하나입니다. 브라우저 안에서 도는 도구는 횟수 제한이 없고,
+          서버가 대신 사이트를 받아 오는 주소 검사에만 하루 한도가 있습니다.
+        </p>
+        <p class="note">결제할 수 있는 요금제는 아직 없습니다. 아래의 플러스 · 팀 · 추가 검사권은 계획이며, 내용과 가격은 출시 전에 바뀔 수 있습니다.</p>
+      </section>
+
+      <section aria-labelledby="plans-title">
+        <h2 id="plans-title">플랜 비교</h2>
+        <div class="scroll">
+          <table class="plans">
+            <caption>무료 플랜은 지금 제공하는 한도이고, 플러스와 팀은 계획입니다.</caption>
+            <thead>
+              <tr>
+                <th scope="col">항목</th>
+                <th scope="col">무료<span class="tag-now">지금 제공</span></th>
+                <th scope="col">플러스<span class="tag-soon">준비 중</span></th>
+                <th scope="col">팀<span class="tag-soon">준비 중</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">브라우저 도구</th>
+                <td class="now">제한 없음</td>
+                <td>제한 없음</td>
+                <td>제한 없음</td>
+              </tr>
+              <tr>
+                <th scope="row">주소 검사</th>
+                <td class="now">하루 <span id="free-daily">5</span>회</td>
+                <td>하루 100회</td>
+                <td>하루 500회, 팀이 함께 사용</td>
+              </tr>
+              <tr>
+                <th scope="row">검사 기록 보관</th>
+                <td class="now">최근 <span id="free-stored">30</span>건, <span id="free-days">30</span>일</td>
+                <td>1,000건, 1년</td>
+                <td>5,000건, 2년</td>
+              </tr>
+              <tr>
+                <th scope="row">기록 사이의 재검수 대조</th>
+                <td>같은 창의 직전 검사와만</td>
+                <td>계정에 남은 지난 검사와</td>
+                <td>팀이 남긴 지난 검사와</td>
+              </tr>
+              <tr>
+                <th scope="row">정기 재검사 · 알림</th>
+                <td>없음</td>
+                <td>없음</td>
+                <td>주 단위 재검사</td>
+              </tr>
+              <tr>
+                <th scope="row">가격</th>
+                <td class="now">0원</td>
+                <td>미정</td>
+                <td>미정</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="dim">브라우저 도구는 HTML 붙여넣기 검사 · 재검수 비교 · 명암비 계산 · 수동 점검표 · 첫클릭 테스트 · 레퍼런스 분석입니다. 서버를 쓰지 않아 비용이 들지 않으므로 어느 플랜에서도 막지 않습니다.</p>
+      </section>
+
+      <section aria-labelledby="bonus-title">
+        <h2 id="bonus-title">추가 검사권 <span class="tag-soon">준비 중</span></h2>
+        <p>납품 검수가 몰리는 날처럼 하루 한도만 잠깐 모자랄 때를 위한 횟수 묶음입니다. 구독 없이 한 번 사서, 하루 한도를 다 쓴 뒤에만 한 번씩 줄어들게 할 계획입니다.</p>
+        <p class="dim">횟수를 세는 자리는 이미 서버에 있고 메뉴 아래 사용량에 "추가 검사권"으로 표시됩니다. 살 수 있는 길은 아직 없습니다.</p>
+      </section>
+
+      <section aria-labelledby="count-title">
+        <h2 id="count-title">횟수는 이렇게 셉니다</h2>
+        <ul class="plain">
+          <li>주소 검사 한 번은 서버가 그 주소의 문서를 받아 온 때에 한 번 셉니다. 주소가 틀렸거나 사이트가 응답하지 않아 받지 못한 검사는 세지 않습니다.</li>
+          <li>하루는 한국 시간 자정에 바뀝니다.</li>
+          <li>검사 기록을 지워도 오늘 쓴 횟수는 돌아오지 않습니다.</li>
+          <li>한 번의 검사에서 문서는 2MB, 스타일시트는 12장(장마다 512KB)까지 받습니다.</li>
+        </ul>
+        <p>
+          <a class="cta" href="/try/">검사 스튜디오 열기</a>
+          <a class="cta quiet" href="/account/">내 사용량 보기</a>
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>a11y-lens. 이 페이지도 PR마다 a11y-lens CLI로 검사합니다.</p>
+    </footer>
+  </body>
+</html>
