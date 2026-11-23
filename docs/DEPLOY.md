@@ -83,6 +83,7 @@ pnpm site:deploy                   # 빌드 후 배포
 | `/guide/` | 사용 안내 · 기록 삭제 | `site/lib/store.js` |
 | `/try/`의 주소로 검사 | 주소 검사 · 동의 창 | `worker/lib/guard.js` · `worker/lib/fetcher.js` · `site/lib/remote.js` · `db/web.sql` |
 | `/pricing/` · `/account/` | 무료 한도 · 사용량 · 기록 삭제 · 계정 삭제 | `worker/lib/plans.js` · `db/web.sql` |
+| `/try/`의 "계정에 저장" · `/account/`의 저장한 검사 | 파일 · ZIP 검사의 요약과 원본 저장 · 내려받기 · 삭제 | `site/try/save.js` · `worker/index.js` · `db/web-files.sql` |
 
 - 화면 코드(각 폴더의 `.js`)는 그리기와 입력만 하고, 집계·분석 규칙은 `site/lib/`에 둡니다. `scripts/test/site-lib.test.mjs`가 화면 없이 경계를 봅니다.
 - 메뉴는 `site/_partials/nav.html` 한 벌이고, `scripts/build-site.mjs`가 각 페이지의 `<!-- @nav -->` 자리에 끼우며 현재 위치(`aria-current`)를 넣습니다. `site/`를 빌드 없이 그대로 열면 메뉴가 보이지 않습니다.
@@ -90,7 +91,7 @@ pnpm site:deploy                   # 빌드 후 배포
 - 새 의존성은 없습니다. 코드 레퍼런스는 파서 라이브러리 대신 작은 어휘 분석기로 읽고, 고른 코드는 실행하지 않습니다.
 - 재검수 비교의 "요소 재확인"은 `runner.js`가 직전에 걸렸던 선택자가 수정본에 남아 있는지 재서 넘긴 값으로 가릅니다. 고쳐진 자리의 실측값도 같은 `AUDIT`으로 잽니다.
 - 페이지의 CSP는 `connect-src 'none'`이 기본입니다. 고른 파일과 입력은 서버로 가지 않습니다. 로그인이 켜진 빌드에서 서버를 부르는 세 화면(`/try/` · `/pricing/` · `/account/`)만 `'self'`로 열립니다.
-- `pnpm site:test`가 규칙 37건, 서버 경계 31건, 브라우저 시나리오 19건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
+- `pnpm site:test`가 규칙 37건, 서버 경계 33건, 브라우저 시나리오 21건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
 
 ## 주소 검사와 로그인
 
@@ -148,6 +149,30 @@ pnpm site:deploy                   # 빌드 후 배포
 5. **돌아올 주소**를 넣습니다. Authentication → URL Configuration 의 Redirect URLs 에 `https://a11y-lens.<서브도메인>.workers.dev/api/auth/callback`을 더합니다.
 6. **`wrangler.jsonc`의 `vars`**에 Project URL 과 publishable(또는 `anon`) 키, 켠 제공자를 적고 `main`에 반영합니다. 두 값은 공개해도 되는 값입니다. `service_role` · secret 키는 넣지 않습니다.
 
+### 파일 · ZIP 검사의 저장
+
+로그인한 사람이 검사 화면에서 "계정에 저장"을 켠 검사만 서버에 남습니다. 기본은 꺼짐이고, 처음 켤 때 무엇이 남는지 보여 주고 주소 검사와 별개의 동의(`files-2026-11-23`)를 받습니다. 켜지 않거나 동의하지 않으면 지금처럼 브라우저 안에서만 검사합니다.
+
+원본은 Postgres 의 `bytea` 열에 둡니다. Supabase Storage 나 R2 를 쓰지 않은 이유는 용량 한도 · 본인만 읽기 · 기한 삭제 · 계정 삭제를 전부 `service_role` 키 없이 DB 함수와 RLS 로 지킬 수 있어서입니다. 저장소를 따로 두면 기한이 지난 파일을 지우는 데 서버 비밀이 필요합니다.
+
+| 무엇 | 값 | 어디서 지키나 |
+| --- | --- | --- |
+| 원본 한 개 | 5MB. 넘으면 요약만 남김 | `web_begin_file` |
+| 계정 합계 | 20MB. 넘으면 요약만 남김 | `web_begin_file` |
+| 전체 합계 | 300MB(무료 DB 500MB 안). 넘으면 요약만 남김 | `web_begin_file` |
+| 하루 저장 건수 | 50건 | `web_begin_file` |
+| 보관 | 주소 검사와 같은 최근 30건 · 30일 | `web_begin_file` · `web-file-retention` |
+| 올리는 단위 | 240,000바이트씩 순서대로, 선언한 크기까지만, 10분 안에 | `web_put_chunk` |
+| 형식 | ZIP 은 머리의 `PK` 서명과 꼬리의 끝 기록, HTML 은 NUL 바이트와 실행 파일 · PDF 서명이 없을 것. 어긋나면 원본을 버리고 요약만 남김 | `web_seal_file` |
+
+서버는 원본을 **풀지 않고 해석하지 않고 실행하지 않습니다.** 검사는 올리기 전에 브라우저가 마쳤고, 서버는 받은 바이트를 그대로 두었다가 본인에게 그대로 돌려줍니다. 그래서 ZIP 폭탄과 압축 안의 경로 조작은 서버에서 일어날 자리가 없습니다. 파일 이름은 폴더 경로와 제어 문자를 뗀 120자까지만 받고 DB 의 값으로만 씁니다 — 서버의 파일 경로로 쓰지 않습니다. 내려받은 원본은 페이지가 열지 않고 파일로만 내려 줍니다.
+
+막지 못하는 것도 적습니다. 원본 안에 무엇이 들었는지(악성 코드, 개인정보)는 보지 않습니다. 본인만 내려받으므로 남에게 퍼지지는 않습니다. DB 는 Supabase 가 디스크 단위로 암호화하지만 이 저장소가 따로 암호화하지는 않습니다.
+
+켜는 순서: SQL Editor 에서 `db/web-files.sql`을 한 번 실행하고, 맨 아래 주석의 `cron.schedule`(`web-file-retention`)을 실행합니다. 실행하기 전에는 서버가 상태를 읽지 못해 검사 화면과 내 계정이 저장 구역을 보이지 않습니다. 배포와 SQL 의 순서는 어느 쪽이 먼저여도 됩니다.
+
+실제 Supabase 에서 확인하지 못한 것: 조각을 올리고 받는 함수가 PostgREST 를 거쳐 실제 크기(5MB)에서 시간 한도 안에 도는지. 가짜 서버와 빈 Postgres 에서만 확인했습니다.
+
 ### 한 사람 한 계정
 
 한 사람이 제공자마다 계정을 따로 가지면 무료 한도가 제공자 수만큼 늘어납니다. 두 겹으로 묶습니다.
@@ -178,13 +203,13 @@ pnpm site:deploy                   # 빌드 후 배포
 
 ### DB 함수 확인
 
-`db/test/web.test.sql`이 한도의 경계(5번째 통과 · 6번째 거절), 추가 검사권, 스스로 사용량을 고치지 못함, 계정 사이의 격리, 한 계정 한 로그인(나중 로그인이 자리를 가져가고 앞선 로그인은 읽기도 막힘), 보관 개수, 계정 삭제를 봅니다. Supabase 가 아닌 빈 Postgres 16 에서 돕니다.
+`db/test/web.test.sql`이 한도의 경계(5번째 통과 · 6번째 거절), 추가 검사권, 스스로 사용량을 고치지 못함, 계정 사이의 격리, 한 계정 한 로그인(나중 로그인이 자리를 가져가고 앞선 로그인은 읽기도 막힘), 보관 개수, 계정 삭제, 그리고 파일 저장(한도 바로 아래 · 바로 위, 조각 순서와 넘침, 형식 확인, 용량, 계정 사이의 격리, 삭제)을 봅니다. Supabase 가 아닌 빈 Postgres 16 에서 돕니다.
 
 ```bash
 createdb webtest && cd db/test && psql -d webtest -q -f web.test.sql   # 끝에 "web.sql 확인 통과"
 ```
 
-CI 에는 넣지 않았습니다. `db/web.sql`을 고치면 손으로 돌립니다.
+CI 에는 넣지 않았습니다. `db/web.sql` · `db/web-files.sql`을 고치면 손으로 돌립니다.
 
 ### 손으로 띄워 보기
 
