@@ -67,3 +67,23 @@ export function diff(before: Finding[], after: Finding[]): Diff {
     summary: { before: was.size, after: now.size, fixed: fixed.length, added: added.length },
   };
 }
+
+/** 1차에 있었고 2차 결과에 없는 자리를 다시 가른 것 */
+export interface Recheck<T> {
+  /** 2차 문서에 그 자리가 남아 있다 — 같은 요소가 기준을 넘었다 */
+  fixed: T[];
+  /** 2차 문서에서 그 자리를 찾지 못했다 — 고친 것인지 지운 것인지 사람이 봐야 한다 */
+  missing: T[];
+}
+
+/**
+ * diff · diffIssues 의 fixed 를 "고쳐짐" 과 "요소 재확인" 으로 다시 가른다.
+ * 결과 목록에서 빠졌다는 사실만으로는 요소를 지운 것과 고친 것을 구별할 수 없다 —
+ * 지운 것을 "해결" 로 세면 틀린 통과가 된다(지침 1장). 2차 문서에 그 선택자가 있는지는 셸이 재서 넘긴다.
+ * 셸이 확인하지 못한 자리(프레임 안 선택자 등)는 exists 가 false 를 돌려 재확인으로 보낸다.
+ */
+export function recheck<T extends { selector: string }>(fixed: T[], exists: (selector: string) => boolean): Recheck<T> {
+  const result: Recheck<T> = { fixed: [], missing: [] };
+  for (const item of fixed) (exists(item.selector) ? result.fixed : result.missing).push(item);
+  return result;
+}
