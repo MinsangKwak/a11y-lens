@@ -526,9 +526,16 @@ limitRows('zip-limits', [
 // 고른 ZIP. 목록만 읽어 두고 화면은 검사할 때 푼다
 let zip = null;
 
+// 로그인이 켜진 빌드에서만 채운다. 회원이 아니면 가입을 권하는 창을 띄우고 false 를 준다
+let memberGate = null;
+
 const pickZip = async (file) => {
   zip = null;
   $('zip-picked').hidden = true;
+  if (memberGate && !(await memberGate())) {
+    sourceStatus.textContent = 'ZIP 파일 검사는 회원가입 후 사용할 수 있습니다. HTML 붙여넣기와 예제 화면은 가입 없이 쓸 수 있습니다.';
+    return;
+  }
   if (!/\.zip$/i.test(file.name)) {
     sourceStatus.textContent = `${file.name} 은 ZIP 이 아닙니다. 사이트 폴더를 ZIP 으로 묶어 넣어 주세요.`;
     return;
@@ -723,6 +730,7 @@ runButton.addEventListener('click', async () => {
     return;
   }
   if (!zip) {
+    if (memberGate && !(await memberGate())) return;
     sourceStatus.textContent = '검사할 ZIP 을 먼저 넣어 주세요.';
     $('pick-zip').focus();
     return;
@@ -746,4 +754,7 @@ ping();
 if (document.querySelector('meta[name="a11y-lens-api"]')) {
   import('/try/url-scan.js').then((m) => m.init({ start, inspect, isReady: () => ready }));
   import('/try/save.js').then((m) => m.init()).then((save) => { saver = save; });
+  // 문이 준비되기 전에 넣은 ZIP 이 그냥 지나가지 않게, 모듈을 기다리는 문을 먼저 걸어 둔다
+  const gate = import('/try/member.js').then((m) => m.init());
+  memberGate = async () => (await gate)();
 }

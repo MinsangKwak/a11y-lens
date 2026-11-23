@@ -65,7 +65,7 @@ pnpm verify     # 전체 빌드 → 타입 검사 → core 31건 · cli 13건 ·
 rm -rf packages/*/dist packages/desktop/out && pnpm install --frozen-lockfile && pnpm verify
 ```
 
-웹 체험판(`site/` · `worker/`)은 `pnpm site:test`로 따로 검사합니다 — 집계·분석 규칙 37건, 주소 검사 · 파일 저장 서버의 경계 33건, 빌드한 페이지를 브라우저로 여는 시나리오 21건입니다. 시나리오는 로그인이 꺼진 빌드와 켜진 빌드를 모두 엽니다. DB 함수(`db/web.sql` · `db/web-files.sql`)는 `db/test/web.test.sql`로 따로 확인합니다.
+웹 체험판(`site/` · `worker/`)은 `pnpm site:test`로 따로 검사합니다 — 집계·분석 규칙 37건, 주소 검사 · 파일 저장 서버의 경계 33건, 빌드한 페이지를 브라우저로 여는 시나리오 22건입니다. 시나리오는 로그인이 꺼진 빌드와 켜진 빌드를 모두 엽니다. DB 함수(`db/web.sql` · `db/web-files.sql`)는 `db/test/web.test.sql`로 따로 확인합니다.
 
 `pnpm test`는 개별 실행에 필요한 빌드를 포함합니다. `pnpm test:ci`는 같은 실행에서 전체 빌드를 마친 뒤에만 사용합니다. 이전 실행의 산출물이나 검사 결과로 현재 검사를 대신하지 않습니다. 준비 과정과 실측 기준은 [CI 검증 구조](docs/CI.md)에 적습니다.
 
