@@ -145,3 +145,60 @@ test('시안 비교: 예제는 차이를 내고, 비율이 다른 이미지는 �
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test('첫 화면: 잣대를 한 단계 옅게 옮기면 본문 기준에서 미달로 바뀐다', async () => {
+  const { page, errors } = await open('/');
+  assert.equal(await page.locator('#ruler-ratio').innerText(), '4.54 : 1');
+  assert.equal(await page.locator('#ruler-normal').innerText(), '본문 통과');
+  await page.focus('#ruler-gray');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#ruler-hex').innerText(), '#777777');
+  assert.equal(await page.locator('#ruler-ratio').innerText(), '4.48 : 1');
+  assert.equal(await page.locator('#ruler-normal').innerText(), '본문 미달');
+  assert.equal(await page.locator('#ruler-large').innerText(), '큰 글씨 통과');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('메뉴: 모든 페이지에 같은 메뉴가 있고 현재 위치를 알린다', async () => {
+  for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/guide/']) {
+    const { page } = await open(path);
+    assert.equal(await page.locator('.side nav a').count(), 7, path);
+    assert.equal(await page.locator('.side nav a[aria-current="page"]').getAttribute('href'), path, path);
+    await page.close();
+  }
+});
+
+test('명암비 계산: 미달 예시에 추천색을 적용하면 통과로 바뀌고 주소에 남는다', async () => {
+  const { page, errors } = await open('/contrast/');
+  await page.click('#example');
+  assert.equal(await page.locator('#ratio').innerText(), '3.03 : 1');
+  const rows = page.locator('#verdicts tr');
+  assert.match(await rows.nth(0).innerText(), /미달/);
+  assert.match(await rows.nth(1).innerText(), /통과/, '큰 글씨 기준은 넘는다');
+  await rows.nth(0).locator('button').click();
+  assert.equal(await page.locator('#fg').inputValue(), '#767676');
+  assert.match(await rows.nth(0).innerText(), /통과/);
+  assert.match(page.url(), /#fg=767676&bg=FFFFFF$/);
+  await page.fill('#fg', 'nope');
+  await page.locator('#fg').blur();
+  assert.match(await page.locator('#status').innerText(), /읽지 못했습니다/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('수동 점검표: 판정이 새로고침 뒤에도 남고 안내에서 지워진다', async () => {
+  const { page, errors } = await open('/checklist/');
+  await page.check('#keyboard-1');
+  await page.check('#zoom-2');
+  assert.match(await page.locator('#summary').innerText(), /통과 1[\s\S]*문제 있음 1[\s\S]*통과 50%/);
+  await page.reload();
+  assert.equal(await page.isChecked('#keyboard-1'), true);
+  await page.goto(base + '/guide/');
+  await page.click('#clear');
+  await page.click('#clear-confirm');
+  await page.goto(base + '/checklist/');
+  assert.equal(await page.isChecked('#keyboard-0'), true, '미확인으로 돌아간다');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
