@@ -57,7 +57,7 @@ jobs:
       # 로그인이 켜진 빌드(site-account)는 설정과 무관하게 따로 만들어, 켜졌을 때만 보이는 화면도 같은 기준으로 검사한다
       - name: 소개 페이지 자체 검사
         run: |
-          node scripts/build-site.mjs
+          SITE_LOGIN=off node scripts/build-site.mjs
           SITE_LOGIN=on SITE_OUT=site-account node scripts/build-site.mjs
           node --test scripts/test/*.test.mjs
           python3 -m http.server 8788 --bind 127.0.0.1 --directory dist/site >/dev/null 2>&1 &
