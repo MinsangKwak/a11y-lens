@@ -50,6 +50,16 @@
         <h3 id="linked-title">연결된 로그인</h3>
         <p class="dim">한 사람이 한 계정만 쓰도록, 같은 이메일의 로그인은 자동으로 이 계정에 묶입니다. 이메일이 다르거나 이메일을 주지 않는 로그인은 여기서 직접 이어 주세요. 이어 두면 어느 것으로 로그인해도 같은 사용량과 기록을 씁니다.</p>
         <ul id="linked" class="checks" aria-labelledby="linked-title"></ul>
+        <div id="link-help" class="account-box" hidden>
+          <h4 id="link-help-title" tabindex="-1">그 로그인은 이미 다른 계정에 이어져 있습니다</h4>
+          <p>이메일이 서로 달라 계정이 둘로 만들어진 경우입니다. 두 계정을 자동으로 합치지는 않습니다. 남길 계정 하나를 정해 아래 순서로 이어 주세요.</p>
+          <ol>
+            <li>기록이 없는 쪽 계정으로 로그인해, 이 화면 맨 아래의 "계정 지우기"로 그 계정을 지웁니다. 그 계정의 기록과 사용량은 함께 지워집니다.</li>
+            <li>남길 계정으로 다시 로그인합니다.</li>
+            <li>이 "연결된 로그인"에서 방금 지운 쪽의 로그인을 "연결하기"로 잇습니다.</li>
+          </ol>
+          <p class="dim">지금 로그인한 계정에 기록이 없다면 이 계정이 지울 쪽입니다. 위의 보관 기록과 아래 목록으로 확인할 수 있습니다.</p>
+        </div>
         <div class="row-actions">
           <a class="cta quiet" href="/pricing/">요금제 보기</a>
           <button id="logout" type="button" class="secondary">로그아웃</button>

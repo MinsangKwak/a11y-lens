@@ -176,7 +176,12 @@ const refresh = async () => {
     list.append(item);
   }
   const why = new URLSearchParams(location.search).get('link');
-  if (why === 'taken') state.textContent = '그 로그인은 이미 다른 계정에 이어져 있습니다. 그 계정으로 로그인해 계정을 지운 뒤 다시 이어 주세요.';
+  // 한 줄로는 무엇을 어느 계정에서 해야 하는지 알 수 없었다. 순서를 펼쳐 보여 주고 그 자리부터 읽게 한다
+  show('link-help', why === 'taken');
+  if (why === 'taken') {
+    state.textContent = '그 로그인은 이미 다른 계정에 이어져 있습니다. 아래 "연결된 로그인"에 잇는 순서를 적었습니다.';
+    $('link-help-title').focus();
+  }
   if (why === 'failed') state.textContent = '로그인을 잇지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
   await loadHistory();
   await loadFiles(me);

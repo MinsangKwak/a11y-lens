@@ -288,3 +288,15 @@ test('ZIP 검사는 회원만: 비회원이 넣으면 가입을 권하는 창을
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('이미 다른 계정에 이어진 로그인을 이으려 하면 어느 계정에서 무엇을 할지 순서로 안내한다', async () => {
+  const { context, page, errors } = await signIn();
+  assert.equal(await page.locator('#link-help').isVisible(), false, '평소에는 보이지 않는다');
+  await page.goto(on.base + '/account/?link=taken');
+  await page.waitForSelector('#link-help:not([hidden])');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'link-help-title', '안내의 제목부터 읽는다');
+  assert.equal(await page.locator('#link-help ol li').count(), 3);
+  assert.match(await page.locator('#link-help').innerText(), /계정 지우기[\s\S]*다시 로그인[\s\S]*연결하기/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
