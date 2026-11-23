@@ -1,8 +1,13 @@
 'use strict';
-// 체험 페이지. 판정은 packages/core 의 빌드 산출물을 그대로 가져다 쓴다 — 잣대를 한 벌로 유지한다(지침 2장)
-import { AUDIT, RUN_AXE, AXE_RULES, AXE_SKIPPED, toIssues, diff, diffIssues, AA, VISIBLE_ONLY } from '/engine/index.js';
+// 검사 스튜디오. 판정·추천색·대조는 packages/core 의 빌드 산출물을 그대로 가져다 쓴다 — 잣대를 한 벌로 유지한다(지침 2장)
+import {
+  AUDIT, RUN_AXE, AXE_RULES, AXE_SKIPPED, toIssues, diff, diffIssues, recheck,
+  suggestColor, suggestBacking, AA, VISIBLE_ONLY,
+} from '/engine/index.js';
+import { $, el, swatch, copyText, download } from '/lib/dom.js';
 
 // 예제 화면. 결과 수치는 엔진이 매번 다시 잰다 — 여기 적힌 기대값은 없다
+// 수정 후 예제는 일부러 덜 고친 자리(.note)와 구조를 바꾼 자리(.card 의 작은 글씨)를 남겨 대조의 네 갈래를 모두 보여 준다
 const SAMPLES = {
   before: `<!doctype html>
 <html lang="ko">
@@ -52,11 +57,11 @@ const SAMPLES = {
   .hero h1 { margin: 0 0 8px; font-size: 32px; }
   main { padding: 24px; }
   h2 { font-size: 24px; color: #6b6b6b; margin: 0 0 8px; }
-  .note { color: #595959; }
+  .note { color: #8a8a8a; }
   .faded { color: #595959; }
   .brand { color: #ff6b00; font-weight: 700; }
   .card { background: #f3f4f6; padding: 16px; border-radius: 8px; }
-  .card small { color: #595959; font-size: 13px; }
+  .card .fine { color: #595959; font-size: 13px; margin: 0; }
   button { padding: 8px 16px; }
 </style>
 </head>
@@ -72,7 +77,7 @@ const SAMPLES = {
     <p class="brand">브랜드 강조 문구</p>
     <div class="card">
       <p>예금 금리 연 3.2%</p>
-      <small>세전 기준 · 변동될 수 있음</small>
+      <p class="fine">세전 기준 · 변동될 수 있음</p>
     </div>
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%23f59e0b'/%3E%3C/svg%3E" width="120" height="40" alt="가을 이벤트 배너">
     <p><label>이름 <input type="text"></label></p>
@@ -82,8 +87,6 @@ const SAMPLES = {
 </html>`,
   blank: '',
 };
-
-const $ = (id) => document.getElementById(id);
 const form = $('form');
 const frame = $('target');
 const runButton = $('run');
@@ -94,25 +97,49 @@ let pending = null;
 let counter = 0;
 // 직전 검사. 1차·2차 대조에 쓴다 — 로그인을 붙이면 이 자리를 계정의 이력으로 바꾼다
 let latest = null;
-
-// 결과는 전부 textContent 로 그린다 — 검사 대상의 글귀와 HTML 조각을 페이지에 해석시키지 않는다
-const el = (tag, cls, text) => {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
-
-const swatch = (color) => {
-  const s = el('span', 'swatch');
-  s.style.background = color;
-  s.setAttribute('aria-hidden', 'true');
-  return s;
-};
+// 지금 화면에 보이는 대조 결과. 수정 요청서를 만들 때 쓴다
+let changes = null;
 
 const VERDICT = { fail: '기준 미달', undeterminable: '판단 불가', allowed: '합의된 예외' };
 
 const empty = (list, text) => list.append(el('li', 'empty', text));
+
+// 추천색·단색 받침을 CSS 한 덩이로 만든다. 선택자는 엔진이 낸 경로를 그대로 쓴다 — 외주사가 그 자리를 찾을 수 있다
+const fixOf = (f) => {
+  if (f.verdict === 'allowed') return null;
+  if (f.ratio === null) {
+    const back = suggestBacking(f.fg, f.required);
+    if (!back) return { note: '그림·그라데이션 위 글자입니다. 글자색과 바탕을 함께 조정한 뒤 다시 재세요.' };
+    return {
+      note: `그림·그라데이션은 위치마다 밝기가 달라 글자색만으로는 통과를 보장할 수 없습니다. 글자 뒤에 단색 받침을 깔고 실제 화면에서 다시 재세요. 받침 ${back.hex} 기준 ${back.ratio} : 1 입니다.`,
+      css: `${f.selector} {\n  background-color: ${back.hex};\n}`,
+    };
+  }
+  const s = suggestColor(f.fg, f.bg, f.required);
+  if (!s) return { note: '바탕을 유지한 채로는 기준을 넘는 글자색이 없습니다. 바탕색도 함께 바꿔야 합니다.' };
+  return {
+    note: `바탕 ${f.bg} 를 그대로 두고 가장 가까운 글자색입니다. 예상 ${s.ratio} : 1 (기준 ${f.required}).`,
+    hex: s.hex,
+    css: `${f.selector} {\n  color: ${s.hex};\n}`,
+  };
+};
+
+const renderFix = (item, fix) => {
+  if (!fix) return;
+  const box = el('div', 'fix');
+  const note = el('p', 'detail');
+  if (fix.hex) note.append(swatch(fix.hex), `추천색 ${fix.hex} · `);
+  note.append(fix.note);
+  box.append(note);
+  if (fix.css) {
+    box.append(el('pre', 'snippet', fix.css));
+    const button = el('button', 'small secondary', 'CSS 복사');
+    button.type = 'button';
+    button.addEventListener('click', () => copyText(fix.css, status, 'CSS 를 복사했습니다.'));
+    box.append(button);
+  }
+  item.append(box);
+};
 
 const renderContrast = (result) => {
   const list = $('contrast');
@@ -132,6 +159,7 @@ const renderContrast = (result) => {
     colors.append(`  · ${Math.round(f.font.px * 10) / 10}px ${f.font.weight}`);
     item.append(colors);
     item.append(el('code', 'sel', f.selector));
+    renderFix(item, fixOf(f));
     list.append(item);
   }
 };
@@ -193,39 +221,123 @@ const buildReport = (job, contrast, axe, errors) => ({
   axe,
 });
 
-const renderDiff = (before, after) => {
+// 직전 검사에서 걸렸던 자리. 이번 문서에 그 자리가 남았는지 runner 에 물어볼 목록이다
+const probeOf = (report) => {
+  if (!report) return [];
+  const selectors = new Set(report.findings.filter((f) => f.verdict !== 'allowed').map((f) => f.selector));
+  if (report.axe) for (const i of report.axe.issues) if (i.verdict !== 'allowed') selectors.add(i.selector);
+  return [...selectors];
+};
+
+const KIND = {
+  fixed: { label: '개선 확인', cls: 'allowed' },
+  remaining: { label: '계속 확인', cls: 'undeterminable' },
+  added: { label: '신규 발견', cls: 'fail' },
+  missing: { label: '요소 재확인', cls: 'missing' },
+};
+
+const ratioText = (f) => (f.ratio === null ? '잴 수 없음' : `${f.ratio} : 1`);
+
+// 대조 한 줄. 명암비와 규칙 위반을 같은 네 갈래로 묶는다 — 외주사가 받는 목록이 한 벌이어야 한다
+const contrastChanges = (before, after, probe) => {
+  const d = diff(before.findings, after.findings);
+  const r = recheck(d.fixed, (s) => probe.get(s)?.present === true);
+  const rows = [];
+  for (const f of r.fixed) {
+    const now = probe.get(f.selector)?.measured;
+    rows.push({ kind: 'fixed', area: '명암비', selector: f.selector, text: f.text, from: ratioText(f), to: now ? `${now.ratio} : 1` : '기준 통과', fix: now ? { note: `수정본에 실제 적용된 값입니다. 글자 ${now.fg} · 바탕 ${now.bg}.` } : null });
+  }
+  for (const m of d.remaining) {
+    rows.push({ kind: 'remaining', area: '명암비', selector: m.after.selector, text: m.after.text, from: ratioText(m.before), to: ratioText(m.after), gained: m.gained, fix: fixOf(m.after) });
+  }
+  for (const f of d.added) rows.push({ kind: 'added', area: '명암비', selector: f.selector, text: f.text, from: '없음', to: ratioText(f), fix: fixOf(f) });
+  for (const f of r.missing) rows.push({ kind: 'missing', area: '명암비', selector: f.selector, text: f.text, from: ratioText(f), to: '요소 없음', fix: { note: '수정본에서 같은 자리를 찾지 못했습니다. 선택자가 바뀌었는지, 요소를 지웠는지 확인하세요. 지웠다면 옮겨 간 자리를 다시 검사해야 합니다.' } });
+  return { rows, summary: d.summary };
+};
+
+const issueChanges = (before, after, probe) => {
+  const d = diffIssues(before.axe.issues, after.axe.issues);
+  const r = recheck(d.fixed, (s) => probe.get(s)?.present === true);
+  const row = (kind, i, from, to, note) => ({ kind, area: i.rule, selector: i.selector, text: i.what, from, to, fix: note ? { note } : null });
+  return {
+    rows: [
+      ...r.fixed.map((i) => row('fixed', i, '위반', '통과')),
+      ...d.remaining.map((i) => row('remaining', i, '위반', '위반', i.reason)),
+      ...d.added.map((i) => row('added', i, '없음', '위반', i.reason)),
+      ...r.missing.map((i) => row('missing', i, '위반', '요소 없음', '수정본에서 같은 자리를 찾지 못했습니다. 요소가 옮겨 갔다면 그 자리를 다시 확인하세요.')),
+    ],
+    summary: d.summary,
+  };
+};
+
+const ORDER = ['remaining', 'added', 'missing', 'fixed'];
+
+const renderDiff = (before, after, probe) => {
   const box = $('compare');
   const list = $('compare-list');
+  const counts = $('compare-counts');
   list.replaceChildren();
+  counts.replaceChildren();
+  changes = null;
+  $('copy-request').disabled = false;
   if (!before) {
     box.hidden = true;
     return;
   }
   box.hidden = false;
-  $('compare-note').textContent = `1차: ${before.source} → 2차: ${after.source}`;
-  const c = before.checks.contrast && after.checks.contrast ? diff(before.findings, after.findings).summary : null;
-  const a = before.checks.axe && after.checks.axe ? diffIssues(before.axe.issues, after.axe.issues).summary : null;
-  const skipped = (label) => list.append(el('li', 'undeterminable', `${label}: 한쪽 검사가 실패해 대조할 수 없습니다`));
-  const line = (label, s) => {
-    const item = el('li', s.after ? 'fail' : 'allowed');
-    const head = el('div', 'head');
-    head.append(el('span', '', `${label} ${s.before}건 중 ${s.fixed}건 해결`));
-    head.append(el('span', 'tag', `남음 ${s.after - s.added} · 신규 ${s.added}`));
-    item.append(head);
+  $('compare-note').textContent = `1차: ${before.source} → 2차: ${after.source}. 같은 선택자(규칙 위반은 규칙 + 선택자)끼리 짝짓습니다. 합의된 예외는 양쪽에서 뺍니다.`;
+  const map = new Map((probe ?? []).map((p) => [p.selector, p]));
+  const rows = [];
+  const skipped = [];
+  if (before.checks.contrast && after.checks.contrast) rows.push(...contrastChanges(before, after, map).rows); else skipped.push('명암비');
+  if (before.checks.axe && after.checks.axe) rows.push(...issueChanges(before, after, map).rows); else skipped.push('접근성 규칙');
+  rows.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+  changes = { before, after, rows };
+
+  for (const kind of ORDER) {
+    const n = rows.filter((r) => r.kind === kind).length;
+    counts.append(el('span', 'chip ' + KIND[kind].cls, `${KIND[kind].label} ${n}`));
+  }
+  for (const label of skipped) list.append(el('li', 'undeterminable', `${label}: 한쪽 검사가 실패해 대조할 수 없습니다`));
+  if (!rows.length && !skipped.length) empty(list, '두 검사 모두 걸린 자리가 없습니다.');
+
+  for (const r of rows) {
+    const item = el('li', KIND[r.kind].cls);
+    const details = el('details');
+    const summary = el('summary');
+    summary.append(el('span', 'kind', KIND[r.kind].label));
+    summary.append(el('span', 'area', r.area));
+    summary.append(el('span', 'values', `${r.from} → ${r.to}${r.gained ? ` (${r.gained > 0 ? '+' : ''}${r.gained})` : ''}`));
+    details.append(summary);
+    details.append(el('p', 'detail', `“${r.text}”`));
+    details.append(el('code', 'sel', r.selector));
+    renderFix(details, r.fix);
+    item.append(details);
     list.append(item);
-  };
-  if (c) line('명암비', c); else skipped('명암비');
-  if (a) line('접근성 규칙', a); else skipped('접근성 규칙');
+  }
 };
 
-const download = () => {
-  if (!latest) return;
-  const blob = new Blob([JSON.stringify(latest, null, 2)], { type: 'application/json' });
-  const link = el('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'a11y-lens-report.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+// 외주사에 보낼 수정 요청서. 대조가 있으면 남은·새로 생긴·재확인할 자리만, 없으면 이번 검사의 미달 전부를 적는다
+const requestText = () => {
+  if (!latest) return '';
+  const lines = ['웹 접근성 수정 요청', `검사 대상 · ${latest.source}`, `검사 일시 · ${new Date(latest.scannedAt).toLocaleString('ko-KR')}`];
+  const opts = latest.options.contrast;
+  lines.push(`기준 · 본문 ${opts.minNormal} : 1 · 큰 글씨 ${opts.minLarge} : 1 (큰 글씨는 24px 이상, 굵으면 18.66px 이상)`);
+  const items = [];
+  if (changes) {
+    for (const r of changes.rows.filter((x) => x.kind !== 'fixed')) {
+      items.push(`[${KIND[r.kind].label}] ${r.area} · ${r.selector}\n   “${r.text}” ${r.from} → ${r.to}${r.fix?.note ? `\n   ${r.fix.note}` : ''}${r.fix?.css ? `\n${r.fix.css}` : ''}`);
+    }
+  } else {
+    for (const f of latest.findings.filter((x) => x.verdict !== 'allowed')) {
+      const fix = fixOf(f);
+      items.push(`[${VERDICT[f.verdict]}] 명암비 · ${f.selector}\n   “${f.text}” ${ratioText(f)} (기준 ${f.required})${fix?.note ? `\n   ${fix.note}` : ''}${fix?.css ? `\n${fix.css}` : ''}`);
+    }
+    for (const i of latest.axe?.issues ?? []) items.push(`[기준 미달] ${i.rule} · ${i.selector}\n   ${i.what}${i.reason ? `\n   ${i.reason}` : ''}`);
+  }
+  lines.push(...(items.length ? items.map((t, n) => `${n + 1}. ${t}`) : ['남은 자동 검사 항목이 없습니다.']));
+  lines.push('검사 범위 · 자동 검사(명암비 · axe 규칙)만 포함합니다. 키보드 조작, 대체 텍스트의 내용, 스크린리더 발화, 200% 확대는 사람이 따로 확인해야 합니다.');
+  return lines.join('\n\n');
 };
 
 const run = () => {
@@ -251,6 +363,7 @@ const run = () => {
     audit: AUDIT.toString(),
     runAxe: RUN_AXE.toString(),
     rules: AXE_RULES.map((r) => r.id),
+    probe: probeOf(latest),
   }, '*');
 };
 
@@ -271,7 +384,7 @@ window.addEventListener('message', (event) => {
   renderIssues($('issues'), axe && axe.issues, '켠 규칙에 걸리는 자리가 없습니다.');
   renderIssues($('review'), axe && axe.review, '규칙 검사에서 사람에게 넘긴 자리가 없습니다.');
   const report = buildReport(pending, data.contrast, axe, data.errors);
-  renderDiff(latest, report);
+  renderDiff(latest, report, data.probe);
   latest = report;
   $('download').disabled = false;
   runButton.disabled = false;
@@ -289,7 +402,8 @@ $('sample').addEventListener('change', () => {
   loadSample();
   if ($('sample').value !== 'blank') run();
 });
-$('download').addEventListener('click', download);
+$('download').addEventListener('click', () => latest && download('a11y-lens-report.json', JSON.stringify(latest, null, 2)));
+$('copy-request').addEventListener('click', () => copyText(requestText(), status, '수정 요청서를 복사했습니다.'));
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   run();
