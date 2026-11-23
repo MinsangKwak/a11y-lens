@@ -1,10 +1,14 @@
 'use strict';
-// 검사 스튜디오. 판정·추천색·대조는 packages/core 의 빌드 산출물을 그대로 가져다 쓴다 — 잣대를 한 벌로 유지한다(지침 2장)
+// 검사 흐름(범위 → 대상 → 결과). 판정·추천색·대조는 packages/core 의 빌드 산출물을 그대로 가져다 쓴다 — 잣대를 한 벌로 유지한다(지침 2장)
 import {
   AUDIT, RUN_AXE, AXE_RULES, AXE_SKIPPED, toIssues, diff, diffIssues, recheck,
   suggestColor, suggestBacking, AA, VISIBLE_ONLY,
 } from '/engine/index.js';
 import { $, el, swatch, copyText, download } from '/lib/dom.js';
+import { LIMITS, sizeText } from '/lib/limits.js';
+import { listZip, readEntry, ZipError } from '/lib/zip.js';
+import { pagesOf, baseOf, findSheet } from '/lib/zip-site.js';
+import { fetchNotes } from '/lib/remote.js';
 
 // 예제 화면. 결과 수치는 엔진이 매번 다시 잰다 — 여기 적힌 기대값은 없다
 // 수정 후 예제는 일부러 덜 고친 자리(.note)와 구조를 바꾼 자리(.card 의 작은 글씨)를 남겨 대조의 네 갈래를 모두 보여 준다
@@ -85,20 +89,25 @@ const SAMPLES = {
   </main>
 </body>
 </html>`,
-  blank: '',
 };
-const form = $('form');
 const frame = $('target');
 const runButton = $('run');
 const status = $('status');
 
 let ready = false;
 let pending = null;
+let inspecting = null;
 let counter = 0;
-// 직전 검사. 1차·2차 대조에 쓴다 — 로그인을 붙이면 이 자리를 계정의 이력으로 바꾼다
+// "검사하기" 를 누른 횟수. 같은 번에 같은 화면을 다시 열어도 자기 자신과 대조하지 않게 한다
+let generation = 0;
+// 대상별 직전 검사. 열쇠는 대상의 종류와 경로다 — 수정본 ZIP 을 다시 올리면 같은 경로의 화면끼리 대조한다
+// 로그인을 붙이면 이 자리를 계정의 이력으로 바꾼다
+const history = new Map();
+// 지금 화면에 보이는 검사와 대조 결과. 보고서와 수정 요청서를 만들 때 쓴다
 let latest = null;
-// 지금 화면에 보이는 대조 결과. 수정 요청서를 만들 때 쓴다
 let changes = null;
+// 1단계에서 고른 범위. 고르지 않은 검사는 결과 · 보고서 · 대조에서 뺀다
+let scope = { contrast: true, axe: true };
 
 const VERDICT = { fail: '기준 미달', undeterminable: '판단 불가', allowed: '합의된 예외' };
 
@@ -180,10 +189,12 @@ const renderIssues = (list, items, none) => {
   }
 };
 
-const renderSummary = (contrast, axe, errors) => {
+const renderSummary = (contrast, axe, errors, info) => {
   const box = $('summary');
   box.replaceChildren();
   const chip = (cls, text) => box.append(el('span', 'chip ' + cls, text));
+  // 스타일을 다 입히지 못한 화면의 "미달 0" 은 통과가 아니다. 수치보다 먼저 보이게 한다(지침 1장)
+  if (info && info.stylesFound > info.stylesApplied) chip('unknown', `스타일시트 ${info.stylesFound - info.stylesApplied}개 미반영 · 수치가 실제와 다를 수 있음`);
   if (contrast) {
     const count = (v) => contrast.findings.filter((f) => f.verdict === v).length;
     chip('', `글자 ${contrast.scanned}개 검사`);
@@ -198,22 +209,28 @@ const renderSummary = (contrast, axe, errors) => {
   for (const e of errors) chip('fail', `${e.stage === 'axe' ? '규칙' : '명암비'} 검사 실패: ${e.message}`);
 };
 
-const options = () => {
-  const base = $('level').value === 'visible' ? VISIBLE_ONLY : AA;
+const levelOf = () => (document.querySelector('input[name="level"]:checked').value === 'visible' ? VISIBLE_ONLY : AA);
+
+// 예제의 주황 브랜드 색은 "고칠 수 없다고 합의한 색" 의 보기다. 예제를 검사할 때만 예외에 더한다
+const SAMPLE_ALLOWED = '#ff6b00';
+const options = (sample) => {
   const allowedColors = $('allowed').value.split(',').map((s) => s.trim()).filter(Boolean);
-  return { ...base, allowedColors };
+  if (sample && !allowedColors.includes(SAMPLE_ALLOWED)) allowedColors.push(SAMPLE_ALLOWED);
+  return { ...levelOf(), allowedColors };
 };
 
-const SAMPLE_NAME = { before: '예제 · 수정 전', after: '예제 · 수정 후', blank: '직접 입력' };
+const SAMPLE_NAME = { before: '예제 · 수정 전', after: '예제 · 수정 후' };
 
 // CLI 의 JSON 보고서와 같은 뼈대로 묶는다. 서버 저장을 붙일 때도 이 모양을 그대로 보낸다
 const buildReport = (job, contrast, axe, errors) => ({
   tool: 'a11y-lens',
   source: job.source,
-  // 주소 검사면 서버가 받아 온 문서에서 무엇을 반영했는지 함께 남긴다. 받는 쪽이 결과의 범위를 알 수 있어야 한다
+  // 스타일시트를 따로 입힌 대상(ZIP · 주소)이면 무엇을 반영했는지 함께 남긴다. 받는 쪽이 결과의 범위를 알 수 있어야 한다
   ...(job.fetch ? { fetch: job.fetch } : {}),
   scannedAt: new Date().toISOString(),
   options: { contrast: job.options, axe: { rules: AXE_RULES.map((r) => r.id), skipped: AXE_SKIPPED } },
+  // 고르지 않은 검사는 실패가 아니라 범위 밖이다. checks 의 false 와 구별해 남긴다
+  scope: job.scope,
   status: errors.length ? (contrast || axe ? 'partial' : 'failed') : 'complete',
   errors,
   // 실행하지 못한 검사를 빈 결과로 대조하면 남은 문제가 전부 "해결" 로 보인다. 어떤 검사를 마쳤는지 남긴다
@@ -291,8 +308,10 @@ const renderDiff = (before, after, probe) => {
   const map = new Map((probe ?? []).map((p) => [p.selector, p]));
   const rows = [];
   const skipped = [];
-  if (before.checks.contrast && after.checks.contrast) rows.push(...contrastChanges(before, after, map).rows); else skipped.push('명암비');
-  if (before.checks.axe && after.checks.axe) rows.push(...issueChanges(before, after, map).rows); else skipped.push('접근성 규칙');
+  // 한쪽에서 고르지 않은 검사는 대조할 것이 없다. 골랐는데 실패한 것만 알린다
+  const both = (name) => before.scope[name] && after.scope[name];
+  if (before.checks.contrast && after.checks.contrast) rows.push(...contrastChanges(before, after, map).rows); else if (both('contrast')) skipped.push('명암비');
+  if (before.checks.axe && after.checks.axe) rows.push(...issueChanges(before, after, map).rows); else if (both('axe')) skipped.push('접근성 규칙');
   rows.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
   changes = { before, after, rows };
 
@@ -324,7 +343,8 @@ const requestText = () => {
   if (!latest) return '';
   const lines = ['웹 접근성 수정 요청', `검사 대상 · ${latest.source}`, `검사 일시 · ${new Date(latest.scannedAt).toLocaleString('ko-KR')}`];
   const opts = latest.options.contrast;
-  lines.push(`기준 · 본문 ${opts.minNormal} : 1 · 큰 글씨 ${opts.minLarge} : 1 (큰 글씨는 24px 이상, 굵으면 18.66px 이상)`);
+  if (latest.scope.contrast) lines.push(`기준 · 본문 ${opts.minNormal} : 1 · 큰 글씨 ${opts.minLarge} : 1 (큰 글씨는 24px 이상, 굵으면 18.66px 이상)`);
+  if (latest.fetch) for (const n of fetchNotes(latest.fetch).filter((x) => x.warn)) lines.push(`주의 · ${n.text}`);
   const items = [];
   if (changes) {
     for (const r of changes.rows.filter((x) => x.kind !== 'fixed')) {
@@ -338,52 +358,35 @@ const requestText = () => {
     for (const i of latest.axe?.issues ?? []) items.push(`[기준 미달] ${i.rule} · ${i.selector}\n   ${i.what}${i.reason ? `\n   ${i.reason}` : ''}`);
   }
   lines.push(...(items.length ? items.map((t, n) => `${n + 1}. ${t}`) : ['남은 자동 검사 항목이 없습니다.']));
-  lines.push('검사 범위 · 자동 검사(명암비 · axe 규칙)만 포함합니다. 키보드 조작, 대체 텍스트의 내용, 스크린리더 발화, 200% 확대는 사람이 따로 확인해야 합니다.');
+  const ran = [latest.scope.contrast && '명암비', latest.scope.axe && 'axe 규칙'].filter(Boolean).join(' · ');
+  lines.push(`검사 범위 · 자동 검사(${ran})만 포함합니다. 키보드 조작, 대체 텍스트의 내용, 스크린리더 발화, 200% 확대는 사람이 따로 확인해야 합니다.`);
   return lines.join('\n\n');
 };
 
-// 검사 한 건을 프레임에 보낸다. 붙여넣은 HTML 과 주소로 받아 온 문서가 같은 길을 탄다
-// remote 는 주소 검사일 때만 온다 — { styles: 받아 온 바깥 스타일시트, fetch: 받아 온 범위, done: 결과를 받은 뒤 부를 함수 }
-const start = (html, source, remote = null) => {
-  if (!ready) {
-    status.textContent = '검사 엔진을 불러오는 중입니다…';
-    return false;
-  }
+// ── 검사 프레임과 주고받기 ───────────────────────────────────────────────────
+// 프레임에는 한 번에 한 건만 보낸다. 결과가 온 뒤에 다음 화면을 보낸다
+const scanFrame = (doc, job) => new Promise((done) => {
   counter += 1;
-  pending = { id: counter, options: options(), source, fetch: remote?.fetch, done: remote?.done };
-  runButton.disabled = true;
-  status.textContent = '검사 중…';
+  pending = { id: counter, done };
   frame.contentWindow.postMessage({
     type: 'scan',
     id: counter,
-    html,
-    options: pending.options,
+    html: doc.html,
+    styles: doc.styles,
+    options: job.options,
     audit: AUDIT.toString(),
     runAxe: RUN_AXE.toString(),
     rules: AXE_RULES.map((r) => r.id),
-    probe: probeOf(latest),
-    styles: remote?.styles,
+    probe: job.probe ?? [],
   }, '*');
-  return true;
-};
+});
 
-// 받아 온 문서에서 따로 받아야 할 스타일시트를 프레임에 묻는다. 남의 문서는 이 페이지가 아니라 샌드박스 안에서만 해석한다
-let inspecting = null;
+// 문서에서 따로 입혀야 할 스타일시트를 프레임에 묻는다. 남의 문서는 이 페이지가 아니라 샌드박스 안에서만 해석한다
 const inspect = (html, base) => new Promise((done) => {
   counter += 1;
   inspecting = { id: counter, done };
   frame.contentWindow.postMessage({ type: 'inspect', id: counter, html, base }, '*');
 });
-
-const run = () => {
-  const html = $('html').value.trim();
-  if (!html && ready) {
-    status.textContent = '검사할 HTML 을 넣어 주세요.';
-    $('html').focus();
-    return;
-  }
-  start(html, SAMPLE_NAME[$('sample').value] ?? '직접 입력');
-};
 
 window.addEventListener('message', (event) => {
   // 출처가 없는 샌드박스라 origin 대신 보낸 창으로 확인한다
@@ -391,55 +394,344 @@ window.addEventListener('message', (event) => {
   const data = event.data;
   if (data?.type === 'ready') {
     ready = true;
-    status.textContent = '';
-    if (!pending) run();
     return;
   }
   if (data?.type === 'inspected' && inspecting?.id === data.id) {
-    inspecting.done(data);
+    const { done } = inspecting;
     inspecting = null;
+    done(data);
     return;
   }
   if (data?.type !== 'result' || !pending || data.id !== pending.id) return;
-  const axe = data.axe ? toIssues(data.axe, { allowedRules: [] }) : null;
-  renderSummary(data.contrast, axe, data.errors);
-  renderContrast(data.contrast);
-  renderIssues($('issues'), axe && axe.issues, '켠 규칙에 걸리는 자리가 없습니다.');
-  renderIssues($('review'), axe && axe.review, '규칙 검사에서 사람에게 넘긴 자리가 없습니다.');
-  const report = buildReport(pending, data.contrast, axe, data.errors);
-  renderDiff(latest, report, data.probe);
-  latest = report;
-  $('download').disabled = false;
-  runButton.disabled = false;
-  status.textContent = data.errors.length ? '검사 일부가 실패했습니다.' : '검사를 마쳤습니다.';
-  pending.done?.(report);
+  const { done } = pending;
+  pending = null;
+  done(data);
 });
 
-const loadSample = () => {
-  const key = $('sample').value;
-  $('html').value = SAMPLES[key];
-  // 수정 전 예제의 주황 브랜드 색은 "고칠 수 없다고 합의한 색"의 보기다
-  $('allowed').value = key === 'blank' ? '' : '#ff6b00';
+// 프레임의 결과를 고른 범위로 추린다. 고르지 않은 검사는 결과에도 실패 목록에도 남기지 않는다
+const reportOf = (data, job) => {
+  const contrast = job.scope.contrast ? data.contrast : null;
+  const axe = job.scope.axe && data.axe ? toIssues(data.axe, { allowedRules: [] }) : null;
+  const errors = data.errors.filter((e) => job.scope[e.stage === 'axe' ? 'axe' : 'contrast']);
+  return { contrast, axe, errors, report: buildReport(job, contrast, axe, errors) };
 };
 
-$('sample').addEventListener('change', () => {
-  loadSample();
-  if ($('sample').value !== 'blank') run();
+const showNotes = (info) => {
+  const list = $('source-notes');
+  list.replaceChildren();
+  for (const n of info ? fetchNotes(info) : []) list.append(el('li', n.warn ? 'warn' : '', n.text));
+};
+
+// 화면 하나를 검사해 결과 칸을 채운다. 붙여넣기 · 예제 · ZIP 의 한 화면 · 주소로 받아 온 문서가 모두 이 길을 탄다
+const show = async (doc) => {
+  const prev = history.get(doc.key);
+  const before = prev ? (prev.generation === generation ? prev.before : prev.report) : null;
+  const job = { source: doc.source, options: options(doc.sample), scope: { ...scope }, fetch: doc.fetch, probe: probeOf(before) };
+  status.textContent = `${doc.source} 검사 중…`;
+  const data = await scanFrame(doc, job);
+  const { contrast, axe, errors, report } = reportOf(data, job);
+  $('preview-title').textContent = `검사 대상 화면 · ${doc.source}`;
+  $('sec-contrast').hidden = !scope.contrast;
+  $('sec-axe').hidden = !scope.axe;
+  renderSummary(contrast, axe, errors, doc.fetch);
+  showNotes(doc.fetch);
+  if (scope.contrast) renderContrast(contrast);
+  if (scope.axe) {
+    renderIssues($('issues'), axe && axe.issues, '켠 규칙에 걸리는 자리가 없습니다.');
+    renderIssues($('review'), axe && axe.review, '규칙 검사에서 사람에게 넘긴 자리가 없습니다.');
+  }
+  renderDiff(before, report, data.probe);
+  history.set(doc.key, { report, generation, before });
+  latest = report;
+  $('download').disabled = false;
+  status.textContent = errors.length ? `${doc.source} 검사 일부가 실패했습니다.` : `${doc.source} 검사를 마쳤습니다.`;
+  return report;
+};
+
+// ── 단계 ────────────────────────────────────────────────────────────────────
+const STEPS = ['scope', 'source', 'result'];
+const go = (name) => {
+  for (const step of STEPS) $(`step-${step}`).hidden = step !== name;
+  const at = STEPS.indexOf(name);
+  for (const item of $('steps').children) {
+    const i = STEPS.indexOf(item.dataset.step);
+    // "이어서 확인" 은 결과와 같은 화면에 있다
+    const current = i === at || (item.dataset.step === 'next' && name === 'result');
+    if (current) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+    item.classList.toggle('done', i !== -1 && i < at);
+  }
+  // 화면이 바뀐 것을 스크린리더와 키보드 사용자가 알도록 새 단계의 제목으로 초점을 옮긴다
+  $(`step-${name}-title`).focus();
+};
+
+const recap = () => {
+  const parts = [];
+  if (scope.contrast) parts.push(`명암비(본문 ${levelOf().minNormal} : 1 · 큰 글씨 ${levelOf().minLarge} : 1)`);
+  if (scope.axe) parts.push(`접근성 규칙 ${AXE_RULES.length}개`);
+  return `검사 범위 · ${parts.join(' + ')}`;
+};
+
+// 기준 문구의 숫자는 엔진의 상수에서 가져온다. 문구에 따로 적으면 기준을 바꿀 때 화면만 옛 값으로 남는다
+$('rule-count').textContent = String(AXE_RULES.length);
+$('level-aa').textContent = `본문 ${AA.minNormal} : 1, 큰 글씨 ${AA.minLarge} : 1. 외주 검수에 쓰는 기준입니다.`;
+$('level-visible').textContent = `본문과 큰 글씨 모두 ${VISIBLE_ONLY.minNormal} : 1. 자체 서비스에서 크게 깨진 자리만 먼저 찾을 때 씁니다.`;
+
+$('scope-contrast').addEventListener('change', () => { $('level-box').disabled = !$('scope-contrast').checked; });
+
+$('to-source').addEventListener('click', () => {
+  const next = { contrast: $('scope-contrast').checked, axe: $('scope-axe').checked };
+  if (!next.contrast && !next.axe) {
+    $('scope-status').textContent = '검사 항목을 하나 이상 골라 주세요.';
+    $('scope-contrast').focus();
+    return;
+  }
+  $('scope-status').textContent = '';
+  scope = next;
+  $('scope-recap').textContent = recap();
+  go('source');
 });
-$('download').addEventListener('click', () => latest && download('a11y-lens-report.json', JSON.stringify(latest, null, 2)));
-$('copy-request').addEventListener('click', () => copyText(requestText(), status, '수정 요청서를 복사했습니다.'));
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  run();
+$('back-scope').addEventListener('click', () => go('scope'));
+$('restart').addEventListener('click', () => go('scope'));
+$('again').addEventListener('click', () => go('source'));
+
+// ── 대상 ────────────────────────────────────────────────────────────────────
+const KINDS = ['zip', 'url', 'html', 'sample'];
+const kind = () => document.querySelector('input[name="kind"]:checked').value;
+const sourceStatus = $('source-status');
+const showKind = () => {
+  for (const k of KINDS) $(`kind-${k}`).hidden = k !== kind();
+  // 주소 검사는 자기 버튼으로 시작한다(동의 창을 거친다). 그 자리가 비어 있으면 누를 것이 없다
+  runButton.hidden = kind() === 'url';
+  sourceStatus.textContent = '';
+};
+for (const radio of document.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', showKind);
+
+const limitRows = (target, rows) => {
+  $(target).replaceChildren(...rows.map(([term, text]) => {
+    const row = el('div');
+    row.append(el('dt', '', term), el('dd', '', text));
+    return row;
+  }));
+};
+limitRows('zip-limits', [
+  ['형식', 'ZIP 한 개. 암호가 걸린 ZIP 은 읽지 않습니다'],
+  ['개수', `HTML 화면 ${LIMITS.pages}개까지 검사합니다. 넘으면 얕은 폴더의 화면부터 고릅니다`],
+  ['용량', `ZIP 은 ${sizeText(LIMITS.zip)}, 화면과 스타일시트는 파일당 ${sizeText(LIMITS.perFile)} 까지`],
+  ['제외', 'node_modules · dist · build · .git 폴더, 스크립트가 그리는 화면, 그림 · 글꼴'],
+]);
+
+// 고른 ZIP. 목록만 읽어 두고 화면은 검사할 때 푼다
+let zip = null;
+
+const pickZip = async (file) => {
+  zip = null;
+  $('zip-picked').hidden = true;
+  if (!/\.zip$/i.test(file.name)) {
+    sourceStatus.textContent = `${file.name} 은 ZIP 이 아닙니다. 사이트 폴더를 ZIP 으로 묶어 넣어 주세요.`;
+    return;
+  }
+  if (file.size > LIMITS.zip) {
+    sourceStatus.textContent = `${file.name} 이 ${sizeText(file.size)} 입니다. ZIP 은 ${sizeText(LIMITS.zip)} 까지 받습니다. 화면과 스타일만 다시 묶어 주세요.`;
+    return;
+  }
+  sourceStatus.textContent = 'ZIP 의 목록을 읽는 중입니다…';
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const entries = listZip(bytes);
+    const { pages, more } = pagesOf(entries);
+    const bar = (id, value, max, text) => {
+      $(id).max = max;
+      $(id).value = Math.min(value, max);
+      $(`${id}-text`).textContent = text;
+    };
+    $('zip-picked').hidden = false;
+    $('zip-name').textContent = file.name;
+    bar('zip-pages', pages.length, LIMITS.pages, `${pages.length} / ${LIMITS.pages}개${more ? ` · ${more}개는 한도를 넘어 뺐습니다` : ''}`);
+    bar('zip-bytes', file.size, LIMITS.zip, `${sizeText(file.size)} / ${sizeText(LIMITS.zip)}`);
+    if (!pages.length) {
+      sourceStatus.textContent = 'ZIP 안에 HTML 화면이 없습니다. .html 파일이 든 폴더를 묶어 주세요.';
+      return;
+    }
+    zip = { name: file.name, bytes, byPath: new Map(entries.map((e) => [e.path, e])), pages, more };
+    sourceStatus.textContent = `화면 ${pages.length}개를 찾았습니다. "검사하기" 를 누르면 시작합니다.`;
+  } catch (error) {
+    sourceStatus.textContent = error instanceof ZipError ? error.message : 'ZIP 을 읽지 못했습니다. 다시 골라 주세요.';
+  }
+};
+
+$('pick-zip').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (file) await pickZip(file);
+  event.target.value = '';
+});
+{
+  const zone = $('drop-zip');
+  let depth = 0;
+  const leave = () => {
+    depth = 0;
+    zone.classList.remove('over');
+  };
+  zone.addEventListener('dragenter', (event) => {
+    event.preventDefault();
+    depth++;
+    zone.classList.add('over');
+  });
+  zone.addEventListener('dragover', (event) => event.preventDefault());
+  // 자식 위를 지날 때마다 leave 가 오므로 들어온 횟수로 센다
+  zone.addEventListener('dragleave', () => {
+    if (--depth <= 0) leave();
+  });
+  zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    leave();
+    const file = event.dataTransfer?.files[0];
+    if (file) pickZip(file);
+  });
+}
+
+// 한국 공공·금융 사이트에는 아직 EUC-KR 파일이 남아 있다. UTF-8 로 엄격히 읽어 보고 깨지면 EUC-KR 로 다시 읽는다
+const textOf = async (entry) => {
+  const bytes = await readEntry(zip.bytes, entry);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('euc-kr').decode(bytes);
+  }
+};
+
+// ZIP 의 화면 하나를 검사할 문서로 만든다. 화면이 부르는 스타일시트를 같은 ZIP 에서 찾아 함께 넘긴다
+const zipDoc = async (page) => {
+  if (page.size > LIMITS.perFile) throw new ZipError(`${page.path} 이 ${sizeText(page.size)} 입니다. 화면 하나는 ${sizeText(LIMITS.perFile)} 까지 읽습니다.`);
+  const html = await textOf(page);
+  const found = await inspect(html, baseOf(page.path));
+  const styles = [];
+  let applied = 0;
+  for (const href of found.sheets) {
+    const entry = findSheet(zip.byPath, href, page.path);
+    // ZIP 에 없거나 너무 큰 스타일시트는 비워 두고 개수로 알린다
+    const css = entry && entry.size <= LIMITS.perFile ? await textOf(entry).catch(() => null) : null;
+    styles.push(css);
+    if (css !== null) applied += 1;
+  }
+  const imports = found.imports + styles.reduce((n, css) => n + (css?.match(/@import\b/gi)?.length ?? 0), 0);
+  const fetch = { stylesFound: found.sheets.length, stylesApplied: applied, imports, scripts: found.scripts, frames: found.frames };
+  return { html, styles, fetch, source: page.path, key: `zip:${page.path}` };
+};
+
+const count = (report, verdict) => report.findings.filter((f) => f.verdict === verdict).length;
+
+// ZIP 은 화면을 모두 한 번씩 재어 표로 보여 주고, 첫 화면의 상세를 연다. 표에서 고르면 그 화면을 다시 잰다 —
+// 미리보기 프레임이 하나라 상세를 보려면 그 화면을 다시 그려야 한다
+const runZip = async () => {
+  const box = $('pages-box');
+  const body = $('pages').tBodies[0];
+  body.replaceChildren();
+  box.hidden = false;
+  $('pages-note').textContent = `${zip.name} 의 화면 ${zip.pages.length}개입니다.${zip.more ? ` 한도를 넘은 ${zip.more}개는 검사하지 않았습니다.` : ''} 화면 이름을 누르면 그 화면의 상세 결과를 엽니다.`;
+  const docs = [];
+  for (const [i, page] of zip.pages.entries()) {
+    status.textContent = `${zip.pages.length}개 중 ${i + 1}번째 화면을 검사하는 중입니다…`;
+    const row = el('tr');
+    const head = el('th');
+    head.scope = 'row';
+    row.append(head);
+    body.append(row);
+    try {
+      const doc = await zipDoc(page);
+      const job = { source: doc.source, options: options(false), scope: { ...scope }, fetch: doc.fetch };
+      const { report, errors } = reportOf(await scanFrame(doc, job), job);
+      const open = el('button', 'small secondary', page.path);
+      open.type = 'button';
+      open.addEventListener('click', async () => {
+        for (const b of body.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === open));
+        await show(doc);
+      });
+      head.append(open);
+      const cell = (text, cls) => row.append(el('td', cls || '', text));
+      cell(scope.contrast ? String(report.scanned) : '–');
+      cell(scope.contrast ? String(count(report, 'fail')) : '–');
+      cell(scope.contrast ? String(count(report, 'undeterminable')) : '–');
+      cell(scope.axe && report.axe ? String(report.axe.issues.filter((x) => x.verdict === 'fail').length) : '–');
+      const missed = doc.fetch.stylesFound - doc.fetch.stylesApplied;
+      cell(doc.fetch.stylesFound ? `${doc.fetch.stylesApplied} / ${doc.fetch.stylesFound}개 반영${missed ? ' · 수치 주의' : ''}` : '바깥 스타일시트 없음', missed ? 'warn' : '');
+      if (errors.length) cell('검사 일부 실패', 'warn');
+      docs.push({ doc, open });
+    } catch (error) {
+      head.textContent = page.path;
+      const cell = el('td', 'warn', error instanceof ZipError ? error.message : '이 화면을 읽지 못했습니다.');
+      cell.colSpan = 5;
+      row.append(cell);
+    }
+  }
+  if (!docs.length) {
+    status.textContent = '검사할 수 있는 화면이 없었습니다.';
+    return;
+  }
+  docs[0].open.setAttribute('aria-pressed', 'true');
+  await show(docs[0].doc);
+};
+
+// 검사 한 건의 공통 진입점. 주소 검사(url-scan.js)도 받아 온 문서를 이 함수로 넘긴다
+// remote: { styles: 받아 온 바깥 스타일시트, fetch: 받아 온 범위, done: 결과를 받은 뒤 부를 함수 }
+const start = (html, source, remote = null) => {
+  if (!ready) return false;
+  generation += 1;
+  $('pages-box').hidden = true;
+  $('result-recap').textContent = recap();
+  go('result');
+  show({ html, source, styles: remote?.styles, fetch: remote?.fetch, key: remote ? `url:${source}` : source, sample: remote?.sample })
+    .then((report) => remote?.done?.(report));
+  return true;
+};
+
+runButton.addEventListener('click', async () => {
+  if (!ready) {
+    sourceStatus.textContent = '검사 엔진을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.';
+    return;
+  }
+  if (pending) return;
+  const which = kind();
+  if (which === 'sample') {
+    const key = $('sample').value;
+    generation += 1;
+    $('pages-box').hidden = true;
+    $('result-recap').textContent = recap();
+    go('result');
+    // 수정 전 · 후 예제는 같은 화면의 1차 · 2차다. 같은 열쇠로 묶어 대조한다
+    await show({ html: SAMPLES[key], source: SAMPLE_NAME[key], key: 'sample', sample: true });
+    return;
+  }
+  if (which === 'html') {
+    const html = $('html').value.trim();
+    if (!html) {
+      sourceStatus.textContent = '검사할 HTML 을 넣어 주세요.';
+      $('html').focus();
+      return;
+    }
+    start(html, '붙여넣은 HTML');
+    return;
+  }
+  if (!zip) {
+    sourceStatus.textContent = '검사할 ZIP 을 먼저 넣어 주세요.';
+    $('pick-zip').focus();
+    return;
+  }
+  generation += 1;
+  $('result-recap').textContent = recap();
+  go('result');
+  await runZip();
 });
 
-loadSample();
+$('download').addEventListener('click', () => latest && download('a11y-lens-report.json', JSON.stringify(latest, null, 2)));
+$('copy-request').addEventListener('click', () => copyText(requestText(), status, '수정 요청서를 복사했습니다.'));
+
+showKind();
 // 프레임이 먼저 떠서 준비 신호를 놓쳤을 수 있다. 직접 물어본다
 const ping = () => { if (!ready) frame.contentWindow.postMessage({ type: 'ping' }, '*'); };
 frame.addEventListener('load', ping);
 ping();
 
-// 주소 검사는 로그인이 켜진 빌드에만 있다. 꺼진 빌드에는 이 표시도, 불러올 파일이 부를 서버도 없다
+// 주소 검사는 서버가 켜진 빌드에만 있다. 그 빌드는 이 표시를 달고, #kind-url 안에 입력 칸과 동의 창을 넣는다
 if (document.querySelector('meta[name="a11y-lens-api"]')) {
   import('/try/url-scan.js').then((m) => m.init({ start, inspect, isReady: () => ready }));
 }
