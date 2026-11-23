@@ -16,6 +16,7 @@
     "dev": "pnpm --filter @a11y-lens/desktop dev",
     "scan": "pnpm --filter @a11y-lens/cli start",
     "site:build": "pnpm --filter @a11y-lens/core build && node scripts/build-site.mjs",
+    "site:test": "pnpm site:build && node --test scripts/test/*.test.mjs",
     "site:deploy": "pnpm site:build && npx --yes wrangler@4.156.0 deploy"
   },
   "devDependencies": {

@@ -60,7 +60,7 @@ CLI는 URL 이동·명암비·접근성 실행 실패를 JSON의 `status`와 `er
 | --- | --- |
 | 전체 패키지 빌드 | GitHub CI 통과 |
 | 전체 패키지 타입 검사 | GitHub CI 통과 |
-| core 테스트 | 22건 통과 |
+| core 테스트 | 31건 통과 |
 | CLI 회귀 | 13건 통과 |
 | desktop 자동 회귀 | 8건 통과. 창은 모의 객체 사용 |
 | 실패·취소·생략 | 각 0건 |
@@ -80,7 +80,7 @@ pnpm exec playwright install --with-deps --only-shell chromium
 pnpm verify
 ```
 
-`pnpm verify`는 전체 빌드 → 타입 검사 → 테스트 43건을 실행합니다. `pnpm test`는 단독 사용을 위한 자체 빌드 경로도 유지합니다. 이전 산출물에 기대지 않는 검증은 [작업 지침](../CLAUDE.md#6-검증)을 따릅니다.
+`pnpm verify`는 전체 빌드 → 타입 검사 → 테스트 53건을 실행합니다. `pnpm test`는 단독 사용을 위한 자체 빌드 경로도 유지합니다. 이전 산출물에 기대지 않는 검증은 [작업 지침](../CLAUDE.md#6-검증)을 따릅니다.
 
 데스크톱은 `.env.example`을 참고해 `.env`를 작성한 뒤 `pnpm dev`로 실행합니다. Supabase 주소와 공개 키는 `MAIN_VITE_` 접두사를 사용하며, 스크린샷과 인증 토큰을 서버 이력에 넣지 않습니다. CI에서는 `ELECTRON_SKIP_BINARY_DOWNLOAD=1`로 실행하지 않는 Electron 바이너리 다운로드를 제외합니다.
 
