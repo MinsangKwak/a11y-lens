@@ -27,6 +27,7 @@ await cp(join(root, 'site'), out, { recursive: true });
 // 메뉴는 한 벌만 두고 빌드에서 페이지마다 끼운다. 페이지마다 손으로 복사하면 메뉴를 하나 더할 때 한 곳을 빠뜨린다
 // 현재 위치(aria-current)는 페이지 주소로 정한다. 스크립트 없이도 읽히도록 빌드 시점에 넣는다
 const nav = await readFile(join(root, 'site', '_partials', 'nav.html'), 'utf8');
+const footer = await readFile(join(root, 'site', '_partials', 'footer.html'), 'utf8');
 await rm(join(out, '_partials'), { recursive: true, force: true });
 if (!login) {
   for (const dir of ['account', 'pricing']) await rm(join(out, dir), { recursive: true, force: true });
@@ -39,7 +40,7 @@ for (const file of await readdir(out, { recursive: true })) {
   const name = file.split('\\').join('/');
   const here = name === 'index.html' ? '/' : name.endsWith('/index.html') ? '/' + name.slice(0, -'index.html'.length) : null;
   const marked = here ? nav.replace(`href="${here}">`, `href="${here}" aria-current="page">`) : nav;
-  html = gate(html.replace('<!-- @nav -->\n', marked));
+  html = gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
   if (login) {
     // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
     html = html.replace('  </head>', '    <link rel="stylesheet" href="/lib/account.css" />\n  </head>');
@@ -74,3 +75,4 @@ for (const file of files) {
   if (info.isFile()) bytes += info.size;
 }
 console.log(`${out.slice(root.length)}: ${files.length}개 항목, ${bytes}바이트, 로그인 ${login ? '켬' : '끔'}`);
+
