@@ -1,7 +1,7 @@
 'use strict';
 // 소개 페이지를 dist/site 로 모은다. wrangler.jsonc 의 assets.directory 가 이 자리를 가리킨다.
 // 체험 페이지가 쓰는 core 빌드 산출물과 axe-core 를 함께 모은다. Electron 은 필요 없다.
-import { cp, mkdir, rm, readdir, stat } from 'node:fs/promises';
+import { cp, mkdir, rm, readdir, stat, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -13,6 +13,21 @@ const out = join(root, 'dist', 'site');
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, 'assets'), { recursive: true });
 await cp(join(root, 'site'), out, { recursive: true });
+// 메뉴는 한 벌만 두고 빌드에서 페이지마다 끼운다. 페이지마다 손으로 복사하면 메뉴를 하나 더할 때 한 곳을 빠뜨린다
+// 현재 위치(aria-current)는 페이지 주소로 정한다. 스크립트 없이도 읽히도록 빌드 시점에 넣는다
+const nav = await readFile(join(root, 'site', '_partials', 'nav.html'), 'utf8');
+await rm(join(out, '_partials'), { recursive: true, force: true });
+for (const file of await readdir(out, { recursive: true })) {
+  if (!file.endsWith('.html')) continue;
+  const path = join(out, file);
+  const html = await readFile(path, 'utf8');
+  if (!html.includes('<!-- @nav -->')) continue;
+  const name = file.split('\\').join('/');
+  const here = name === 'index.html' ? '/' : name.endsWith('/index.html') ? '/' + name.slice(0, -'index.html'.length) : null;
+  const marked = here ? nav.replace(`href="${here}">`, `href="${here}" aria-current="page">`) : nav;
+  await writeFile(path, html.replace('<!-- @nav -->\n', marked));
+}
+
 // 구조도는 문서와 같은 원본을 쓴다. PNG(200KB) 대신 4KB 짜리 SVG 를 올린다
 await cp(join(root, 'docs', 'assets', 'architecture.svg'), join(out, 'assets', 'architecture.svg'));
 

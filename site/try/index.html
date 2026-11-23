@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'none'" />
     <meta name="description" content="a11y-lens 의 실제 판정 엔진과 접근성 규칙 60개를 브라우저에서 돌려 보는 체험 페이지" />
     <title>a11y-lens 검사 스튜디오 · 명암비·접근성 검사</title>
@@ -11,26 +12,15 @@
     <link rel="stylesheet" href="/try/try.css" />
     <script type="module" src="/try/try.js"></script>
   </head>
-  <body class="wide">
+  <body class="shell wide">
     <a class="skip" href="#main">본문으로 건너뛰기</a>
-    <header class="top">
-      <p class="brand"><a href="/">a11y-lens</a></p>
-      <nav aria-label="사이트">
-        <ul>
-          <li><a href="/">소개</a></li>
-          <li><a href="/try/" aria-current="page">검사</a></li>
-          <li><a href="/first-click/">첫클릭</a></li>
-          <li><a href="/reference/">레퍼런스</a></li>
-          <li><a href="/guide/">안내</a></li>
-        </ul>
-      </nav>
-    </header>
+<!-- @nav -->
 
     <main id="main" class="try">
       <section class="hero" aria-labelledby="title">
         <h1 id="title">검사 스튜디오</h1>
         <p class="lead">
-          데스크톱 앱·CLI와 같은 판정 엔진과 접근성 규칙 60개가 이 브라우저 안에서 그대로 돕니다.
+          이 사이트를 PR 마다 검사하는 CLI 와 같은 판정 엔진과 접근성 규칙 60개가 이 브라우저 안에서 그대로 돕니다.
           예제를 고르거나 검사할 HTML을 붙여넣으세요. 입력한 내용은 어디에도 전송되지 않습니다.
           "수정 전"을 검사한 뒤 "수정 후"를 고르면 두 검사를 같은 자리끼리 대조해
           개선 확인 · 계속 확인 · 신규 발견 · 요소 재확인으로 나누고, 미달 자리에는 고칠 색과 CSS 를 제안합니다.
@@ -94,18 +84,17 @@
       </section>
 
       <section aria-labelledby="note-title">
-        <h2 id="note-title">이 체험이 하지 않는 것</h2>
+        <h2 id="note-title">결과를 읽기 전에</h2>
         <ul class="plain">
-          <li>주소를 넣어 다른 사이트를 검사하지 않습니다. 서버가 남의 사이트를 긁지 않는다는 설계 원칙 때문이며, 실제 사이트 검사는 데스크톱 앱과 CLI가 맡습니다.</li>
-          <li>대조는 이 창에서 직전 검사와만 합니다. 검사 이력은 저장하지 않으며, 창을 닫으면 사라집니다.</li>
-          <li>추천색은 바탕을 그대로 둔 채 기준을 넘는 가장 가까운 글자색입니다. 그림·그라데이션 위 글자는 색을 추측하지 않고 단색 받침 예시만 내며, 적용 후 실제 화면에서 다시 재야 합니다.</li>
-          <li>자동 검사의 한계(키보드 조작, 대체 텍스트 내용, 200% 확대 등)는 <a href="/#limits">소개 페이지</a>에 적었습니다.</li>
+          <li>주소를 넣어 다른 사이트를 검사하지 않습니다. 주소로 사이트를 검사하는 기능은 저장소의 CLI 와 개발 중인 데스크톱 앱에 있고, 이 사이트에서는 제공하지 않습니다.</li>
+          <li>대조는 이 창에서 직전 검사와만 합니다. 창을 닫으면 사라집니다.</li>
+          <li>자동 검사가 못 잡는 항목은 <a href="/checklist/">수동 점검표</a>로 확인하고, 전체 범위는 <a href="/guide/#scope">사용 안내</a>에 있습니다.</li>
         </ul>
       </section>
     </main>
 
     <footer class="foot">
-      <p>a11y-lens · MIT 라이선스 · 이 페이지도 PR마다 a11y-lens CLI로 검사합니다</p>
+      <p>a11y-lens. 이 페이지도 PR마다 a11y-lens CLI로 검사합니다.</p>
     </footer>
   </body>
 </html>

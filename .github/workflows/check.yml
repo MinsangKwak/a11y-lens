@@ -60,4 +60,4 @@ jobs:
           node --test scripts/test/*.test.mjs
           python3 -m http.server 8788 --bind 127.0.0.1 --directory dist/site >/dev/null 2>&1 &
           sleep 1
-          node packages/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/ http://127.0.0.1:8788/404.html http://127.0.0.1:8788/first-click/ http://127.0.0.1:8788/reference/ http://127.0.0.1:8788/guide/
+          node packages/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/ http://127.0.0.1:8788/404.html http://127.0.0.1:8788/first-click/ http://127.0.0.1:8788/reference/ http://127.0.0.1:8788/guide/ http://127.0.0.1:8788/contrast/ http://127.0.0.1:8788/checklist/

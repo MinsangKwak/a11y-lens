@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'" />
+    <meta name="description" content="키보드 조작, 대체 텍스트의 내용, 200% 확대처럼 자동 검사가 못 잡는 접근성 항목을 사람이 확인하고 기록하는 점검표" />
+    <title>a11y-lens 수동 점검표</title>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/try/try.css" />
+    <link rel="stylesheet" href="/lib/tools.css" />
+    <script type="module" src="/checklist/checklist.js"></script>
+  </head>
+  <body class="shell">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+<!-- @nav -->
+
+    <main id="main">
+      <section class="hero" aria-labelledby="title">
+        <h1 id="title">수동 점검표</h1>
+        <p class="lead">자동 검사가 통과해도 사람이 확인하지 않으면 알 수 없는 항목입니다. 항목마다 확인하는 방법을 적어 두었습니다. 기록은 이 브라우저에만 남습니다.</p>
+      </section>
+
+      <section aria-labelledby="list-title">
+        <h2 id="list-title">점검 항목</h2>
+        <div class="field">
+          <label for="target">점검 대상 <span class="hint">(화면 이름이나 주소. 결과 글에 함께 적힙니다)</span></label>
+          <input id="target" type="text" maxlength="200" autocomplete="off" />
+        </div>
+        <div id="summary" class="summary" role="status" aria-live="polite"></div>
+        <ol id="items" class="check-items"></ol>
+        <div class="row-actions">
+          <button id="copy" type="button">점검 결과 복사</button>
+          <button id="reset" type="button" class="secondary">처음부터 다시</button>
+          <button id="reset-confirm" type="button" hidden>기록 지우기 확인</button>
+          <button id="reset-cancel" type="button" class="secondary" hidden>취소</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section aria-labelledby="note-title">
+        <h2 id="note-title">이 점검표의 범위</h2>
+        <ul class="plain">
+          <li>자동 검사가 놓치는 대표 항목을 모은 것이며, 접근성 지침 전체가 아닙니다. 여기서 모두 통과해도 웹접근성 품질인증을 받을 수 있다는 뜻은 아닙니다.</li>
+          <li>스크린리더 항목은 실제 기기와 프로그램으로 들어 봐야 합니다. 화면만 보고 판정하지 마세요.</li>
+          <li>"해당 없음"은 통과율에서 빼고 셉니다. "미확인"은 결과 글에 그대로 남습니다.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>a11y-lens. 이 페이지도 PR마다 a11y-lens CLI로 검사합니다.</p>
+    </footer>
+  </body>
+</html>
