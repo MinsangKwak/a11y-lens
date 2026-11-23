@@ -4,6 +4,7 @@
 import { contrastRatio, AA } from '/engine/index.js';
 import { $ } from '/lib/dom.js';
 import { shownRatio } from '/lib/contrast-tool.js';
+import { recentWork, currentWork, appendWorkRows } from '/lib/work.js';
 
 const slider = $('ruler-gray');
 
@@ -26,3 +27,29 @@ const update = () => {
 
 slider.addEventListener('input', update);
 update();
+
+const showRecent = () => {
+  const records = recentWork().slice(0, 2);
+  appendWorkRows($('recent-work'), records);
+  $('recent-work').hidden = !records.length;
+  $('recent-empty').hidden = records.length > 0;
+  $('recent-note').hidden = !records.length;
+  const active = currentWork();
+  $('resume-work').href = active ? '/try/?resume=1' : '/try/?kind=sample';
+  $('resume-work').textContent = active ? '결과 이어보기' : '예제로 둘러보기';
+};
+$('quick-start').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const url = document.getElementById('quick-url')?.value.trim();
+  if (url) {
+    // 입력한 주소가 사이트 요청 기록에 남지 않도록 해시로 다음 화면에 전달한다.
+    location.assign(`/try/?kind=url#url=${encodeURIComponent(url)}`);
+  } else {
+    const kind = document.getElementById('quick-kind')?.value;
+    location.assign(kind ? `/try/?kind=${kind}` : '/try/');
+  }
+});
+window.addEventListener('storage', showRecent);
+window.addEventListener('pageshow', showRecent);
+showRecent();
+

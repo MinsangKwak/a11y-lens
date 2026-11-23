@@ -3,30 +3,92 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'" />
-    <meta name="description" content="외주 웹 화면의 명암비와 접근성을 수치로 검수하는 도구. 브라우저에서 바로 써 보는 체험판과 설계 판단, 검증 기록" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
+    <meta name="description" content="화면의 명암비와 접근성 규칙을 확인하고 수정 근거와 재검사 결과를 남기는 웹 검토 작업실" />
     <title>a11y-lens · 명암비·접근성 검수 도구</title>
     <link rel="stylesheet" href="/site.css" />
     <script type="module" src="/home.js"></script>
   </head>
-  <body class="shell">
+  <body class="shell home-page">
     <a class="skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
-      <section class="hero" aria-labelledby="title">
-        <h1 id="title">"대비가 부족해 보입니다" 대신<br />"4.48 : 1, 기준은 4.5"라고 적습니다</h1>
-        <p class="lead">
-          a11y-lens 는 외주 화면의 명암비와 접근성을 수정 요청할 수 있는 수치로 검수하는 도구입니다.
-          선택자·실측값·고칠 색을 남기고, 수정본을 다시 재서 무엇이 고쳐졌는지 같은 자리끼리 대조합니다.
-        </p>
-        <p>
-          <a class="cta" href="/try/">검사 시작하기</a>
-          <a class="cta quiet" href="/guide/">무엇을 재고 재지 않는지</a>
-        </p>
+      <section class="hero home-hero" aria-labelledby="title">
+        <div class="hero-copy">
+          <p class="eyebrow">명암비 · 웹 접근성 검토 작업실</p>
+          <h1 id="title"><span>검토는 가볍게,</span><span class="accent">근거는 분명하게.</span></h1>
+          <p class="lead">검사할 화면을 넣고, 고칠 자리를 찾으세요.<br />선택자와 수치를 근거로 남기고 수정본까지 비교합니다.</p>
+          <form id="quick-start" class="quick-start" novalidate>
+<!-- @login -->
+            <div class="field">
+              <label for="quick-url">어떤 화면을 검토할까요?</label>
+              <input id="quick-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="검사할 사이트 주소 · https://" aria-describedby="quick-note" />
+            </div>
+<!-- @/login -->
+<!-- @nologin -->
+            <div class="field">
+              <label for="quick-kind">어떤 방식으로 시작할까요?</label>
+              <select id="quick-kind"><option value="zip">사이트 ZIP 파일</option><option value="html">HTML 붙여넣기</option><option value="sample">예제로 둘러보기</option></select>
+            </div>
+<!-- @/nologin -->
+            <div class="row-actions">
+              <button type="submit" class="cta">검사 시작하기</button>
+              <a class="cta quiet" id="resume-work" href="/try/?kind=sample">예제로 둘러보기</a>
+            </div>
+<!-- @login -->
+            <p class="hint" id="quick-note">주소 검사는 로그인 후 이용할 수 있습니다. HTML은 가입 없이 검사합니다.</p>
+<!-- @/login -->
+<!-- @nologin -->
+            <p class="hint" id="quick-note">가입 없이 시작하세요. 입력한 원본은 서버로 보내지 않습니다.</p>
+<!-- @/nologin -->
+          </form>
+          <div class="trust-line"><span>파일은 브라우저에서 분석</span><span>자동 검사 다음은 직접 확인</span></div>
+        </div>
+        <figure class="hero-art">
+          <img src="/assets/studio-characters.webp" width="600" height="384" alt="" fetchpriority="high" decoding="async" />
+          <figcaption>복잡한 화면을 함께 살피는 작은 동료들</figcaption>
+        </figure>
+      </section>
 
+      <section class="recent-section" aria-labelledby="recent-title">
+        <div class="section-heading"><h2 id="recent-title">최근 작업</h2><a href="/history/">전체 작업 보기</a></div>
+        <ul id="recent-work" class="work-list" hidden></ul>
+        <div id="recent-empty" class="empty-state">
+          <h3>첫 검토를 시작해볼까요?</h3>
+          <p>검사를 마치면 이 브라우저에 결과 요약이 남습니다. 원본 파일은 보관하지 않습니다.</p>
+          <div class="row-actions"><a class="cta" href="/try/">새 검사 시작</a><a class="cta quiet" href="/try/?kind=sample">예제로 흐름 보기</a></div>
+        </div>
+        <p class="hint" id="recent-note" hidden>최근 작업은 이 브라우저의 요약입니다. 같은 탭에서 마지막 결과를 이어 볼 수 있고, 원본이 필요한 재검사에서는 파일을 다시 선택합니다.</p>
+      </section>
+
+      <section class="workflow-section" aria-labelledby="flow-title">
+        <p class="eyebrow">한 번의 검사로 끝나지 않으니까</p>
+        <h2 id="flow-title">확인하고, 고치고, 다시 살펴보세요.</h2>
+        <ol class="flow" aria-label="검토 흐름">
+          <li><strong>검사할 대상을 준비해요</strong><p>검사 범위를 정하고 ZIP이나 HTML을 넣습니다. 예제로 먼저 시작해도 좋습니다.</p></li>
+          <li><strong>수정할 근거를 남겨요</strong><p>명암비와 코드 규칙의 근거를 확인하고, 추천 CSS와 수정 요청서를 복사합니다.</p></li>
+          <li><strong>수정본으로 마무리해요</strong><p>같은 자리끼리 비교해 개선된 항목과 남은 항목을 확인합니다. 수동 점검도 함께 이어갑니다.</p></li>
+        </ol>
+        <h3 class="sub">검토에 필요한 도구도 한곳에</h3>
+        <ul class="tool-grid">
+          <li><div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18"/></svg></div><h3><a href="/reference/">코드 레퍼런스</a></h3><p>버튼 클래스와 팝업 구현을 원문 행에서 찾아, 기존 프로젝트에 맞게 수정하세요.</p></li>
+          <li><div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m21 15-5-5L6 21"/></svg></div><h3><a href="/reference/#design">시안과 구현 비교</a></h3><p>내보낸 시안 이미지와 화면 캡처를 나란히 놓고, 픽셀 차이와 겹친 화면을 살펴보세요.</p></li>
+          <li><div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m4 3 7.5 18 2.5-7 7-2.5L4 3Z"/></svg></div><h3><a href="/first-click/">첫클릭 테스트</a></h3><p>첫 선택이 목표 영역에 모이는지, 같은 브라우저에서 질문과 위치를 바꿔 확인하세요.</p></li>
+        </ul>
+      </section>
+
+      <section class="home-limits" aria-labelledby="limits-title">
+        <div>
+          <p class="eyebrow">수치로 확인하고, 사람이 판단합니다</p>
+          <h2 id="limits-title">보이는 차이를<br />설명할 수 있는 근거로.</h2>
+          <p>명암비 기준에 아주 조금 못 미치는 글자도 수치로 확인합니다. 오른쪽 밝기를 움직여 본문과 큰 글씨의 판정이 달라지는 지점을 살펴보세요.</p>
+          <p class="dim">그림·그라데이션처럼 수치로 판단하기 어려운 자리는 따로 남깁니다. 키보드 조작과 대체 텍스트의 내용은 사람이 확인해야 합니다.</p>
+          <div class="row-actions"><a href="/contrast/" class="cta quiet">두 색의 명암비 계산</a><a href="/checklist/" class="cta quiet">수동 점검표 열기</a></div>
+          <p class="dim sub">자동 검사 결과는 웹접근성 품질인증 가능을 뜻하지 않습니다. <a href="/guide/#scope">검사 범위 확인</a></p>
+        </div>
         <div class="ruler">
           <div class="sheet">
             <p class="sample" id="ruler-sample">흰 바탕에서 이 회색 글자는 어디까지 옅어져도 될까요</p>
@@ -49,162 +111,8 @@
           </div>
         </div>
       </section>
-
-      <section aria-labelledby="tools">
-        <h2 id="tools">쓰는 순서</h2>
-<!-- @nologin -->
-        <p class="dim">가입 없이 동작합니다. 넣은 파일과 HTML 은 서버로 보내지 않습니다.</p>
-<!-- @/nologin -->
-<!-- @login -->
-        <p class="dim">HTML 붙여넣기 검사와 나머지 도구는 가입 없이 동작하고, ZIP 파일 검사와 주소 검사는 회원가입 후 쓸 수 있습니다. 넣은 파일과 HTML 은 서버로 보내지 않습니다. 서버를 거치는 것은 로그인한 계정으로 하는 두 가지, 사이트 주소를 넣는 검사와 직접 켠 "계정에 저장"뿐입니다.</p>
-<!-- @/login -->
-        <ol class="flow" aria-label="검사 순서">
-          <li>검사 범위 고르기</li>
-<!-- @nologin -->
-          <li>ZIP 이나 HTML 넣기</li>
-<!-- @/nologin -->
-<!-- @login -->
-          <li>ZIP · 사이트 주소 · HTML 넣기</li>
-<!-- @/login -->
-          <li>화면별 결과와 고칠 색 보기</li>
-          <li>이어서 사람이 확인하기</li>
-        </ol>
-        <p><a class="cta" href="/try/">1단계부터 시작하기</a></p>
-        <h3 class="sub">결과 뒤에 이어서 쓰는 도구</h3>
-        <ul class="tools">
-          <li>
-            <h3><a href="/checklist/">수동 점검표</a></h3>
-            <p>키보드 조작, 대체 텍스트의 내용, 200% 확대처럼 자동 검사가 못 잡는 항목을 사람이 확인하고 기록합니다.</p>
-          </li>
-          <li>
-            <h3><a href="/first-click/">첫클릭 테스트</a></h3>
-            <p>질문과 목표 영역을 정하고 첫 선택이 목표에 모이는지 봅니다. 키보드만으로도 참여할 수 있습니다.</p>
-          </li>
-          <li>
-            <h3><a href="/reference/">레퍼런스 분석</a></h3>
-            <p>기존 프로젝트의 버튼 클래스와 팝업 구현 위치를 원문 행과 함께 찾고, 시안과 구현 화면을 픽셀로 대조합니다.</p>
-          </li>
-          <li>
-            <h3><a href="/contrast/">명암비 계산</a></h3>
-            <p>두 색의 명암비와 통과 여부를 바로 봅니다. 미달이면 바탕을 유지한 채 가장 가까운 통과 색을 제안합니다.</p>
-          </li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="why">
-        <h2 id="why">만든 이유</h2>
-        <p>
-          금융 서비스 화면을 구축·운영하면서 접근성 검수는 늘 사람이 화면을 하나씩 열어 보는 일이었습니다.
-          외주 산출물을 받을 때는 더 어렵습니다. "대비가 부족해 보인다"는 말은 수정 요청 근거가 되지 못하고,
-          2차 납품에서 무엇이 고쳐졌는지도 다시 세어야 합니다.
-        </p>
-        <p>
-          그래서 기준을 세 가지로 정했습니다. 지적은 <strong>선택자와 수치</strong>로 남기고,
-          잴 수 없는 자리는 통과시키지 않고 <strong>사람이 볼 목록</strong>으로 넘기며,
-          두 번의 검사를 <strong>같은 자리끼리 대조</strong>합니다.
-        </p>
-        <ol class="flow" aria-label="검수 흐름">
-          <li>대상 화면 열기</li>
-          <li>명암비 + 접근성 규칙 검사</li>
-          <li>위반 · 판단 불가 · 합의된 예외 분류</li>
-          <li>1차·2차 검사 대조</li>
-        </ol>
-        <dl class="facts">
-          <div>
-            <dt>담당</dt>
-            <dd>문제 정의, 판정 엔진 설계, 웹 체험판 · CLI 구현, 테스트 · CI, 배포</dd>
-          </div>
-          <div>
-            <dt>기술</dt>
-            <dd>TypeScript 판정 엔진, 프레임워크 없는 HTML · CSS · ES 모듈, axe-core, Playwright(브라우저 테스트와 자체 검사), Node test runner, GitHub Actions, Cloudflare Workers</dd>
-          </div>
-          <div>
-            <dt>배포 전</dt>
-            <dd>데스크톱 앱(Electron · React 19 · Supabase 이력)은 저장소에서 개발 중이며 이 사이트에서 내려받거나 쓸 수 없습니다</dd>
-          </div>
-          <div>
-            <dt>상태</dt>
-            <dd>개발 중인 사이드 프로젝트이며 저장소는 비공개입니다</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section aria-labelledby="structure">
-        <h2 id="structure">구조</h2>
-        <figure>
-          <img src="/assets/architecture.svg" width="1440" height="950"
-            alt="데스크톱과 CLI가 같은 판정 엔진(packages/core)을 쓰고, 결과는 검사 결과 · 명암비 이력 · 사람의 확인으로 나뉘는 구조" />
-          <figcaption>저장소 전체의 구조 설명도이며 실행 화면이 아닙니다. 이 사이트에서 쓸 수 있는 것은 같은 판정 엔진을 브라우저에서 돌리는 웹 체험판입니다. 데스크톱 앱은 배포 전입니다.</figcaption>
-        </figure>
-        <ul class="cards">
-          <li>
-            <h3>웹 체험판 · 배포됨</h3>
-            <p>지금 보고 있는 사이트입니다. 판정 엔진을 브라우저 안에서 돌려 붙여 넣은 HTML 과 두 색을 검사합니다. 서버로 보내는 것이 없습니다.</p>
-          </li>
-          <li>
-            <h3>공통 판정 엔진</h3>
-            <p>판정 로직은 의존성 없는 <code>packages/core</code> 한 곳에만 둡니다. 체험판 · CLI · 데스크톱의 결과가 갈리지 않습니다.</p>
-          </li>
-          <li>
-            <h3>CLI · 저장소에서 사용</h3>
-            <p>Playwright 로 URL 목록을 같은 엔진으로 검사합니다. 이 사이트의 모든 페이지를 PR 마다 검사하는 데 쓰고 있으며, 따로 배포하지는 않았습니다.</p>
-          </li>
-          <li>
-            <h3>데스크톱 · 개발 중</h3>
-            <p>로그인이 필요한 화면까지 직접 띄워 검사하는 Electron 앱입니다. 실제 창에서의 확인이 남아 있어 아직 배포하지 않았습니다.</p>
-          </li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="decisions">
-        <h2 id="decisions">판단 기록</h2>
-        <dl class="rules">
-          <dt>틀린 통과는 미검출보다 나쁘다</dt>
-          <dd>배경에 그림이나 그라데이션이 깔린 글자는 단일 색으로 환산할 수 없습니다. 추측한 수치 대신 <code>undeterminable</code>로 보고해 사람이 볼 목록으로 넘깁니다. 히어로·배너처럼 글자가 가장 큰 자리가 여기에 해당합니다.</dd>
-          <dt>선언된 색이 아니라 보이는 색을 적는다</dt>
-          <dd><code>opacity: .3</code>인 검은 글자는 실제로 <code>rgb(179,179,179)</code>로 보입니다. 합성까지 끝낸 색을 적어야 "검정 글씨인데 왜 미달이냐"는 반박이 나오지 않습니다.</dd>
-          <dt>고친 사람을 벌주지 않는다</dt>
-          <dd>이력 대조는 선택자로 같은 자리를 알아봅니다. 색을 열쇠에 넣으면 외주사가 색을 고친 순간 "1건 해결 + 1건 신규"가 됩니다.</dd>
-          <dt>규칙은 빌려 쓰고 골라서 켠다</dt>
-          <dd>axe-core 규칙 105개 중 WCAG A·AA에 해당하고, 바로 수정 요청으로 옮길 수 있고, 거짓 양성이 드문 60개만 켭니다. 끈 규칙은 이유와 함께 보고서에 함께 적습니다.</dd>
-          <dt>기준값은 호출하는 쪽이 정한다</dt>
-          <dd>WCAG AA(본문 4.5 · 큰 글씨 3.0)와 자체 서비스 회귀용 "아예 안 보임" 기준을 같은 엔진이 섬깁니다. 큰 글씨 분기(24px, 굵으면 18.66px)가 없으면 정당하게 통과한 제목을 전부 위반으로 잡습니다.</dd>
-<!-- @nologin -->
-          <dt>고객사 화면은 서버에 올리지 않는다</dt>
-          <dd>체험판의 검사는 이 브라우저 안에서 끝나고 서버로 보내는 것이 없습니다. 개발 중인 데스크톱 앱도 계정에는 수치·선택자·URL만 저장하고, 데이터 격리는 앱의 분기가 아니라 DB의 RLS가 지키도록 설계했습니다.</dd>
-<!-- @/nologin -->
-<!-- @login -->
-          <dt>서버에 남는 것은 사용자가 고른 것뿐이다</dt>
-          <dd>체험판의 판정은 이 브라우저 안에서 끝납니다. 주소 검사는 서버가 문서를 받아 넘기되 받아 온 내용은 저장하지 않고 주소와 결과 수치만 남깁니다. 파일 · ZIP 검사는 로그인한 사람이 동의하고 "계정에 저장"을 켠 건만 요약과 원본을 남기며, 서버는 원본을 풀거나 실행하지 않습니다. 한도와 데이터 격리는 서버의 분기가 아니라 DB의 함수와 RLS가 지킵니다.</dd>
-<!-- @/login -->
-        </dl>
-      </section>
-
-      <section aria-labelledby="verify">
-        <h2 id="verify">검증</h2>
-        <ul class="stats">
-          <li><strong>53건</strong><span>엔진 · CLI · 데스크톱 회귀 검사</span></li>
-          <li><strong>92건</strong><span>웹 체험판 규칙 · 서버 경계 · 브라우저 시나리오 검사</span></li>
-          <li><strong>7건</strong><span>브라우저 렌더링 회귀 검사</span></li>
-          <li><strong>14.50초 → 1.06초</strong><span>3G 재현 조건의 첫 안내 화면 표시(중앙값)</span></li>
-          <li><strong>47초 → 38초</strong><span>검사 범위를 유지한 CI 실행 시간(단일 비교)</span></li>
-        </ul>
-        <p class="dim">
-          렌더링 수치는 400kbps · 지연 400ms · CPU 4배 제한에서 각 3회 측정한 중앙값이며, 인증은 모의 객체를 썼습니다.
-          CI 시간은 한 번의 비교로 러너 상태에 따라 달라집니다. 데스크톱 검사는 자동 테스트만 통과한 상태이고, 실제 창과 로그인 흐름을 사람이 확인하는 단계가 남아 배포 전입니다.
-        </p>
-      </section>
-
-      <section aria-labelledby="limits">
-        <h2 id="limits">검사하지 못하는 것</h2>
-        <p>자동 검사는 접근성 위반의 일부만 잡습니다. 이 도구는 사람이 볼 자리를 좁혀 주는 도구이지 판정기가 아닙니다. 키보드 조작, 대체 텍스트의 내용, 스크린리더 전달, 200% 확대는 <a href="/checklist/">수동 점검표</a>로 사람이 확인합니다.</p>
-        <p class="note">이 도구의 통과는 웹접근성 품질인증 가능을 뜻하지 않습니다. 인증에는 전문가 심사와 사용자 심사가 포함됩니다.</p>
-        <p><a href="/guide/#scope">검사 범위 전체 보기</a></p>
-      </section>
     </main>
 
-    <footer class="foot">
-      <p>a11y-lens. 이 페이지도 PR마다 a11y-lens CLI로 검사합니다.</p>
-    </footer>
+<!-- @footer -->
   </body>
 </html>

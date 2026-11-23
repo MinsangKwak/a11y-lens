@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <script type="module" src="/history/history.js"></script>
+    <meta name="description" content="이 브라우저의 최근 검사 요약을 찾고 같은 탭의 마지막 결과를 이어 보는 작업 이력" />
+    <title>최근 작업 · A11y Lens</title>
+  </head>
+  <body class="shell">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+<!-- @nav -->
+    <main id="main">
+      <section class="hero" aria-labelledby="title">
+        <p class="eyebrow">검토의 다음 단계</p>
+        <h1 id="title">최근 작업</h1>
+        <p class="lead">이 브라우저에서 마친 검사 요약을 모았습니다. 같은 탭의 마지막 결과를 이어 보고, 수정본을 넣어 다시 비교하세요.</p>
+        <p class="hint">최근 12개 요약만 보관합니다. 원본은 보관하지 않으며 다른 브라우저와 공유되지 않습니다. 상세 결과는 같은 탭에만 남고 탭을 닫으면 사라집니다.</p>
+<!-- @login -->
+        <p class="hint">서버에 직접 저장한 검사와 원본은 <a href="/account/#saved">내 계정</a>에서 확인하세요.</p>
+<!-- @/login -->
+      </section>
+      <section aria-labelledby="work-title">
+        <div class="section-heading"><h2 id="work-title">작업 목록</h2><a class="cta" href="/try/">새 검사</a></div>
+        <div class="history-toolbar">
+          <div class="field"><label for="work-query">이름 검색</label><input id="work-query" type="search" placeholder="화면 이름이나 주소로 찾기" autocomplete="off" /></div>
+          <div class="field"><label for="work-kind">검사 방식</label><select id="work-kind"><option value="all">전체</option><option value="zip">ZIP 파일</option><option value="html">HTML</option><option value="url">사이트 주소</option><option value="sample">예제</option></select></div>
+          <button id="clear-work" class="secondary" type="button">요약 지우기</button>
+        </div>
+        <div id="work-confirm" class="history-confirm" hidden><p>이 브라우저의 검사 요약과 같은 탭의 상세 결과를 모두 지울까요?</p><button id="confirm-clear" type="button">지우기 확인</button><button id="cancel-clear" class="secondary" type="button">취소</button></div>
+        <p id="work-status" class="status" role="status" aria-live="polite"></p>
+        <ul id="work-list" class="work-list"></ul>
+        <div id="work-empty" class="empty-state" hidden><h3 id="empty-title">아직 마친 검사가 없습니다.</h3><p id="empty-note">첫 검사를 마치면 실제 결과 요약이 여기에 나타납니다.</p><a class="cta quiet" href="/try/?kind=sample">예제로 시작하기</a></div>
+      </section>
+    </main>
+<!-- @footer -->
+  </body>
+</html>
