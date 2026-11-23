@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'" />
     <meta name="description" content="샘플 화면에서 질문과 목표 영역을 정하고, 첫 선택이 목표에 모이는지 확인하는 첫클릭 테스트" />
     <title>a11y-lens 첫클릭 테스트</title>
@@ -12,20 +13,9 @@
     <link rel="stylesheet" href="/lib/tools.css" />
     <script type="module" src="/first-click/first-click.js"></script>
   </head>
-  <body class="wide">
+  <body class="shell wide">
     <a class="skip" href="#main">본문으로 건너뛰기</a>
-    <header class="top">
-      <p class="brand"><a href="/">a11y-lens</a></p>
-      <nav aria-label="사이트">
-        <ul>
-          <li><a href="/">소개</a></li>
-          <li><a href="/try/">검사</a></li>
-          <li><a href="/first-click/" aria-current="page">첫클릭</a></li>
-          <li><a href="/reference/">레퍼런스</a></li>
-          <li><a href="/guide/">안내</a></li>
-        </ul>
-      </nav>
-    </header>
+<!-- @nav -->
 
     <main id="main">
       <section class="hero" aria-labelledby="title">
@@ -98,7 +88,7 @@
     </main>
 
     <footer class="foot">
-      <p>a11y-lens · MIT 라이선스 · 이 페이지도 PR마다 a11y-lens CLI로 검사합니다</p>
+      <p>a11y-lens. 이 페이지도 PR마다 a11y-lens CLI로 검사합니다.</p>
     </footer>
   </body>
 </html>
