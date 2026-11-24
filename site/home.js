@@ -6,7 +6,7 @@ import { AA } from '/engine/thresholds.js';
 import { $ } from '/lib/dom.js';
 import { shownRatio } from '/lib/contrast-tool.js';
 import { recentWork, currentWork, appendWorkRows } from '/lib/work.js';
-import { KEYS, storageKey } from '/lib/store.js';
+import { KEYS, SESSION_KEYS, storageKey, writeSession } from '/lib/store.js';
 
 const slider = $('ruler-gray');
 
@@ -43,7 +43,10 @@ $('quick-start').addEventListener('submit', (event) => {
   const url = document.getElementById('quick-url')?.value.trim();
   if (url) {
     // 입력한 주소가 사이트 요청 기록에 남지 않도록 해시로 다음 화면에 전달한다.
-    location.assign(`/try/?kind=url#url=${encodeURIComponent(url)}`);
+    const input = new URLSearchParams({ url });
+    const intent = crypto.randomUUID();
+    if (writeSession(SESSION_KEYS.urlStart, intent)) input.set('start', intent);
+    location.assign('/try/?kind=url#' + input);
   } else {
     const kind = document.getElementById('quick-kind')?.value;
     location.assign(kind ? `/try/?kind=${kind}` : '/try/');

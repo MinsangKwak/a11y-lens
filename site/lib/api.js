@@ -3,7 +3,7 @@
 import { read, write, KEYS } from '/lib/store.js';
 import { toCache, todayKst } from '/lib/remote.js';
 
-const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const post = (path, body, signal) => fetch(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 const jsonOf = async (res) => {
   try {
@@ -104,21 +104,23 @@ export const deleteFiles = async (id) => (await post('/api/files/delete', id ? {
 export const finishScan = (scan, summary) => post('/api/scan-finish', { scan, summary }).catch(() => null);
 
 // 문서나 스타일시트를 바이트로 받는다. 실패하면 { ok: false, status, body }
-const bytesFrom = async (path, payload) => {
+const bytesFrom = async (path, payload, signal) => {
   let res;
   try {
-    res = await post(path, payload);
+    res = await post(path, payload, signal);
   } catch {
-    return { ok: false, status: 0, body: null };
+    signal?.throwIfAborted();
+    return { ok: false, status: 0, body: { error: 'fetch', reason: 'network' } };
   }
   if (!res.ok) return { ok: false, status: res.status, body: await jsonOf(res) };
   try {
     return { ok: true, bytes: new Uint8Array(await res.arrayBuffer()), headers: res.headers };
   } catch {
+    signal?.throwIfAborted();
     // 정해 둔 크기를 넘으면 서버가 흐름을 끊는다
     return { ok: false, status: 422, body: { error: 'fetch', reason: 'size' } };
   }
 };
 
-export const fetchPage = (url) => bytesFrom('/api/scan-url', { url });
-export const fetchStyle = (scan, url) => bytesFrom('/api/scan-asset', { scan, url });
+export const fetchPage = (url, signal) => bytesFrom('/api/scan-url', { url }, signal);
+export const fetchStyle = (scan, url, signal) => bytesFrom('/api/scan-asset', { scan, url }, signal);

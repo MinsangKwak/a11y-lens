@@ -16,7 +16,7 @@ export const KEYS = {
   motion: 'motion.v1',
 };
 
-export const SESSION_KEYS = { work: 'work.v1' };
+export const SESSION_KEYS = { work: 'work.v1', urlStart: 'url-start.v1', urlSalt: 'url-salt.v1' };
 
 export const read = (key, fallback) => {
   try {
@@ -54,10 +54,19 @@ export const writeSession = (key, value) => {
   }
 };
 
+export const takeSession = (key) => {
+  const value = readSession(key, null);
+  try { sessionStorage.removeItem(storageKey(key)); } catch { return null; }
+  return value;
+};
+
 export const clearWork = () => {
   let ok = true;
   try { localStorage.removeItem(storageKey(KEYS.recent)); } catch { ok = false; }
-  try { sessionStorage.removeItem(storageKey(SESSION_KEYS.work)); } catch { ok = false; }
+  try {
+    sessionStorage.removeItem(storageKey(SESSION_KEYS.work));
+    sessionStorage.removeItem(storageKey(SESSION_KEYS.urlSalt));
+  } catch { ok = false; }
   return ok;
 };
 
