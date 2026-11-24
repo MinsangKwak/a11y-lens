@@ -5,6 +5,11 @@ import { deleteAccount, deleteFiles, deleteScans, fetchMe, fetchSource, fileStat
 import { sizeText } from '/lib/limits.js';
 
 const state = $('state');
+const fromUrlScan = location.hash === '#url-scan';
+$('close-login-tab').addEventListener('click', () => {
+  window.close();
+  state.textContent = '처음 주소를 입력한 검사 탭으로 돌아가세요.';
+});
 const show = (id, on) => { $(id).hidden = !on; };
 
 // 지우는 일은 한 번 더 묻는다. 묻는 동안 초점을 확인 버튼으로 옮겨 무엇을 누르게 되는지 알린다
@@ -138,6 +143,7 @@ const refresh = async () => {
   }
   const signedIn = Boolean(me.user);
   show('signed-out', !signedIn);
+  show('return-to-checker', signedIn && fromUrlScan);
   for (const id of ['signed-in', 'records', 'leave']) show(id, signedIn);
   account = signedIn ? me : null;
   if (!signedIn) {
@@ -149,14 +155,14 @@ const refresh = async () => {
     box.replaceChildren();
     for (const p of me.providers) {
       const a = el('a', 'cta', `${p.label}로 로그인`);
-      a.href = `/api/auth/login?provider=${encodeURIComponent(p.id)}&next=${encodeURIComponent('/account/')}`;
+      a.href = `/api/auth/login?provider=${encodeURIComponent(p.id)}&next=${encodeURIComponent(fromUrlScan ? '/account/#url-scan' : '/account/')}`;
       box.append(a);
     }
     if (!me.providers.length) box.append('로그인 제공자가 아직 설정되지 않았습니다.');
     return;
   }
   const s = me.status;
-  state.textContent = '로그인했습니다.';
+  state.textContent = fromUrlScan ? '로그인했습니다. 처음 주소를 입력한 탭에서 검사를 계속하세요.' : '로그인했습니다.';
   $('who').textContent = me.user.email ? `${me.user.email} · ${s.plan === 'free' ? '무료 플랜' : s.plan}` : s.plan === 'free' ? '무료 플랜' : s.plan;
   $('m-used').textContent = `${s.used} / ${s.daily}`;
   $('m-stored').textContent = `${s.stored} / ${s.storedLimit}`;

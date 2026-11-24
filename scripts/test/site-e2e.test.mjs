@@ -145,6 +145,36 @@ test('검사 흐름: ZIP 의 화면마다 스타일을 입혀 검사하고, 못 
   await page.close();
 });
 
+test('ZIP 재검수는 직전 검사에서 상세를 열지 않은 화면도 같은 경로끼리 비교한다', async () => {
+  const { page } = await open('/try/');
+  const run = async (fileName, color) => {
+    const zip = makeZip([
+      { path: 'index.html', content: '<p>홈</p>' },
+      { path: 'about.html', content: `<p id="notice" style="background:white;color:${color}">옅은 소개 문구</p>` },
+    ]);
+    await page.setInputFiles('#pick-zip', { name: fileName, mimeType: 'application/zip', buffer: Buffer.from(zip) });
+    await page.waitForFunction((name) => document.getElementById('zip-name').textContent === name, fileName);
+    await page.click('#run');
+    await done(page);
+  };
+  try {
+    await page.uncheck('#scope-axe');
+    await page.click('#to-source');
+    await run('original.zip', '#999');
+    assert.match(await page.locator('#preview-title').innerText(), /index.html/);
+    await page.click('#again');
+    await run('edited.zip', '#111');
+    await page.locator('#pages').getByRole('button', { name: 'about.html' }).click();
+    await page.waitForFunction(() => document.getElementById('preview-title').textContent.includes('about.html'));
+    assert.equal(await page.locator('#compare').isVisible(), true, '처음 상세를 열어도 이전 ZIP의 같은 경로가 기준이 된다');
+    assert.match(await page.locator('#compare-counts').innerText(), /개선 확인 1/);
+    await page.locator('#compare-list summary').first().click();
+    assert.match(await page.locator('#compare-list').innerText(), /#notice/);
+  } finally {
+    await page.close();
+  }
+});
+
 test('검사 흐름: 주소 칸은 준비 중이라고 말하고 검사 버튼을 내놓지 않는다', async () => {
   const { page, errors } = await open('/try/');
   await page.click('#to-source');
