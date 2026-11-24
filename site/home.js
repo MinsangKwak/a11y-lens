@@ -9,7 +9,7 @@ import { recentWork, currentWork, appendWorkRows } from '/lib/work.js';
 const slider = $('ruler-gray');
 
 const badge = (node, ok, label) => {
-  node.className = `badge ${ok ? 'pass' : 'fail'}`;
+  node.dataset.verdict = ok ? 'pass' : 'fail';
   node.textContent = `${label} ${ok ? '통과' : '미달'}`;
 };
 
@@ -31,9 +31,7 @@ update();
 const showRecent = () => {
   const records = recentWork().slice(0, 2);
   appendWorkRows($('recent-work'), records);
-  $('recent-work').hidden = !records.length;
-  $('recent-empty').hidden = records.length > 0;
-  $('recent-note').hidden = !records.length;
+  $('recent-section').hidden = !records.length;
   const active = currentWork();
   $('resume-work').href = active ? '/try/?resume=1' : '/try/?kind=sample';
   $('resume-work').textContent = active ? '결과 이어보기' : '예제로 둘러보기';

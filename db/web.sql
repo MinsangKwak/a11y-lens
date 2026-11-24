@@ -1,6 +1,6 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 -- web.sql — 웹 체험판의 계정별 주소 검사 기록 · 사용량 · 동의. Supabase(Postgres) 기준.
--- schema.sql(데스크톱의 검사 이력) 뒤에 한 번 실행한다. 계정(auth.users)은 데스크톱과 같이 쓴다.
+-- Supabase 프로젝트에 이 파일을 먼저 적용하고 web-files.sql을 적용한다.
 --
 -- 통제를 Worker 의 if 문에 두지 않는다. Worker 는 로그인한 사람의 토큰으로만 부르고,
 -- 한도와 격리는 여기서 판단한다 — 토큰을 꺼내 직접 불러도 같은 한도에 걸린다.
@@ -284,7 +284,7 @@ begin
 end;
 $$;
 
--- 계정을 지운다. auth.users 를 지우면 이 파일의 표와 schema.sql 의 표(데스크톱 이력)가 함께 지워진다
+-- auth.users에서 계정을 삭제하면 연결된 웹 검사 기록도 함께 삭제된다.
 create function public.web_delete_account() returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare

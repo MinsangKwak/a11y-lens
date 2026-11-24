@@ -3,8 +3,7 @@
 // audit.ts — **안 보이는 글자를 재는 자.** 브라우저 안에서 도는 자족적 함수 한 개.
 //
 // 왜 함수 하나로 묶여 있나 — 이 함수는 소스로 직렬화되어 남의 페이지 안에서 돈다.
-// Playwright 는 page.evaluate(AUDIT, opts), Electron 은
-// executeJavaScriptInIsolatedWorld(`(${AUDIT})(...)`) 로 같은 몸을 넘긴다.
+// CLI는 Playwright의 page.evaluate로, 웹은 격리된 iframe에서 같은 함수를 실행한다.
 // 그래서 **바깥 스코프의 값을 참조할 수 없다** — import 한 상수도, 모듈 안의 헬퍼도 못 쓴다.
 // 타입은 빌드에서 사라지므로 마음껏 쓴다. 값만 안 된다.
 //

@@ -414,15 +414,36 @@ test('모바일 메뉴: 열기와 Esc 닫기, 움직임 끄기와 시스템 설�
   await page.close();
 });
 
+test('좁은 화면에서 상세 검사 기준과 검토 도구 메뉴를 키보드로 펼친다', async () => {
+  const { page, errors } = await open('/try/');
+  await page.setViewportSize({ width: 320, height: 800 });
+  const settings = page.locator('.scope-settings > summary');
+  await settings.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#level-box').isVisible(), true);
+  await page.locator('#menu-toggle').click();
+  const toolsMenu = page.locator('#site-nav details > summary');
+  await toolsMenu.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#site-nav a[href="/contrast/"]').isVisible(), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await toolsMenu.evaluate((node) => node === document.activeElement), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test('수동 점검 연결: 기존 판정은 보존하고 확인한 뒤 새 검사 대상으로 시작한다', async () => {
   const { page, errors } = await open('/try/?kind=sample');
   await runSample(page, 'before');
   await page.click('#step-next a[href^="/checklist/"]');
+  await page.locator('#keyboard-0').waitFor();
   assert.match(await page.locator('#target').inputValue(), /수정 전/);
   await page.check('#keyboard-1');
   await page.goto(base + '/try/?kind=sample');
   await runSample(page, 'after');
   await page.click('#step-next a[href^="/checklist/"]');
+  await page.locator('#keyboard-0').waitFor();
   assert.match(await page.locator('#target').inputValue(), /수정 전/);
   assert.equal(await page.isChecked('#keyboard-1'), true);
   await page.click('#apply-incoming');
