@@ -49,6 +49,23 @@
     return { sheets, imports, scripts: parsed.querySelectorAll('script').length, frames: parsed.querySelectorAll('iframe, frame').length };
   };
 
+  // 글자가 없는 이미지·컨트롤도 검사 대상이다. 실행할 스크립트만 있고 본문이 비어 있는 경우만 구분한다.
+  const initialDocumentOnly = () => {
+    const executable = [...document.scripts].some((script) => {
+      const type = script.type.split(';')[0].trim().toLowerCase();
+      return !type || type === 'module' || /^(text|application)\/(java|ecma)script$/.test(type);
+    });
+    if (!executable || !document.body || document.body.innerText.trim()) return false;
+    const nativeContent = 'img, svg, canvas, video, audio, iframe, object, embed, button, input:not([type="hidden"]), textarea, select, summary, a[href], [contenteditable]:not([contenteditable="false"])';
+    const widgetRoles = 'button link img checkbox radio switch textbox searchbox combobox listbox slider spinbutton menuitem tab progressbar meter'.split(' ');
+    const roleSelectors = widgetRoles.map((role) => `[role~="${role}"]`).join(', ');
+    const candidates = document.body.querySelectorAll(`${nativeContent}, ${roleSelectors}`);
+    for (const node of candidates) {
+      if (node.getClientRects().length && getComputedStyle(node).visibility === 'visible') return false;
+    }
+    return true;
+  };
+
   // 바깥 스코프를 쓰지 않는 함수라 소스만으로 되살릴 수 있다(지침 3장)
   const revive = (source) => new Function('return (' + source + ')')();
 
@@ -67,6 +84,7 @@
     let contrast = null;
     let axe = null;
     let probe = null;
+    let initialOnly = false;
     try {
       mount(job.html, job.styles);
       // 글꼴·배치가 자리 잡은 뒤에 잰다. 측정 중에 리플로우가 끼면 수치가 달라진다(지침 4장)
@@ -75,6 +93,7 @@
       if (document.fonts) await document.fonts.ready;
       const audit = job.scope.contrast ? revive(job.audit) : null;
       if (audit) contrast = audit(job.options);
+      if (!contrast?.scanned) initialOnly = initialDocumentOnly();
       // 직전 검사와 대조할 때만 잰다. 직전에 걸렸던 자리가 이 문서에 아직 있는지와, 있으면 지금 몇 : 1 인지 본다
       // 실측값은 같은 엔진에 넘을 수 없는 기준(22)을 줘서 모든 글자를 결과로 받는 방식으로 잰다 — 잣대만 바꾼다
       if (Array.isArray(job.probe) && job.probe.length) {
@@ -98,7 +117,7 @@
       errors.push({ stage: 'axe', message: String(error && error.message || error) });
     }
     try {
-      reply({ type: 'result', id: job.id, contrast, axe, probe, errors });
+      reply({ type: 'result', id: job.id, contrast, axe, probe, errors, initialOnly });
     } catch (error) {
       // 결과를 넘기지 못하면 부모가 "검사 중" 에 멈춘다. 실패를 알린다
       reply({ type: 'result', id: job.id, contrast: null, axe: null, errors: [{ stage: 'contrast', message: String(error && error.message || error) }] });
