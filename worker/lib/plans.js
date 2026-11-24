@@ -12,10 +12,12 @@ export const FREE = {
 };
 
 // 동의문의 내용(무엇을 보내고 무엇을 얼마나 두는지)이 바뀌면 이 값을 올린다. 올리면 모든 계정이 다시 동의한다
-export const CONSENT_VERSION = '2026-11-23';
+export const CONSENT_VERSION = '2026-11-24-render';
 
 // 주소 검사 한 번이 가져올 수 있는 양. 무료 Worker 의 하위 요청 50건 · CPU 10ms 안에 들게 잡았다
 export const LIMITS = {
+  concurrentScans: 8,
+  concurrentRenders: 2,
   pageBytes: 2 * 1024 * 1024,
   styleBytes: 512 * 1024,
   stylesPerScan: 12,
