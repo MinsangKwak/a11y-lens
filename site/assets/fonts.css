@@ -1,16 +1,8 @@
-@font-face { font-family: 'Lens Sans'; font-style: normal; font-weight: 700; font-display: optional; src: url('/assets/lens-sans-700.woff') format('woff'); }
-@font-face { font-family: 'Lens Sans'; font-style: normal; font-weight: 400; font-display: optional; src: url('/assets/lens-sans-400.woff') format('woff'); }
 @font-face {
-  font-family: 'IBM Plex Mono';
+  font-family: 'Lens Korean UI';
   font-style: normal;
   font-weight: 400;
-  font-display: optional;
-  src: url(/assets/ibm-plex-mono-2.woff) format('woff');
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: optional;
-  src: url(/assets/ibm-plex-mono-3.woff) format('woff');
+  font-display: swap;
+  src: url('/assets/lens-korean-ui.woff2') format('woff2');
+  unicode-range: U+AC00-D7A3;
 }
