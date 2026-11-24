@@ -40,6 +40,7 @@ export const rememberWork = ({ id, key, kind, report, before, probe }) => {
     review: report.findings.filter((item) => item.verdict === 'undeterminable').length + (report.axe?.review?.length ?? 0),
     contrast: report.scope.contrast, axe: report.scope.axe,
     checkedContrast: report.checks.contrast, checkedAxe: report.checks.axe,
+    noContrastText: report.checks.contrast && report.scanned === 0,
     stylesMissing: Math.max(0, (report.fetch?.stylesFound ?? 0) - (report.fetch?.stylesApplied ?? 0)),
   };
   // 오래 남는 기록에는 원본·선택자·문구·주소의 질의 문자열을 넣지 않는다.
@@ -57,10 +58,12 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
     const main = el('div');
     main.append(el('span', 'work-name', work.name));
     const at = new Date(work.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    main.append(el('span', 'work-meta', `${WORK_KINDS[work.kind]} · ${at}${work.status !== 'complete' ? ' · 검사 일부 실패' : ''}`));
+    const status = work.status === 'limited' ? ' · 초기 문서만 검사됨' : work.status !== 'complete' ? ' · 검사 일부 실패' : '';
+    main.append(el('span', 'work-meta', `${WORK_KINDS[work.kind]} · ${at}${status}`));
     row.append(main);
     const counts = el('div', 'work-counts');
-    if (work.contrast) counts.append(el('span', work.fail || work.checkedContrast === false ? 'chip fail' : 'chip', work.checkedContrast === false ? '명암비 실행 실패' : `명암비 미달 ${work.fail}`));
+    if (work.noContrastText) counts.append(el('span', 'chip unknown', '명암비 측정 대상 없음'));
+    else if (work.contrast) counts.append(el('span', work.fail || work.checkedContrast === false ? 'chip fail' : 'chip', work.checkedContrast === false ? '명암비 실행 실패' : `명암비 미달 ${work.fail}`));
     if (work.axe) counts.append(el('span', work.issues || work.checkedAxe === false ? 'chip fail' : 'chip', work.checkedAxe === false ? '규칙 실행 실패' : `규칙 위반 ${work.issues}`));
     if (work.stylesMissing) counts.append(el('span', 'chip unknown', `스타일 미반영 ${work.stylesMissing}`));
     counts.append(el('span', work.review ? 'chip unknown' : 'chip', `직접 확인 ${work.review}`));

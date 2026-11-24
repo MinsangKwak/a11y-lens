@@ -555,3 +555,53 @@ test('규칙 엔진 전송이 끊겨도 측정한 명암비를 표시하고 다�
     await page.close();
   }
 });
+
+test('렌더링된 화면을 저장해 다시 검사하면 공개 문구와 스타일은 남고 입력값은 빠진다', async () => {
+  const { page } = await open('/try/?source=rendered');
+  const target = await browser.newPage();
+  try {
+    await page.click('#to-source');
+    const help = page.locator('#rendered-import-help');
+    assert.equal(await help.evaluate((node) => node.open), true);
+    const link = help.locator('#capture-bookmark');
+    await link.waitFor({ state: 'visible' });
+    const bookmark = await link.getAttribute('href');
+    assert.ok(bookmark.startsWith('javascript:'));
+    await target.route('**/rendered-fixture', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="ko"><head><title>렌더링 예제</title>
+      <style>main { background: white } h1 { color: #aaa } .secret { display: none }</style></head>
+      <body><main></main><script>
+      document.querySelector("main").innerHTML = '<h1>로딩 뒤에 나타난 제목</h1><label for="person">이름</label><input id="person" value="PRIVATE_VALUE"><a href="/?session=PRIVATE_URL">이용 안내</a><div class="secret">PRIVATE_HIDDEN</div>';
+      </script></body></html>` }));
+    await target.goto(base + '/rendered-fixture');
+    await target.evaluate((url) => {
+      const save = document.createElement('a');
+      save.id = 'export-test';
+      save.textContent = '현재 화면 저장';
+      save.href = url;
+      document.body.append(save);
+    }, bookmark);
+    const downloaded = target.waitForEvent('download');
+    await target.click('#export-test');
+    const file = await downloaded;
+    const bytes = await readFile(await file.path());
+    const html = bytes.toString('utf8');
+    assert.match(html, /로딩 뒤에 나타난 제목/);
+    assert.match(html, /rendered-v1/);
+    assert.doesNotMatch(html, /PRIVATE_|<script\b|javascript:/i);
+    const doc = await page.evaluate((markup) => {
+      const snapshot = new DOMParser().parseFromString(markup, 'text/html');
+      return { title: snapshot.title, lang: snapshot.documentElement.lang, labelWorks: snapshot.querySelector('label')?.control === snapshot.querySelector('input') };
+    }, html);
+    assert.deepEqual(doc, { title: '렌더링 예제', lang: 'ko', labelWorks: true });
+    await help.locator('#capture-file').setInputFiles({ name: file.suggestedFilename(), mimeType: 'text/html', buffer: bytes });
+    await page.waitForFunction(() => document.querySelector('#html').value.includes('rendered-v1'));
+    await page.click('#run');
+    await done(page);
+    const summary = await page.locator('#summary').innerText();
+    assert.match(summary, /텍스트 요소 [1-9]\d*개 검사/);
+    assert.match(summary, /명암비 미달 [1-9]/);
+  } finally {
+    await target.close();
+    await page.close();
+  }
+});

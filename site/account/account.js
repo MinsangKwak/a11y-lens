@@ -38,7 +38,8 @@ const confirmStep = (prefix, start, message, run) => {
 
 const resultOf = (s) => {
   if (!s) return '검사를 마치지 못함';
-  const parts = [`글자 ${s.scanned}개`, `명암비 미달 ${s.fail}`, `판단 불가 ${s.undeterminable}`, `규칙 위반 ${s.issues}`];
+  const parts = s.scanned === 0 ? ['명암비 측정 대상 없음'] : [`텍스트 요소 ${s.scanned}개`, `명암비 미달 ${s.fail}`, `판단 불가 ${s.undeterminable}`];
+  parts.push(`규칙 위반 ${s.issues}`);
   if (s.stylesFound > s.stylesApplied) parts.push(`스타일 ${s.stylesFound - s.stylesApplied}개 미반영`);
   return parts.join(' · ');
 };

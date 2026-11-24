@@ -89,6 +89,8 @@ const save = async ({ kind, name, bytes, reports }) => {
   if (!saved.store) result.textContent = `${WHY[saved.why]?.(bytes.length) ?? '요약만 저장했습니다.'} 내 계정에서 볼 수 있습니다.`;
   else if (!saved.uploaded) result.textContent = '요약은 저장했지만 원본을 올리지 못했습니다. 내 계정에서 요약을 볼 수 있습니다.';
   else result.textContent = `결과 요약과 원본(${sizeText(bytes.length)})을 계정에 저장했습니다. 내 계정에서 보고 내려받고 지울 수 있습니다.`;
+  const initialOnly = reports.filter((report) => report.coverage === 'initial-document-only').length;
+  if (initialOnly) result.textContent += ` ${initialOnly}개 화면은 초기 문서만 검사했습니다.`;
 };
 
 export const init = async (account) => {
