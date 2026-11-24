@@ -100,6 +100,10 @@ const scan = async () => {
       $('run-url').disabled = false;
       // 반영하지 못한 스타일의 주의는 결과 단계가 report.fetch 로 그린다
       say(`${shown.host}${shown.pathname} 검사를 마쳤습니다.`);
+      if (report.status !== 'complete') {
+        say('검사 일부를 마치지 못했습니다. 결과의 실패 항목을 확인해 주세요. 계정에는 완료한 검사로 기록하지 않았습니다.');
+        return;
+      }
       const count = (v) => report.findings.filter((f) => f.verdict === v).length;
       // 서버에는 수치만 보낸다. 선택자와 글귀는 이 창에만 있다
       finishScan(scanId, {
@@ -110,6 +114,10 @@ const scan = async () => {
         stylesFound: info.stylesFound,
         stylesApplied: info.stylesApplied,
       });
+    },
+    failed: () => {
+      $('run-url').disabled = false;
+      say('검사 결과를 받지 못했습니다. 원본을 확인한 뒤 다시 시도해 주세요.');
     },
   });
   if (!started) {
@@ -131,7 +139,11 @@ export const init = async (given) => {
   tools = given;
   $('url-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    scan();
+    scan().catch(() => {
+      $('run-url').disabled = false;
+      say('문서나 스타일시트를 확인하지 못했습니다. 잠시 뒤 다시 검사해 주세요.');
+    });
   });
   await refresh();
 };
+

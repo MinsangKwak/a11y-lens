@@ -45,6 +45,13 @@ const open = async (base, path, context) => {
   return { page, errors };
 };
 
+// 사용량은 상단 메뉴의 "사용량" 을 펼쳐야 보인다. 사람이 누르는 길 그대로 연 뒤에 읽는다
+const usage = async (page) => {
+  const box = page.locator('details.account-usage');
+  if (!(await box.evaluate((node) => node.open))) await box.locator('summary').click();
+  return page.locator('.plan-usage');
+};
+
 // 로그인 제공자 화면은 띄울 수 없다. 제공자로 넘어가기 직전까지 가서 검증값 쿠키를 받고,
 // 제공자가 "로그인 성공" 으로 돌려보낸 것처럼 돌아오는 주소를 직접 연다
 const signIn = async () => {
@@ -79,7 +86,7 @@ test('로그인 전: 주소 검사 대신 로그인 길을 보여 주고 요금�
   await page.check('input[name="kind"][value="url"]');
   assert.equal(await page.locator('#url-form').isHidden(), true);
   assert.equal(await page.locator('#url-gate').isVisible(), true);
-  assert.match(await page.locator('.plan-usage').innerText(), /로그인하면/);
+  assert.match(await (await usage(page)).innerText(), /로그인하면/);
   await page.goto(on.base + '/pricing/');
   assert.match(await page.locator('table.plans').innerText(), /하루 5회/);
   assert.match(await page.locator('main').innerText(), /결제할 수 있는 요금제는 아직 없습니다/);
@@ -94,7 +101,7 @@ test('파일을 고르는 페이지는 로그인이 켜져도 서버와 통신�
   const { page, errors } = await open(on.base, '/reference/');
   const before = world.calls.length;
   assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
-  assert.equal(await page.locator('.plan-usage').isVisible(), true, '사용량은 남겨 둔 값으로 그린다');
+  assert.equal(await (await usage(page)).isVisible(), true, '사용량은 남겨 둔 값으로 그린다');
   await page.waitForTimeout(300);
   assert.equal(world.calls.length, before);
   assert.deepEqual(errors, []);
@@ -132,7 +139,7 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   const notes = await page.locator('#source-notes').innerText();
   assert.match(notes, /스타일시트 2개 중 1개를 반영하지 못했습니다/, '인쇄용은 세지 않고, 받지 못한 한 장은 경고한다');
   assert.match(notes, /스크립트 1개는 실행하지 않았습니다/);
-  assert.match(await page.locator('.plan-usage').innerText(), /오늘 주소 검사 1 \/ 5/);
+  assert.match(await (await usage(page)).innerText(), /오늘 주소 검사 1 \/ 5/);
 
   // 서버에 남은 것은 호스트 · 경로 · 수치뿐이다
   await page.goto(on.base + '/account/');
@@ -169,7 +176,7 @@ test('한도를 다 쓰면 대상 사이트에 요청하지 않고 언제 다시
   await page.press('#url', 'Enter');
   await page.waitForFunction(() => document.getElementById('url-status').textContent.includes('자정'));
   assert.equal(world.sent('site.example.com').length, before);
-  assert.match(await page.locator('.plan-usage').innerText(), /오늘 횟수를 모두 썼습니다/);
+  assert.match(await (await usage(page)).innerText(), /오늘 횟수를 모두 썼습니다/);
   // 걸러지는 주소는 이유를 말한다
   await page.fill('#url', 'http://192.168.0.1/admin');
   await page.press('#url', 'Enter');

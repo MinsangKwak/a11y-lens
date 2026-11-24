@@ -15,7 +15,7 @@ if (!(await stat(join(root, 'index.html')).catch(() => null))) {
   throw new Error('dist/site 가 없습니다. node scripts/build-site.mjs 를 먼저 실행하세요.');
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff': 'font/woff' };
 const server = createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   if (path.endsWith('/')) path += 'index.html';
@@ -68,7 +68,7 @@ test('검사 흐름: 범위 → 대상 → 결과 순서로 열리고, 수정본
   assert.equal(await page.evaluate(() => document.activeElement.id), 'step-source-title', '새 단계의 제목으로 초점이 간다');
   assert.match(await page.locator('#scope-recap').innerText(), /명암비\(본문 4\.5 : 1 · 큰 글씨 3 : 1\) \+ 접근성 규칙 60개/);
   await runSample(page, 'before');
-  assert.equal(await page.locator('#steps li[aria-current="step"]').count(), 2, '결과와 이어서 확인이 함께 켜진다');
+  assert.equal(await page.locator('#steps li[aria-current="step"]').count(), 1, '지금 단계는 한 곳에만 표시한다');
   const first = await page.locator('#contrast').innerText();
   assert.match(first, /추천색 #767676/, '흰 바탕 #999 안내 문구에 #767676 을 제안한다');
   assert.equal(await page.locator('#compare').isHidden(), true, '첫 검사는 대조할 것이 없다');
@@ -298,9 +298,9 @@ test('첫 화면: 잣대를 한 단계 옅게 옮기면 본문 기준에서 미�
 });
 
 test('메뉴: 모든 페이지에 같은 메뉴가 있고 현재 위치를 알린다', async () => {
-  for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/guide/']) {
+  for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/history/', '/guide/']) {
     const { page } = await open(path);
-    assert.equal(await page.locator('.side nav a').count(), 7, path);
+    assert.equal(await page.locator('.side nav a').count(), 8, path);
     assert.equal(await page.locator('.side nav a[aria-current="page"]').getAttribute('href'), path, path);
     await page.close();
   }
@@ -336,6 +336,112 @@ test('수동 점검표: 판정이 새로고침 뒤에도 남고 안내에서 지
   await page.click('#clear-confirm');
   await page.goto(base + '/checklist/');
   assert.equal(await page.isChecked('#keyboard-0'), true, '미확인으로 돌아간다');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+
+
+test('작업 이어보기: 홈에서 마지막 결과를 열고 원본 없이 보고서를 보며 수정본을 비교한다', async () => {
+  const { page, errors } = await open('/try/?kind=sample');
+  await runSample(page, 'before');
+  await page.goto(base + '/');
+  assert.equal(await page.locator('#recent-work .work-row').count(), 1);
+  assert.equal(await page.locator('#resume-work').innerText(), '결과 이어보기');
+  await page.click('#resume-work');
+  // 눌러서 넘어간 화면이 결과를 다시 그릴 때까지 기다린다. 바로 재면 이동 전 화면을 본다
+  await page.waitForURL('**/try/?resume=1');
+  await page.waitForSelector('#step-result:not([hidden])');
+  assert.equal(await page.locator('#step-result').isVisible(), true);
+  assert.equal(await page.locator('#preview-empty').isVisible(), true);
+  assert.equal(await page.locator('#target').isHidden(), true);
+  assert.equal(await page.locator('#download').isEnabled(), true);
+  await page.click('#again');
+  await runSample(page, 'after');
+  assert.match(await page.locator('#compare-counts').innerText(), /개선 확인 [1-9]/);
+  await page.goto(base + '/history/');
+  assert.equal(await page.locator('#work-list .work-row').count(), 2);
+  await page.fill('#work-query', '수정 후');
+  assert.equal(await page.locator('#work-list .work-row').count(), 1);
+  await page.click('#clear-work');
+  await page.click('#confirm-clear');
+  assert.equal(await page.locator('#work-list .work-row').count(), 0);
+  await page.goto(base + '/try/?resume=1');
+  assert.match(await page.locator('#scope-status').innerText(), /이어 볼 상세 결과가 없습니다/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('결과 분류: 선택자 검색과 판정 필터를 함께 쓰고 근거 마크업을 펼친다', async () => {
+  const { page, errors } = await open('/try/?kind=sample');
+  await runSample(page, 'before');
+  // 엔진이 내는 선택자는 클래스가 아니라 경로다. 흐린 안내 문구(.note)의 경로로 찾는다
+  await page.fill('#result-query', 'p:nth-of-type(1)');
+  assert.equal(await page.locator('#contrast > li:visible').count(), 1);
+  await page.click('[data-filter="undeterminable"]');
+  assert.equal(await page.locator('#contrast > li:visible').count(), 0);
+  assert.match(await page.locator('#result-count').innerText(), /0개 표시/);
+  await page.fill('#result-query', '');
+  await page.click('[data-filter="fail"]');
+  assert.equal(await page.locator('#contrast > li.undeterminable:visible').count(), 0);
+  assert.equal(await page.locator('#result-filters button[aria-pressed="true"]').count(), 1);
+  const evidence = page.locator('#issues details').first();
+  await evidence.locator('summary').click();
+  assert.match(await evidence.locator('code').innerText(), /</);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('모바일 메뉴: 열기와 Esc 닫기, 움직임 끄기와 시스템 설정을 반영한다', async () => {
+  const { page, errors } = await open('/');
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.locator('#site-nav').isHidden(), true);
+  await page.click('#menu-toggle');
+  assert.equal(await page.locator('#site-nav').isVisible(), true);
+  await page.locator('#site-nav a').first().focus();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#site-nav').isHidden(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-toggle');
+  await page.click('#motion-toggle');
+  assert.equal(await page.locator('html').getAttribute('data-motion'), 'off');
+  await page.reload();
+  assert.equal(await page.locator('#motion-toggle').getAttribute('aria-pressed'), 'true');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // 시스템 설정의 변경 알림은 다음 틱에 온다
+  await page.waitForSelector('#motion-toggle:disabled');
+  assert.equal(await page.locator('#motion-toggle').isDisabled(), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('수동 점검 연결: 기존 판정은 보존하고 확인한 뒤 새 검사 대상으로 시작한다', async () => {
+  const { page, errors } = await open('/try/?kind=sample');
+  await runSample(page, 'before');
+  await page.click('#step-next a[href^="/checklist/"]');
+  assert.match(await page.locator('#target').inputValue(), /수정 전/);
+  await page.check('#keyboard-1');
+  await page.goto(base + '/try/?kind=sample');
+  await runSample(page, 'after');
+  await page.click('#step-next a[href^="/checklist/"]');
+  assert.match(await page.locator('#target').inputValue(), /수정 전/);
+  assert.equal(await page.isChecked('#keyboard-1'), true);
+  await page.click('#apply-incoming');
+  await page.click('#reset-confirm');
+  assert.match(await page.locator('#target').inputValue(), /수정 후/);
+  assert.equal(await page.isChecked('#keyboard-0'), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('시안 비교 바로가기: 연결한 탭을 열고 Home과 End로 이동한다', async () => {
+  const { page, errors } = await open('/reference/#design');
+  assert.equal(await page.locator('#tab-design').getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('#panel-design').isVisible(), true);
+  await page.focus('#tab-design');
+  await page.keyboard.press('Home');
+  assert.equal(await page.locator('#tab-code').getAttribute('aria-selected'), 'true');
+  await page.keyboard.press('End');
+  assert.equal(await page.locator('#tab-design').getAttribute('aria-selected'), 'true');
   assert.deepEqual(errors, []);
   await page.close();
 });
