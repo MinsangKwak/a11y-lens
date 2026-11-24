@@ -120,6 +120,14 @@
 .preview-empty { padding: 2rem 1.5rem; background: var(--bg); border: 1px dashed var(--edge);  }
 .preview-empty p { color: var(--dim); font-size: .875rem; }
 .results { min-width: 0; }
+.document-review { margin-block: 1.5rem; padding-block: .5rem; border-block: 1px solid var(--line); }
+.document-review > summary { padding-block: .75rem; cursor: pointer; font-weight: 700; }
+.document-review label { display: block; margin-block: .75rem .25rem; }
+.document-review select { max-width: 100%; }
+.document-review .list { list-style: decimal; padding-inline-start: 2rem; }
+.document-review .list li { padding-block: .625rem; }
+.document-review .list p { margin-block: .25rem; }
+.document-review .list button { margin-block: .25rem; }
 .results > h3 { margin-top: 0; }
 .results h4 { margin-top: 2rem; }
 .result-search { margin: 1.5rem 0 1rem; }
