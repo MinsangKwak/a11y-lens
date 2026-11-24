@@ -12,13 +12,13 @@ const TYPES = { page: ['text/html', 'application/xhtml+xml'], style: ['text/css'
 
 // 이름이 가리키는 주소를 직접 물어 본다. fetch 는 어디로 붙었는지 알려 주지 않는다.
 // 물어본 뒤 답이 바뀌는 틈(DNS 리바인딩)은 남는다 — docs/DEPLOY.md 의 한계에 적는다
-const resolvePublic = async (host, deps, seen) => {
+const resolvePublic = async (host, deps, seen, signal) => {
   if (seen.has(host)) return seen.get(host);
   let verdict;
   try {
     const answers = [];
     for (const type of ['A', 'AAAA']) {
-      const res = await deps.fetch(`${DOH}?name=${encodeURIComponent(host)}&type=${type}`, { headers: { accept: 'application/dns-json' } });
+      const res = await deps.fetch(`${DOH}?name=${encodeURIComponent(host)}&type=${type}`, { headers: { accept: 'application/dns-json' }, signal });
       if (!res.ok) throw new Error('dns');
       const body = await res.json();
       // 0 은 정상, 3 은 없는 이름이다. 그 밖의 실패는 판단할 수 없으므로 막는다
@@ -35,20 +35,20 @@ const resolvePublic = async (host, deps, seen) => {
 };
 
 // 정해 둔 크기를 넘으면 흐름을 끊는다. 본문을 다 받아 놓고 재면 이미 메모리를 쓴 뒤다
-const capped = (body, cap, done) => {
+const capped = (body, cap, signal, done) => {
   let total = 0;
-  return body.pipeThrough(new TransformStream({
+  const stream = new TransformStream({
     transform(chunk, controller) {
       total += chunk.byteLength;
       if (total > cap) {
-        done();
         controller.error(new Error('size'));
         return;
       }
       controller.enqueue(chunk);
     },
-    flush() { done(); },
-  }));
+  });
+  body.pipeTo(stream.writable, { signal }).then(done, done);
+  return stream.readable;
 };
 
 // kind: 'page' | 'style'. 성공하면 { ok, body, finalUrl, charset }, 실패하면 { ok: false, reason }
@@ -69,12 +69,12 @@ export const fetchPublic = async (raw, kind, { deps, selfHost }) => {
   for (let hop = 0; hop <= LIMITS.redirects; hop += 1) {
     const checked = checkUrl(target, selfHost);
     if (!checked.ok) return fail(checked.reason);
-    const resolved = await resolvePublic(checked.url.hostname, deps, seen);
-    if (!resolved.ok) return fail(resolved.reason);
+    const resolved = await resolvePublic(checked.url.hostname, deps, seen, abort.signal);
+    if (!resolved.ok) return fail(abort.signal.aborted ? 'timeout' : resolved.reason);
 
     let res;
     try {
-      res = await deps.fetch(checked.url.href, {
+      res = await deps.fetch(checked.url.href.split('#', 1)[0], {
         redirect: 'manual',
         signal: abort.signal,
         // 쿠키·인증은 보내지 않는다. 로그인한 화면이 아니라 누구에게나 보이는 화면을 잰다
@@ -109,7 +109,7 @@ export const fetchPublic = async (raw, kind, { deps, selfHost }) => {
       return fail(res.body ? 'size' : 'network');
     }
     const charset = params.find((p) => p.startsWith('charset='))?.slice(8).replace(/["']/g, '') ?? '';
-    return { ok: true, body: capped(res.body, cap, stop), finalUrl: checked.url.href, charset: /^[\w.:-]{1,40}$/.test(charset) ? charset : '' };
+    return { ok: true, body: capped(res.body, cap, abort.signal, stop), finalUrl: checked.url.href, charset: /^[\w.:-]{1,40}$/.test(charset) ? charset : '' };
   }
   return fail('redirects');
 };
