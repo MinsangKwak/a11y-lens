@@ -5,35 +5,46 @@ const header = document.getElementById('site-header');
 const toggle = document.getElementById('menu-toggle');
 const nav = document.getElementById('site-nav');
 if (header && toggle && nav) {
-  header.classList.add('menu-ready');
-  toggle.hidden = false;
+  const panels = [...header.querySelectorAll('details')];
+  const closePanels = () => panels.forEach((panel) => { panel.open = false; });
   const setOpen = (open) => {
     header.dataset.menuOpen = String(open);
     toggle.setAttribute('aria-expanded', String(open));
     toggle.textContent = open ? '메뉴 닫기' : '메뉴';
-    if (open) header.querySelector('details')?.removeAttribute('open');
   };
-  toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+  header.classList.add('menu-ready');
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    closePanels();
+    setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+  header.querySelector('.masthead-account')?.addEventListener('toggle', (event) => {
+    if (event.currentTarget.open) setOpen(false);
+  });
   header.addEventListener('keydown', (event) => {
-    const usage = header.querySelector('details[open]');
-    if (event.key === 'Escape' && usage) {
-      usage.open = false;
-      usage.querySelector('summary').focus();
-      return;
-    }
-    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+    if (event.key !== 'Escape') return;
+    const panel = header.querySelector('details[open]');
+    if (panel) {
+      panel.open = false;
+      panel.querySelector('summary').focus();
+    } else if (toggle.getAttribute('aria-expanded') === 'true') {
       setOpen(false);
       toggle.focus();
     }
   });
   document.addEventListener('click', (event) => {
     if (!header.contains(event.target)) {
+      closePanels();
       setOpen(false);
-      header.querySelector('details')?.removeAttribute('open');
     }
   });
-  // 화면을 줄였을 때 메뉴 안의 초점이 감춰지지 않게 열린 상태로 전환한다.
-  const mobile = matchMedia('(max-width: 68rem)');
+  header.addEventListener('focusout', (event) => {
+    if (!event.relatedTarget) return;
+    const panel = event.target.closest('details[open]');
+    if (panel && !panel.contains(event.relatedTarget)) panel.open = false;
+    if (!header.contains(event.relatedTarget)) setOpen(false);
+  });
+  const mobile = matchMedia('(max-width: 64rem)');
   mobile.addEventListener('change', () => setOpen(mobile.matches && nav.contains(document.activeElement)));
 }
 

@@ -1,52 +1,57 @@
-.bar { display: block; height: 8px; border: 1px solid var(--edge); border-radius: 4px; overflow: hidden; background: var(--surface); }
+.bar { display: block; height: .4rem; overflow: hidden; background: var(--line); }
 .bar span { display: block; height: 100%; background: var(--accent); }
-/* 다 찼을 때는 색과 함께 빗금으로도 알린다 */
 .bar span.full { background: repeating-linear-gradient(135deg, var(--fail) 0 4px, var(--surface) 4px 6px); }
-.plan-usage .links { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 0; }
+.plan-usage .links { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: .25rem 0 0; }
 .plan-usage .links a { display: inline-flex; align-items: center; min-height: var(--tap); }
-
-/* 주소 검사 */
-.url-scan { padding: 24px 0; border-bottom: 1px solid var(--line); }
-.url-scan form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 0 0 8px; }
-.url-scan .field { flex: 1 1 320px; }
+.url-scan { padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
+.url-scan form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; margin: 0 0 .5rem; }
+.url-scan .field { flex: 1 1 20rem; }
 .url-scan input { width: 100%; }
-.notes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
-.notes li { padding: 8px 12px; border-left: 4px solid var(--line); background: var(--surface); color: var(--dim); }
-.notes li.warn { border-left-color: var(--unknown); color: var(--fg); }
+.notes { list-style: none; margin: .5rem 0 0; padding: 0; font-size: .875rem; color: var(--dim); }
+.notes li { padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.notes li.warn { color: var(--unknown); }
 
-/* 동의 창 */
-dialog.consent { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px; color: var(--fg); background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; }
-dialog.consent::backdrop { background: rgba(0, 0, 0, .6); }
-dialog.consent h2 { font-size: 20px; margin-bottom: 12px; }
-dialog.consent h2:focus { outline: none; }
-dialog.consent dl { margin: 0 0 16px; }
-dialog.consent dt { font-weight: 700; margin-top: 12px; }
-dialog.consent dd { margin: 4px 0 0; color: var(--dim); }
-dialog.consent .row-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+dialog.consent {
+  width: min(35rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--fg);
+  border-radius: 0;
+}
+dialog.consent::backdrop { background: rgb(21 31 30 / .58); }
+dialog.consent h2 { margin-bottom: 1rem; font-size: 1.375rem; }
+dialog.consent dl { margin: 0 0 1rem; }
+dialog.consent dt { font-weight: 700; margin-top: .75rem; }
+dialog.consent dd { margin: .25rem 0 0; color: var(--dim); }
+dialog.consent .row-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; }
 
-/* 요금제 */
-.plans { width: 100%; border-collapse: collapse; font-size: 15px; }
-.plans caption { text-align: left; color: var(--dim); font-size: 14px; padding-bottom: 8px; }
-.plans th, .plans td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
-.plans thead th { font-size: 18px; }
+.plans { width: 100%; min-width: 38rem; border-collapse: collapse; font-size: .9375rem; }
+.plans caption { text-align: left; }
+.plans th, .plans td { text-align: left; vertical-align: top; padding: 1rem; border-bottom: 1px solid var(--line); }
+.plans th:first-child { width: 26%; padding-left: 0; }
+.plans thead th { border-top: 2px solid var(--fg); color: var(--fg); }
+.plans tbody th { font-weight: 600; }
 .plans td { color: var(--dim); }
-.plans .now { color: var(--fg); font-weight: 700; }
+.plans :is(th, td):nth-child(2) { background: var(--bg); color: var(--fg); }
+.plans .now { font-weight: 700; }
 .scroll { overflow-x: auto; }
-.tag-soon, .tag-now { display: inline-flex; margin-left: 8px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 13px; font-weight: 700; vertical-align: middle; }
-.tag-soon { color: var(--dim); border-style: dashed; }
-.tag-now { color: var(--pass); }
+.scroll + .dim { margin-top: .875rem; }
+.tag-soon, .tag-now { display: inline-block; margin-left: .5rem; font-size: .75rem; font-weight: 600; vertical-align: middle; }
+.tag-soon { color: var(--dim); }
+.tag-now { color: var(--accent-dark); }
 
-/* 내 계정 */
-.account-box { padding: 0; background: var(--surface); border: 0; }
-.account-box .cta { margin-top: 0; }
-.history td button, .history th button { margin: 0; }
+.account-box { max-width: 51rem; }
+.account-box .cta { margin: 0 .5rem .5rem 0; }
+.account-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#signed-in h3 { margin-top: 2rem; }
+.history { min-width: 34rem; }
 .history .num { font-variant-numeric: tabular-nums; }
-.danger { border-color: var(--fail); }
+.save-box { max-width: 48rem; margin: 1rem 0; }
+.save-box .hint { margin: .5rem 0 0; }
 
-/* display 를 정한 요소는 hidden 속성이 듣지 않는다. 숨긴 것은 숨겨져 있어야 한다 */
-.url-scan form[hidden], .plan-usage [hidden], .account-box [hidden] { display: none; }
-
-/* 검사 화면의 "계정에 저장" 선택. 켜야만 서버로 가는 선택이라 실행 버튼 바로 위에 둔다 */
-.save-box { max-width: 760px; margin: 16px 0; }
-.save-box .hint { margin: 8px 0 0; }
-
+@media (max-width: 40rem) {
+  .account-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plans th, .plans td { padding: .875rem .625rem; }
+}

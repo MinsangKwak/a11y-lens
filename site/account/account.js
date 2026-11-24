@@ -199,7 +199,7 @@ confirmStep('fclear', $('fclear'), '저장한 파일 검사의 기록과 원본�
   return ok ? '파일 기록과 원본을 전부 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
 });
 
-confirmStep('leave', $('leave-start'), '계정과 서버에 남은 기록을 전부 지웁니다. 데스크톱 앱의 검사 이력도 함께 지워지며 되돌릴 수 없습니다.', async () => {
+confirmStep('leave', $('leave-start'), '계정과 이 계정에 연결된 모든 검사 기록 및 원본 파일을 지웁니다. 이전에 저장한 기록도 함께 삭제되며 복구할 수 없습니다.', async () => {
   const ok = await deleteAccount();
   if (ok) await refresh();
   return ok ? '계정을 지웠습니다.' : '계정을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';

@@ -10,37 +10,39 @@
     <meta name="description" content="a11y-lens 웹 체험판의 로그인, 주소 검사 사용량, 서버에 남은 검사 기록과 삭제" />
     <title>a11y-lens 내 계정</title>
     <link rel="stylesheet" href="/site.css" />
-    <link rel="stylesheet" href="/try/try.css" />
     <link rel="stylesheet" href="/lib/tools.css" />
     <script type="module" src="/account/account.js"></script>
   </head>
-  <body class="shell">
+  <body class="shell tool-page">
     <a class="skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
-      <section class="hero" aria-labelledby="title">
+      <header class="tool-heading" aria-labelledby="title">
         <h1 id="title">내 계정</h1>
-        <p class="lead">주소 검사는 로그인한 계정으로만 합니다. 어느 주소를 언제 검사했는지, 그리고 저장을 켠 파일 · ZIP 검사의 요약과 원본이 계정에 남고, 여기서 보고 지울 수 있습니다.</p>
+        <p class="lead">주소 검사 사용량과 계정에 저장한 검사 기록을 확인하고 관리하세요.</p>
         <p id="state" class="status" role="status" aria-live="polite">계정 상태를 확인하는 중입니다…</p>
-      </section>
+      </header>
 
       <section id="signed-out" aria-labelledby="login-title" hidden>
         <h2 id="login-title">로그인</h2>
         <div class="account-box">
           <p id="providers"></p>
-          <ul class="plain">
-            <li>로그인하면 로그인 제공자가 넘겨주는 이메일 주소와 프로필 정보(이름 · 사진 주소)가 계정에 저장됩니다. 이 사이트는 그중 이메일 주소만 이 화면에 보여 줍니다.</li>
-            <li>한 계정은 한 곳에서만 쓸 수 있습니다. 다른 기기나 브라우저에서 새로 로그인하면 앞선 로그인은 끝납니다.</li>
-            <li>로그인만으로는 검사 기록이 남지 않습니다. 주소 검사를 처음 할 때, 그리고 파일 · ZIP 검사에서 "계정에 저장"을 처음 켤 때 무엇이 서버에 남는지 보여 주고 따로 동의를 받습니다.</li>
-            <li>ZIP 파일 검사와 주소 검사는 회원만 쓸 수 있습니다. HTML 붙여넣기 검사와 나머지 도구는 로그인하지 않아도 그대로 쓸 수 있고, 그때는 아무것도 서버로 가지 않습니다.</li>
-          </ul>
+          <details class="tool-details">
+            <summary>로그인 정보와 검사 기록 보관</summary>
+            <ul class="plain">
+              <li>로그인하면 로그인 제공자가 넘겨주는 이메일 주소와 프로필 정보(이름 · 사진 주소)가 계정에 저장됩니다. 이 사이트는 그중 이메일 주소만 이 화면에 보여 줍니다.</li>
+              <li>한 계정은 한 곳에서만 쓸 수 있습니다. 다른 기기나 브라우저에서 새로 로그인하면 앞선 로그인은 끝납니다.</li>
+              <li>로그인만으로는 검사 기록이 남지 않습니다. 주소 검사를 처음 할 때, 그리고 파일 · ZIP 검사에서 "계정에 저장"을 처음 켤 때 무엇이 서버에 남는지 보여 주고 따로 동의를 받습니다.</li>
+              <li>ZIP 파일 검사와 주소 검사는 회원만 쓸 수 있습니다. HTML 붙여넣기 검사와 나머지 도구는 로그인하지 않아도 그대로 쓸 수 있고, 그때는 아무것도 서버로 가지 않습니다.</li>
+            </ul>
+          </details>
         </div>
       </section>
 
       <section id="signed-in" aria-labelledby="me-title" hidden>
         <h2 id="me-title">사용량</h2>
-        <dl class="metrics">
+        <dl class="metrics account-metrics">
           <div><dt>오늘 주소 검사</dt><dd id="m-used">0 / 0</dd></div>
           <div><dt>보관 기록</dt><dd id="m-stored">0 / 0</dd></div>
           <div><dt>추가 검사권</dt><dd id="m-bonus">0회</dd></div>
@@ -48,7 +50,7 @@
         </dl>
         <p class="dim" id="who"></p>
         <h3 id="linked-title">연결된 로그인</h3>
-        <p class="dim">한 사람이 한 계정만 쓰도록, 같은 이메일의 로그인은 자동으로 이 계정에 묶입니다. 이메일이 다르거나 이메일을 주지 않는 로그인은 여기서 직접 이어 주세요. 이어 두면 어느 것으로 로그인해도 같은 사용량과 기록을 씁니다.</p>
+        <p class="dim">같은 이메일로 로그인하면 기록과 사용량을 함께 씁니다. 이메일이 다르거나 제공되지 않는 로그인은 여기에서 연결하세요.</p>
         <ul id="linked" class="checks" aria-labelledby="linked-title"></ul>
         <div class="row-actions">
           <a class="cta quiet" href="/pricing/">요금제 보기</a>
@@ -96,7 +98,7 @@
 
       <section id="leave" aria-labelledby="leave-title" hidden>
         <h2 id="leave-title">계정 지우기</h2>
-        <p>계정과 함께 검사 기록, 저장한 원본, 사용량, 동의 기록이 서버에서 지워집니다. 같은 계정으로 데스크톱 앱을 썼다면 그 검사 이력도 함께 지워집니다. 되돌릴 수 없습니다.</p>
+        <p>이 계정에 연결된 모든 검사 기록과 원본 파일, 사용량, 동의 기록을 서버에서 삭제합니다. 이전에 저장한 기록도 함께 삭제되며 복구할 수 없습니다.</p>
         <div class="row-actions">
           <button id="leave-start" type="button" class="secondary danger">계정 지우기</button>
           <button id="leave-confirm" type="button" hidden>계정 지우기 확인</button>
