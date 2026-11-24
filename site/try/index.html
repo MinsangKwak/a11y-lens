@@ -123,8 +123,10 @@
 <!-- @login -->
           <div id="url-gate" class="pending-box">
             <p class="drop-title">주소 검사는 로그인한 계정으로 합니다</p>
-            <p>사이트 주소를 넣으면 서버가 그 화면의 HTML 과 스타일시트를 받아 오고, 이 브라우저가 같은 엔진으로 잽니다.</p>
-            <p><a class="cta" href="/account/">로그인하러 가기</a></p>
+            <p>공개 사이트의 주소를 입력하면 본문과 스타일을 가져옵니다. 로딩 후에 본문이 나타나는 사이트는 클라우드 브라우저에서 화면을 그려 검사합니다.</p>
+            <p><a id="url-login" class="cta" href="/account/#url-scan" target="_blank" rel="noopener noreferrer">로그인하기 (새 탭)</a></p>
+            <p id="url-login-note" class="hint" hidden>입력한 주소는 이 탭에 남습니다. 로그인 후 이 탭으로 돌아오세요.</p>
+            <button id="url-login-refresh" class="secondary" type="button" hidden>로그인 상태 확인</button>
           </div>
           <form id="url-form" class="url-form" novalidate hidden>
             <div class="field">
@@ -133,10 +135,10 @@
             </div>
             <button id="run-url" type="submit">주소로 검사하기</button>
           </form>
-          <p id="url-note" class="hint">누구에게나 보이는 화면만 받아 옵니다. 스크립트는 실행하지 않으므로 스크립트가 그리는 화면은 검사에 들어가지 않고, 그림 · 글꼴도 불러오지 않습니다. 검사한 주소와 결과 수치는 계정에 남습니다.</p>
+          <p id="url-note" class="hint">검사할 화면의 전체 주소를 넣으세요. React 등 스크립트로 본문을 그리는 사이트는 로그인하지 않은 클라우드 브라우저에서 엽니다. 검사한 사이트·경로와 결과 수치는 계정에 남습니다.</p>
           <p id="url-status" class="status" role="status" aria-live="polite"></p>
 <!-- @/login -->
-          <p class="source-alternative">주소 검사에서 화면이 비어 있나요? <button id="url-rendered-import" type="button" class="secondary">렌더링된 화면 가져오기</button></p>
+          <p class="source-alternative">특정 조작 후의 화면을 검사하려면 <button id="url-rendered-import" type="button" class="secondary">렌더링된 화면 가져오기</button></p>
         </div>
 
         <div id="kind-html" class="kind-panel" hidden>
@@ -289,9 +291,9 @@
         <p>주소로 검사하면 ZIP · HTML 검사와 달리 서버를 거칩니다. 무엇이 가고 무엇이 남는지 적었습니다.</p>
         <dl>
           <dt>서버로 가는 것</dt>
-          <dd>입력한 주소입니다. 서버가 그 주소의 HTML 과 스타일시트를 받아 이 브라우저로 넘깁니다.</dd>
+          <dd>입력한 전체 주소를 서버로 보냅니다. 동적 화면은 Cloudflare의 격리된 브라우저에서 해당 주소로 이동해 같은 출처의 스크립트를 실행합니다. 검사할 사이트에 내 로그인 정보는 보내지 않습니다.</dd>
           <dt>서버에 남는 것</dt>
-          <dd>검사한 주소의 호스트와 경로(물음표 뒤는 남기지 않습니다), 검사 시각, 결과 수치(검사한 글자 수 · 명암비 미달 · 판단 불가 · 규칙 위반 건수 · 반영한 스타일시트 수)가 계정에 남습니다.</dd>
+          <dd>검사한 주소의 호스트와 경로(질의 문자열과 해시 경로는 제외), 검사 시각, 결과 수치(검사한 글자 수 · 명암비 미달 · 판단 불가 · 규칙 위반 건수 · 반영한 스타일시트 수)가 계정에 남습니다.</dd>
           <dt>남지 않는 것</dt>
           <dd>받아 온 문서와 스타일, 화면 캡처, 걸린 자리의 선택자와 글귀는 서버에 저장하지 않습니다.</dd>
           <dt>보관과 삭제</dt>
