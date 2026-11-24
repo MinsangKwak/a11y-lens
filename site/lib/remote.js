@@ -48,6 +48,10 @@ const FETCH = {
   type: 'HTML 문서가 아닙니다. 화면이 열리는 주소를 넣어 주세요.',
   size: '문서가 2MB 를 넘어 받지 않았습니다.',
   redirects: '다른 주소로 세 번 넘게 넘겨져 멈췄습니다.',
+  'render-busy': '화면을 그리는 브라우저의 사용량 한도에 도달했습니다. 잠시 뒤 같은 주소로 다시 시도해 주세요.',
+  'render-timeout': '제한 시간 안에 화면이 준비되지 않았습니다. 잠시 뒤 같은 주소로 다시 시도해 주세요.',
+  'render-unavailable': '현재 클라우드 브라우저를 사용할 수 없습니다. 잠시 뒤 같은 주소로 다시 시도해 주세요.',
+  'render-incomplete': '클라우드 브라우저에서 검사할 본문을 확인하지 못했습니다. 공개된 화면의 주소인지 확인해 주세요.',
   invalid: '사이트가 넘겨준 주소를 읽지 못했습니다.',
 };
 
@@ -91,7 +95,8 @@ export const fetchNotes = (info) => {
   const missed = info.stylesFound - info.stylesApplied;
   if (missed > 0) notes.push({ warn: true, text: `스타일시트 ${info.stylesFound}개 중 ${missed}개를 반영하지 못했습니다. 그 스타일이 정하는 색은 결과에 빠져 있습니다.` });
   if (info.imports > 0) notes.push({ warn: true, text: `스타일 안의 @import ${info.imports}건은 따라가지 않았습니다. 거기서 정하는 색은 결과에 빠져 있습니다.` });
-  if (info.scripts > 0) notes.push({ warn: false, text: `스크립트 ${info.scripts}개는 실행하지 않았습니다. 스크립트가 그리는 화면은 검사에 들어가지 않습니다.` });
+  if (info.mode === 'rendered') notes.push({ warn: false, text: '클라우드 브라우저가 그린 화면을 검사했습니다. 렌더링 중에는 같은 출처의 리소스를 사용하며, 다른 출처에 의존하는 내용은 빠질 수 있습니다.' });
+  if (info.mode !== 'rendered' && info.scripts > 0) notes.push({ warn: false, text: `스크립트 ${info.scripts}개는 실행하지 않았습니다. 스크립트가 그리는 화면은 검사에 들어가지 않습니다.` });
   if (info.frames > 0) notes.push({ warn: false, text: `프레임 ${info.frames}개의 안쪽은 불러오지 않았습니다.` });
   return notes;
 };

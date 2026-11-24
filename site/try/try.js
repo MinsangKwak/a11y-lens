@@ -9,6 +9,7 @@ import { LIMITS, sizeText } from '/lib/limits.js';
 import { listZip, readEntry, ZipError } from '/lib/zip.js';
 import { pagesOf, baseOf, findSheet } from '/lib/zip-site.js';
 import { fetchNotes } from '/lib/remote.js';
+import { SESSION_KEYS, takeSession } from '/lib/store.js';
 import { currentWork, rememberWork } from '/lib/work.js';
 
 // 예제 화면. 결과 수치는 엔진이 매번 다시 잰다 — 여기 적힌 기대값은 없다
@@ -276,6 +277,8 @@ const renderSummary = (contrast, axe, errors, info, initialOnly) => {
   const chip = (cls, text) => box.append(el('span', 'chip ' + cls, text));
   // 스타일을 다 입히지 못한 화면의 "미달 0" 은 통과가 아니다. 수치보다 먼저 보이게 한다(지침 1장)
   if (info && info.stylesFound > info.stylesApplied) chip('unknown', `스타일시트 ${info.stylesFound - info.stylesApplied}개 미반영 · 수치가 실제와 다를 수 있음`);
+  if (info?.mode === 'rendered') chip('', info.hashRoute ? '렌더링된 화면 검사 · 해시 경로 반영' : '렌더링된 화면 검사');
+  if (info?.mode === 'static') chip('', '주소의 HTML 검사');
   if (initialOnly) chip('unknown', '초기 문서만 검사됨');
   if (contrast && !contrast.scanned) chip('unknown', '명암비 측정 대상 없음');
   if (contrast?.scanned) {
@@ -567,7 +570,7 @@ const showNotes = (report) => {
   const list = $('source-notes');
   list.replaceChildren();
   const initialOnly = report.coverage === 'initial-document-only';
-  if (initialOnly || (report.checks.contrast && report.scanned === 0 && report.fetch?.scripts)) {
+  if (initialOnly || (report.checks.contrast && report.scanned === 0 && report.fetch?.scripts && report.fetch.mode !== 'rendered')) {
     const note = el('li', 'warn', initialOnly
       ? '초기 문서에서 화면 내용을 찾지 못했습니다. 자바스크립트 실행 후 나타나는 본문은 현재 결과에 포함되지 않습니다. '
       : '이 문서에서 명암비를 측정할 글자를 찾지 못했습니다. 브라우저에는 글자가 보인다면 해당 화면을 가져와 검사하세요. ');
@@ -604,10 +607,16 @@ const paintReport = (report, before, probe) => {
   filterResults();
 };
 
+// 같은 회차의 상세를 다시 열어도 직전 회차의 기준 보고서를 유지한다.
+const previousReport = (key) => {
+  const entry = history.get(key);
+  if (!entry) return null;
+  return entry.generation === generation ? entry.before : entry.report;
+};
+
 // 화면 하나를 검사해 결과 칸을 채운다. 붙여넣기 · 예제 · ZIP 의 한 화면 · 주소로 받아 온 문서가 모두 이 길을 탄다
 const show = async (doc) => {
-  const prev = history.get(doc.key);
-  const before = prev ? (prev.generation === generation ? prev.before : prev.report) : null;
+  const before = previousReport(doc.key);
   const job = { source: doc.source, options: options(doc.sample), scope: { ...scope }, fetch: doc.fetch, probe: probeOf(before) };
   status.textContent = `${doc.source} 검사 중…`;
   frame.hidden = false;
@@ -856,6 +865,7 @@ const runZip = async () => {
       const doc = await zipDoc(page);
       const job = { source: doc.source, options: options(false), scope: { ...scope }, fetch: doc.fetch };
       const { report, errors } = reportOf(await scanFrame(doc, job), job);
+      history.set(doc.key, { report, generation, before: previousReport(doc.key) });
       const open = el('button', 'small secondary', page.path);
       open.type = 'button';
       open.disabled = busy;
@@ -906,7 +916,7 @@ const start = (html, source, remote = null, after = null) => {
   go('result');
   setBusy(true);
   $('scan-progress').hidden = true;
-  show({ html, source, styles: remote?.styles, fetch: remote?.fetch, key: remote ? `url:${source}` : source, sample: remote?.sample })
+  show({ html, source, styles: remote?.styles, fetch: remote?.fetch, key: remote ? `url:${remote.key ?? source}` : source, sample: remote?.sample })
     .then((report) => {
       remote?.done?.(report);
       after?.(report);
@@ -965,9 +975,10 @@ $('copy-request').addEventListener('click', () => copyText(requestText(), status
 
 showKind();
 // 주소 검사는 서버가 켜진 빌드에만 있다. 그 빌드는 이 표시를 달고, #kind-url 안에 입력 칸과 동의 창을 넣는다
+let homeAddress = '';
 if (document.querySelector('meta[name="a11y-lens-api"]')) {
   const account = import('/lib/api.js').then((api) => api.fetchMe()).catch(() => null);
-  import('/try/url-scan.js').then((m) => m.init({ start, inspect, prepareRunner }, account));
+  import('/try/url-scan.js').then((m) => m.init({ start, inspect, prepareRunner }, account, homeAddress));
   import('/try/save.js').then((m) => m.init(account)).then((save) => { saver = save; });
   // 문이 준비되기 전에 넣은 ZIP 이 그냥 지나가지 않게, 모듈을 기다리는 문을 먼저 걸어 둔다
   const gate = import('/try/member.js').then((m) => m.init(account));
@@ -981,9 +992,12 @@ if (query.get('resume') !== '1' && KINDS.includes(requestedKind)) {
   showKind();
   $('scope-recap').textContent = recap();
   go('source');
-  const address = new URLSearchParams(location.hash.slice(1)).get('url');
+  const transfer = new URLSearchParams(location.hash.slice(1));
+  const address = transfer.get('url');
   if (requestedKind === 'url' && address && document.getElementById('url')) {
     $('url').value = address;
+    const intent = takeSession(SESSION_KEYS.urlStart);
+    if (intent && intent === transfer.get('start')) homeAddress = address;
     window.history.replaceState(null, '', location.pathname + location.search);
   }
 }
