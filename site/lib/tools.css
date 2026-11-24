@@ -1,6 +1,8 @@
 /* 도구 제목과 설명은 넓은 화면에서 같은 시작선에 놓고 작은 화면에서는 사용 순서로 읽는다. */
 .tool-page main { width: min(100%, 80rem); }
 .tool-heading {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: end;
@@ -8,8 +10,19 @@
   padding-block: clamp(2.5rem, 5vw, 5.25rem) clamp(1.75rem, 3vw, 3rem);
   border-bottom: 1px solid var(--fg);
 }
-.tool-heading h1 { margin: 0; font-size: clamp(2.1rem, 4vw, 3.7rem); line-height: 1.14; letter-spacing: -.06em; }
-.tool-heading .lead { margin: 0; max-width: 35em; font-size: 1rem; line-height: 1.75; }
+.tool-heading h1 { margin: 0; font-size: clamp(2.1rem, 4vw, 3.7rem); line-height: 1.35; letter-spacing: -.025em; }
+.tool-heading .lead { position: relative; margin: 0; max-width: 35em; background: var(--surface); font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.9; }
+.tool-heading::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: calc(-1 * var(--gutter));
+  bottom: 0;
+  width: min(45%, 30rem);
+  height: 100%;
+  background: url('/assets/heritage-lines.svg') right bottom / contain no-repeat;
+  pointer-events: none;
+}
 .tool-heading .status { grid-column: 2; margin: 0; }
 .tool-details { margin-block: 1.5rem 0; max-width: 52rem; border-block: 1px solid var(--line); }
 .tool-details > summary, .numbers > summary, .disclose > summary {
@@ -72,7 +85,7 @@
   left: 50%;
   width: 100%;
   height: 2px;
-  background: #17201f;
+  background: var(--fg);
   outline: 1px solid white;
   transform: translate(-50%, -50%);
 }
@@ -218,3 +231,4 @@
   .states { gap: 0 .75rem; font-size: .875rem; }
   .metrics { gap: .5rem; }
 }
+
