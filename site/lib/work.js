@@ -69,7 +69,7 @@ export const appendWorkRows = (list, records) => {
     const resume = active?.id === work.id;
     const link = el('a', 'work-open', resume ? '결과 이어보기' : '다시 검사');
     link.href = resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`;
-    link.setAttribute('aria-label', `${work.name} · ${resume ? '결과 이어보기' : '대상을 다시 넣어 검사'}`);
+    link.setAttribute('aria-label', `${link.textContent} · ${work.name}`);
     row.append(link);
     list.append(row);
   }

@@ -1,6 +1,6 @@
 'use strict';
 // 소개 페이지를 dist/site 로 모은다. wrangler.jsonc 의 assets.directory 가 이 자리를 가리킨다.
-// 체험 페이지가 쓰는 core 빌드 산출물과 axe-core 를 함께 모은다. Electron 은 필요 없다.
+// 체험 페이지가 쓰는 core 빌드 산출물과 axe-core를 함께 모은다.
 import { cp, mkdir, rm, readdir, stat, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -24,6 +24,9 @@ const gate = (html) => html.replace(block(login ? 'login' : 'nologin'), '$1').re
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, 'assets'), { recursive: true });
 await cp(join(root, 'site'), out, { recursive: true });
+const sharedStyles = ['assets/fonts.css', 'site.css', 'lib/entry.css'];
+const sheets = await Promise.all(sharedStyles.map((file) => readFile(join(out, file), 'utf8')));
+await writeFile(join(out, 'site.css'), sheets.join('\n'));
 // 메뉴는 한 벌만 두고 빌드에서 페이지마다 끼운다. 페이지마다 손으로 복사하면 메뉴를 하나 더할 때 한 곳을 빠뜨린다
 // 현재 위치(aria-current)는 페이지 주소로 정한다. 스크립트 없이도 읽히도록 빌드 시점에 넣는다
 const nav = await readFile(join(root, 'site', '_partials', 'nav.html'), 'utf8');
@@ -43,15 +46,14 @@ for (const file of await readdir(out, { recursive: true })) {
   html = gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
   if (login) {
     // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
-    html = html.replace('  </head>', '    <link rel="stylesheet" href="/lib/account.css" />\n  </head>');
+    if (!html.includes('href="/lib/account.css"')) {
+      html = html.replace('  </head>', '    <link rel="stylesheet" href="/lib/account.css" />\n  </head>');
+    }
     // 서버를 부르는 페이지만 같은 출처로의 연결을 연다. 나머지는 'none' 그대로라 고른 파일이 서버로 갈 길이 없다
     if (html.includes('name="a11y-lens-api"')) html = html.replace("connect-src 'none'", "connect-src 'self'");
   }
   await writeFile(path, html);
 }
-
-// 구조도는 문서와 같은 원본을 쓴다. PNG(200KB) 대신 4KB 짜리 SVG 를 올린다
-await cp(join(root, 'docs', 'assets', 'architecture.svg'), join(out, 'assets', 'architecture.svg'));
 
 // 체험 페이지의 엔진. core 의 빌드 산출물과 CLI 가 쓰는 axe-core 를 그대로 올린다 — 잣대를 한 벌로 유지한다
 // core 가 빌드되지 않았으면 체험 페이지가 빈 껍데기로 배포되므로 여기서 멈춘다

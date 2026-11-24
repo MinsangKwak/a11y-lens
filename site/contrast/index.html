@@ -9,24 +9,24 @@
     <meta name="description" content="글자색과 바탕색의 명암비, WCAG AA 통과 여부, 바탕을 유지한 채 기준을 넘는 가장 가까운 색을 계산" />
     <title>a11y-lens 명암비 계산</title>
     <link rel="stylesheet" href="/site.css" />
-    <link rel="stylesheet" href="/try/try.css" />
     <link rel="stylesheet" href="/lib/tools.css" />
     <script type="module" src="/contrast/contrast.js"></script>
   </head>
-  <body class="shell">
+  <body class="shell tool-page">
     <a class="skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
-      <section class="hero" aria-labelledby="title">
+      <header class="tool-heading" aria-labelledby="title">
         <h1 id="title">명암비 계산</h1>
-        <p class="lead">글자색과 바탕색을 넣으면 명암비와 통과 여부를 바로 보여 줍니다. 미달이면 바탕을 그대로 둔 채 기준을 넘는 가장 가까운 글자색을 제안합니다.</p>
-      </section>
+        <p class="lead">글자색과 바탕색을 고르면 명암비를 계산합니다. 기준에 미달하면 같은 바탕에서 쓸 수 있는 글자색을 제안합니다.</p>
+      </header>
 
       <section aria-labelledby="calc-title">
         <h2 id="calc-title" class="visually-hidden">색 입력과 결과</h2>
         <div class="calc">
-          <form id="form" class="calc-form" novalidate>
+          <form id="form" class="calc-form" novalidate aria-labelledby="colors-title">
+            <h3 id="colors-title">색상 입력</h3>
             <div class="field">
               <label for="fg">글자색</label>
               <div class="color-row">
@@ -51,16 +51,19 @@
           </form>
 
           <div class="calc-out">
+            <h3>검사 결과</h3>
+            <p class="ratio-line"><span>명암비</span><strong id="ratio">4.54 : 1</strong></p>
             <div id="preview" class="preview-box">
               <p class="big">큰 글씨 24px 가나다 Aa</p>
               <p>본문 16px. 우대 금리는 조건을 충족하면 적용됩니다.</p>
             </div>
-            <p class="ratio-line"><strong id="ratio">4.54 : 1</strong></p>
-            <table class="table">
-              <caption class="visually-hidden">기준별 판정</caption>
-              <thead><tr><th scope="col">기준</th><th scope="col">필요</th><th scope="col">판정</th><th scope="col">고칠 글자색</th></tr></thead>
-              <tbody id="verdicts"></tbody>
-            </table>
+            <div class="tool-scroll" role="region" aria-label="기준별 판정" tabindex="0">
+              <table class="table">
+                <caption class="visually-hidden">기준별 판정</caption>
+                <thead><tr><th scope="col">기준</th><th scope="col">필요</th><th scope="col">판정</th><th scope="col">고칠 글자색</th></tr></thead>
+                <tbody id="verdicts"></tbody>
+              </table>
+            </div>
             <p class="hint">큰 글씨는 24px 이상, 굵으면 18.66px 이상입니다. 통과 여부는 반올림하기 전 값으로 정합니다.</p>
           </div>
         </div>

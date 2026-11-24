@@ -9,22 +9,18 @@
     <meta name="description" content="기존 프로젝트의 버튼 클래스와 팝업 구현 위치를 찾고, 시안과 구현 화면을 픽셀로 대조하는 레퍼런스 분석" />
     <title>a11y-lens 레퍼런스 분석</title>
     <link rel="stylesheet" href="/site.css" />
-    <link rel="stylesheet" href="/try/try.css" />
     <link rel="stylesheet" href="/lib/tools.css" />
     <script type="module" src="/reference/reference.js"></script>
   </head>
-  <body class="shell wide">
+  <body class="shell tool-page">
     <a class="skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
-      <section class="hero" aria-labelledby="title">
+      <header class="tool-heading" aria-labelledby="title">
         <h1 id="title">레퍼런스 분석</h1>
-        <p class="lead">
-          고치기 전에 기존 프로젝트가 버튼과 팝업을 어떻게 만들었는지 찾고, 고친 뒤에는 시안과 같은지 대조합니다.
-          고른 파일은 이 브라우저 메모리에서만 읽고, 서버로 보내거나 저장하지 않습니다.
-        </p>
-      </section>
+        <p class="lead">버튼과 팝업의 구현을 찾거나, 디자인 시안과 구현 화면의 차이를 비교하세요. 파일은 이 브라우저 안에서만 읽습니다.</p>
+      </header>
 
       <div class="tabs" role="tablist" aria-label="분석 종류">
         <button id="tab-code" type="button" role="tab" aria-selected="true" aria-controls="panel-code">코드 레퍼런스</button>
@@ -33,17 +29,20 @@
 
       <section id="panel-code" class="tabpanel" role="tabpanel" aria-labelledby="tab-code">
         <h2>프로젝트 코드 레퍼런스</h2>
-        <p class="dim">버튼에 쓰인 클래스가 몇 번, 몇 개 파일에 나오는지와 팝업을 새 창으로 여는지 레이어로 여는지를 원문 위치와 함께 보여 줍니다. 코드는 실행하지 않고 글자로만 읽습니다.</p>
+        <p class="dim">버튼 클래스의 사용 횟수와 팝업 구현 방식을 원본 파일 위치와 함께 확인하세요.</p>
         <div id="drop-code" class="drop">
-          <p class="drop-title">프로젝트 ZIP 이나 폴더를 여기에 끌어다 놓으세요</p>
-          <p class="dim">놓거나 고르는 순간 이 브라우저 안에서 읽기 시작합니다. 서버로 올라가지 않습니다.</p>
+          <p class="drop-title">프로젝트 파일 불러오기</p>
+          <p class="dim">ZIP이나 폴더를 끌어다 놓거나 아래에서 선택하세요.</p>
           <div class="file-pick">
             <label class="file">ZIP · 파일 선택<input id="pick-files" class="visually-hidden" type="file" multiple accept=".zip,.html,.htm,.js,.mjs,.cjs" /></label>
             <label class="file">폴더 선택<input id="pick-folder" class="visually-hidden" type="file" multiple webkitdirectory /></label>
             <button id="code-sample" type="button" class="secondary">예제 프로젝트</button>
           </div>
         </div>
-        <dl id="code-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
+        <details class="tool-details upload-specs">
+          <summary>지원 형식과 업로드 한도</summary>
+          <dl id="code-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
+        </details>
         <div id="code-usage" class="usage" hidden>
           <p id="usage-origin" class="usage-origin"></p>
           <label>파일 수 <span id="usage-count-text"></span><progress id="usage-count" value="0" max="1"></progress></label>
@@ -72,11 +71,14 @@
 
       <section id="panel-design" class="tabpanel" role="tabpanel" aria-labelledby="tab-design" hidden>
         <h2>시안과 구현 화면 비교</h2>
-        <p class="dim">Figma 에서 내보낸 프레임과 같은 화면의 캡처를 칸마다 한 장씩 넣으세요. 두 장이 모두 들어오면 바로 비교합니다. Figma 링크나 .fig 파일의 레이어를 직접 읽지는 않습니다.</p>
+        <p class="dim">Figma에서 내보낸 시안 이미지와 같은 화면의 캡처를 한 장씩 넣으세요. 두 이미지가 준비되면 자동으로 비교합니다.</p>
         <div class="file-pick">
           <button id="design-sample" type="button" class="secondary">예제로 비교</button>
         </div>
-        <dl id="design-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
+        <details class="tool-details upload-specs">
+          <summary>지원 형식과 업로드 한도</summary>
+          <dl id="design-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
+        </details>
         <div class="pair">
           <div id="drop-a" class="slot drop">
             <p class="drop-title">1. 시안 · 레퍼런스</p>
