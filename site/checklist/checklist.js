@@ -56,7 +56,8 @@ const render = () => {
       });
       const label = el('label', '', state);
       label.htmlFor = id;
-      group.append(input, label);
+      label.prepend(input);
+      group.append(label);
     }
     li.append(group);
 

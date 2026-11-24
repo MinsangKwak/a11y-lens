@@ -9,22 +9,18 @@
     <meta name="description" content="샘플 화면에서 질문과 목표 영역을 정하고, 첫 선택이 목표에 모이는지 확인하는 첫클릭 테스트" />
     <title>a11y-lens 첫클릭 테스트</title>
     <link rel="stylesheet" href="/site.css" />
-    <link rel="stylesheet" href="/try/try.css" />
     <link rel="stylesheet" href="/lib/tools.css" />
     <script type="module" src="/first-click/first-click.js"></script>
   </head>
-  <body class="shell wide">
+  <body class="shell tool-page">
     <a class="skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
-      <section class="hero" aria-labelledby="title">
+      <header class="tool-heading" aria-labelledby="title">
         <h1 id="title">첫클릭 테스트</h1>
-        <p class="lead">
-          명암비가 기준을 넘어도 사람이 그 자리를 찾지 못하면 고친 것이 아닙니다.
-          질문과 목표 영역을 정하고 참여 화면에서 한 번 눌러, 첫 선택이 목표에 모이는지 확인합니다.
-        </p>
-      </section>
+        <p class="lead">샘플 화면에서 사용자가 처음 누르는 위치를 기록하고 목표 영역과 비교하세요.</p>
+      </header>
 
       <div class="study">
         <section class="panel" aria-labelledby="stage-title">
@@ -78,11 +74,11 @@
           </div>
         </section>
 
-        <aside class="panel side" aria-labelledby="side-title">
-          <h2 id="side-title">읽는 법</h2>
+        <aside class="study-guide" aria-labelledby="side-title">
+          <h2 id="side-title">목표 선택률 읽는 법</h2>
           <p>목표 영역은 참여자가 처음 누르기를 기대하는 자리입니다. 샘플은 "이용약관 전문 보기"를 목표로 둡니다.</p>
           <p>선택률이 낮으면 문구·위치·대비 중 무엇이 찾기를 막는지 봅니다. 숫자는 어디가 문제인지 가리킬 뿐, 원인을 말하지 않습니다.</p>
-          <p class="dim">선택 기록은 이 브라우저에만 남고 서버로 보내지 않습니다. 같은 사람이 반복해도 선택 수에 더해지므로, 실제 참여자 모집과 집계는 로그인 기능을 붙인 뒤의 범위입니다. 기록은 <a href="/guide/#records">안내</a>에서 지울 수 있습니다.</p>
+          <p class="dim">같은 사람이 여러 번 참여하면 선택 횟수도 함께 늘어납니다. 기록은 이 브라우저에 남으며 <a href="/guide/#records">기록 관리</a>에서 지울 수 있습니다.</p>
         </aside>
       </div>
     </main>

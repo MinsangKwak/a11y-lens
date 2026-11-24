@@ -1,6 +1,5 @@
 'use strict';
-// 로그인 상태는 HttpOnly 쿠키에만 둔다. 페이지의 스크립트는 토큰을 읽지 못하고 신원만 받는다 —
-// 데스크톱이 렌더러에 토큰을 주지 않는 것과 같은 선택이다(지침 5장)
+// 인증 토큰은 HttpOnly 쿠키에 보관하고 페이지에는 로그인한 사용자의 정보만 전달한다.
 
 import { refreshSession } from './supabase.js';
 
