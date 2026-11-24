@@ -11,6 +11,7 @@ import { pagesOf, baseOf, findSheet } from '/lib/zip-site.js';
 import { fetchNotes } from '/lib/remote.js';
 import { SESSION_KEYS, takeSession } from '/lib/store.js';
 import { currentWork, rememberWork } from '/lib/work.js';
+import { createDocumentReview } from './document-review.js';
 
 // 예제 화면. 결과 수치는 엔진이 매번 다시 잰다 — 여기 적힌 기대값은 없다
 // 수정 후 예제는 일부러 덜 고친 자리(.note)와 구조를 바꾼 자리(.card 의 작은 글씨)를 남겨 대조의 네 갈래를 모두 보여 준다
@@ -50,6 +51,11 @@ const SAMPLES = {
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%23f59e0b'/%3E%3C/svg%3E" width="120" height="40">
     <p>이름 <input type="text"></p>
     <button></button>
+    <table>
+      <caption>신청 방법</caption>
+      <tr><td>신청 채널</td><td>준비물</td></tr>
+      <tr><td>모바일</td><td>본인 명의 휴대전화</td></tr>
+    </table>
   </main>
 </body>
 </html>`,
@@ -88,11 +94,39 @@ const SAMPLES = {
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%23f59e0b'/%3E%3C/svg%3E" width="120" height="40" alt="가을 이벤트 배너">
     <p><label>이름 <input type="text"></label></p>
     <button>신청하기</button>
+    <table>
+      <caption>신청 방법</caption>
+      <tr><th scope="col">신청 채널</th><th scope="col">준비물</th></tr>
+      <tr><td>모바일</td><td>본인 명의 휴대전화</td></tr>
+    </table>
   </main>
 </body>
 </html>`,
 };
 let frame = $('target');
+const documentReview = createDocumentReview(() => frame);
+let viewport = null;
+let reviewDocumentId = null;
+const resetReviews = () => {
+  reviewDocumentId = null;
+  documentReview.reset();
+  viewport?.reset();
+  $('viewport-review').hidden = true;
+};
+const enableReviews = async (id) => {
+  reviewDocumentId = id;
+  documentReview.enable(id);
+  try {
+    const { createViewportReview } = await import('./viewport-review.js');
+    if (reviewDocumentId !== id) return;
+    viewport ??= createViewportReview($('viewport-review'), () => frame);
+    viewport.enable();
+  } catch {
+    if (reviewDocumentId !== id) return;
+    $('viewport-review').textContent = '화면 폭과 텍스트 간격 도구를 불러오지 못했습니다. 원래 화면에서 확인하세요.';
+    $('viewport-review').hidden = false;
+  }
+};
 const runButton = $('run');
 const status = $('status');
 
@@ -107,6 +141,7 @@ let generation = 0;
 const history = new Map();
 // 지금 화면에 보이는 검사와 대조 결과. 보고서와 수정 요청서를 만들 때 쓴다
 let latest = null;
+let openSampleReview = false;
 let changes = null;
 // 1단계에서 고른 범위. 고르지 않은 검사는 결과 · 보고서 · 대조에서 뺀다
 let scope = { contrast: true, axe: true };
@@ -118,6 +153,7 @@ const recordIds = new Map();
 const setBusy = (on, label = '검사를 진행하고 있습니다.') => {
   busy = on;
   if (on) {
+    resetReviews();
     latest = null;
     $('source-notes').replaceChildren();
     $('work-save-note').textContent = '';
@@ -135,6 +171,7 @@ const setBusy = (on, label = '검사를 진행하고 있습니다.') => {
   $('to-next').disabled = on || !latest;
   for (const button of $('pages').querySelectorAll('button')) button.disabled = on;
   $('download').disabled = on || !latest;
+  $('download-html').disabled = on || !latest;
   $('copy-request').disabled = on || !latest;
 };
 
@@ -451,7 +488,9 @@ const requestText = () => {
     for (const i of latest.axe?.issues ?? []) items.push(`[기준 미달] ${i.rule} · ${i.selector}\n   ${i.what}${i.reason ? `\n   ${i.reason}` : ''}`);
   }
   if (items.length) lines.push(...items.map((t, n) => `${n + 1}. ${t}`));
-  else if (latest.coverage !== 'initial-document-only') lines.push('검사한 범위에서 남은 자동 검사 항목이 없습니다.');
+  else if (latest.status === 'complete') lines.push('검사한 범위에서 남은 자동 검사 항목이 없습니다.');
+  if (latest.errors.length) lines.push('실행 실패 · ' + [...new Set(latest.errors.map((error) => error.stage === 'axe' ? '접근성 규칙' : '명암비'))].join(' · ') + ' 검사를 다시 실행해 주세요.');
+  if (latest.axe?.review?.length) lines.push('사람이 확인할 규칙 항목 ' + latest.axe.review.length + '건이 있습니다. 검사 결과에서 해당 위치를 확인하세요.');
   const ran = [latest.scope.contrast && '명암비', latest.scope.axe && 'axe 규칙'].filter(Boolean).join(' · ');
   lines.push(`검사 범위 · 자동 검사(${ran})만 포함합니다. 키보드 조작, 대체 텍스트의 내용, 스크린리더 발화, 200% 확대는 사람이 따로 확인해야 합니다.`);
   return lines.join('\n\n');
@@ -459,6 +498,7 @@ const requestText = () => {
 
 // ── 검사 프레임과 주고받기 ───────────────────────────────────────────────────
 const resetRunner = () => {
+  resetReviews();
   const blank = frame.cloneNode(false);
   blank.removeAttribute('src');
   frame.replaceWith(blank);
@@ -624,6 +664,9 @@ const show = async (doc) => {
   const data = await scanFrame(doc, job);
   const { errors, report } = reportOf(data, job);
   paintReport(report, before, data.probe);
+  if (data.id && report.status !== 'failed' && !data.initialOnly) {
+    enableReviews(data.id);
+  }
   history.set(doc.key, { report, generation, before });
   const recordKey = `${generation}:${doc.key}`;
   if (!recordIds.has(recordKey)) recordIds.set(recordKey, `${runId}:${recordIds.size}`);
@@ -943,6 +986,10 @@ runButton.addEventListener('click', async () => {
     // 수정 전 · 후 예제는 같은 화면의 1차 · 2차다. 같은 열쇠로 묶어 대조한다
     try { await show({ html: SAMPLES[key], source: SAMPLE_NAME[key], key: 'sample', sample: true }); }
     finally { setBusy(false); }
+    if (openSampleReview && !$('document-review').hidden) {
+      openSampleReview = false;
+      $('document-review').open = true;
+    }
     return;
   }
   if (which === 'html') {
@@ -971,6 +1018,17 @@ runButton.addEventListener('click', async () => {
 });
 
 $('download').addEventListener('click', () => latest && download('a11y-lens-report.json', JSON.stringify(latest, null, 2)));
+$('download-html').addEventListener('click', async () => {
+  const report = latest;
+  const comparison = changes;
+  if (!report) return;
+  try {
+    const { renderHtmlReport } = await import('./report-export.js');
+    if (latest === report) download('a11y-lens-report.html', renderHtmlReport(report, comparison), 'text/html;charset=utf-8');
+  } catch {
+    status.textContent = 'HTML 보고서를 만들지 못했습니다. 다시 시도하거나 JSON 보고서를 받아 주세요.';
+  }
+});
 $('copy-request').addEventListener('click', () => copyText(requestText(), status, '수정 요청서를 복사했습니다.'));
 
 showKind();
@@ -993,6 +1051,10 @@ if (query.get('resume') !== '1' && KINDS.includes(requestedKind)) {
   $('scope-recap').textContent = recap();
   go('source');
   const transfer = new URLSearchParams(location.hash.slice(1));
+  if (requestedKind === 'sample' && query.get('view') === 'structure') {
+    openSampleReview = true;
+    runButton.click();
+  }
   const address = transfer.get('url');
   if (requestedKind === 'url' && address && document.getElementById('url')) {
     $('url').value = address;
