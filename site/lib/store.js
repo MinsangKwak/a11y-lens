@@ -4,6 +4,7 @@
 // 저장 공간이 막힌 환경(사생활 보호 창, 차단 설정)에서도 페이지가 돌도록 실패는 삼키고 기본값을 돌려준다
 
 const PREFIX = 'a11y-lens:';
+export const storageKey = (key) => PREFIX + key;
 
 // 지울 때 빠뜨리지 않게 남기는 기록의 이름을 한곳에 모은다
 export const KEYS = {
@@ -19,7 +20,7 @@ export const SESSION_KEYS = { work: 'work.v1' };
 
 export const read = (key, fallback) => {
   try {
-    const raw = localStorage.getItem(PREFIX + key);
+    const raw = localStorage.getItem(storageKey(key));
     return raw === null ? fallback : JSON.parse(raw);
   } catch {
     return fallback;
@@ -28,7 +29,7 @@ export const read = (key, fallback) => {
 
 export const write = (key, value) => {
   try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    localStorage.setItem(storageKey(key), JSON.stringify(value));
     return true;
   } catch {
     return false;
@@ -37,7 +38,7 @@ export const write = (key, value) => {
 
 export const readSession = (key, fallback) => {
   try {
-    const raw = sessionStorage.getItem(PREFIX + key);
+    const raw = sessionStorage.getItem(storageKey(key));
     return raw === null ? fallback : JSON.parse(raw);
   } catch {
     return fallback;
@@ -46,7 +47,7 @@ export const readSession = (key, fallback) => {
 
 export const writeSession = (key, value) => {
   try {
-    sessionStorage.setItem(PREFIX + key, JSON.stringify(value));
+    sessionStorage.setItem(storageKey(key), JSON.stringify(value));
     return true;
   } catch {
     return false;
@@ -55,16 +56,16 @@ export const writeSession = (key, value) => {
 
 export const clearWork = () => {
   let ok = true;
-  try { localStorage.removeItem(PREFIX + KEYS.recent); } catch { ok = false; }
-  try { sessionStorage.removeItem(PREFIX + SESSION_KEYS.work); } catch { ok = false; }
+  try { localStorage.removeItem(storageKey(KEYS.recent)); } catch { ok = false; }
+  try { sessionStorage.removeItem(storageKey(SESSION_KEYS.work)); } catch { ok = false; }
   return ok;
 };
 
 // 이 사이트가 남긴 기록만 지운다. 같은 출처의 다른 저장값은 건드리지 않는다
 export const clear = () => {
   try {
-    for (const key of Object.values(KEYS)) localStorage.removeItem(PREFIX + key);
-    for (const key of Object.values(SESSION_KEYS)) sessionStorage.removeItem(PREFIX + key);
+    for (const key of Object.values(KEYS)) localStorage.removeItem(storageKey(key));
+    for (const key of Object.values(SESSION_KEYS)) sessionStorage.removeItem(storageKey(key));
     return true;
   } catch {
     return false;
@@ -73,8 +74,8 @@ export const clear = () => {
 
 export const count = () => {
   try {
-    return Object.values(KEYS).filter((key) => localStorage.getItem(PREFIX + key) !== null).length
-      + Object.values(SESSION_KEYS).filter((key) => sessionStorage.getItem(PREFIX + key) !== null).length;
+    return Object.values(KEYS).filter((key) => localStorage.getItem(storageKey(key)) !== null).length
+      + Object.values(SESSION_KEYS).filter((key) => sessionStorage.getItem(storageKey(key)) !== null).length;
   } catch {
     return 0;
   }

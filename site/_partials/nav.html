@@ -4,7 +4,9 @@
           <svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="currentColor"><path d="M2 3h12v5H7v8H2zm28 26H18v-5h7v-8h5zM8 22 21 9l3 3-13 13z"/></svg>
           A11y Lens
         </a>
-        <button id="menu-toggle" class="masthead-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden>메뉴</button>
+        <details class="masthead-menu" name="masthead-surface">
+          <summary id="menu-toggle" aria-controls="site-nav">메뉴<span class="menu-close-word"> 닫기</span></summary>
+        </details>
         <nav id="site-nav" class="masthead-nav" aria-label="사이트">
           <ul class="masthead-links">
             <li><a href="/">홈</a></li>
@@ -27,7 +29,7 @@
           </ul>
         </nav>
 <!-- @login -->
-        <details class="account-usage masthead-account" name="masthead-panel">
+        <details class="account-usage masthead-account" name="masthead-surface">
           <summary aria-label="주소 검사 사용량">사용량</summary>
           <div class="plan-usage masthead-flyout" role="group" aria-labelledby="usage-title">
             <span class="visually-hidden" id="usage-title">주소 검사 사용량</span>

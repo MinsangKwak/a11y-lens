@@ -3,9 +3,6 @@
 import { read, write, KEYS } from '/lib/store.js';
 import { toCache, todayKst } from '/lib/remote.js';
 
-// 이 페이지가 서버를 부를 수 있는지. 부를 수 없는 페이지의 CSP 는 connect-src 'none' 이다
-export const canCall = () => Boolean(document.querySelector('meta[name="a11y-lens-api"]'));
-
 const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 const jsonOf = async (res) => {

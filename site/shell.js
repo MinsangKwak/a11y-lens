@@ -5,47 +5,37 @@ const header = document.getElementById('site-header');
 const toggle = document.getElementById('menu-toggle');
 const nav = document.getElementById('site-nav');
 if (header && toggle && nav) {
-  const panels = [...header.querySelectorAll('details')];
+  const menu = toggle.parentElement;
+  const panels = [...header.querySelectorAll('.masthead-group, .masthead-account')];
   const closePanels = () => panels.forEach((panel) => { panel.open = false; });
-  const setOpen = (open) => {
-    header.dataset.menuOpen = String(open);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.textContent = open ? '메뉴 닫기' : '메뉴';
-  };
-  header.classList.add('menu-ready');
-  toggle.hidden = false;
-  toggle.addEventListener('click', () => {
-    closePanels();
-    setOpen(toggle.getAttribute('aria-expanded') !== 'true');
-  });
-  header.querySelector('.masthead-account')?.addEventListener('toggle', (event) => {
-    if (event.currentTarget.open) setOpen(false);
-  });
+  toggle.addEventListener('click', closePanels);
   header.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    const panel = header.querySelector('details[open]');
+    const panel = panels.find((item) => item.open);
     if (panel) {
       panel.open = false;
       panel.querySelector('summary').focus();
-    } else if (toggle.getAttribute('aria-expanded') === 'true') {
-      setOpen(false);
+    } else if (menu.open) {
       toggle.focus();
+      menu.open = false;
     }
   });
   document.addEventListener('click', (event) => {
     if (!header.contains(event.target)) {
       closePanels();
-      setOpen(false);
+      menu.open = false;
     }
   });
   header.addEventListener('focusout', (event) => {
     if (!event.relatedTarget) return;
-    const panel = event.target.closest('details[open]');
+    const panel = event.target.closest('.masthead-group, .masthead-account');
     if (panel && !panel.contains(event.relatedTarget)) panel.open = false;
-    if (!header.contains(event.relatedTarget)) setOpen(false);
+    if (!header.contains(event.relatedTarget)) menu.open = false;
   });
   const mobile = matchMedia('(max-width: 64rem)');
-  mobile.addEventListener('change', () => setOpen(mobile.matches && nav.contains(document.activeElement)));
+  mobile.addEventListener('change', () => {
+    menu.open = mobile.matches && nav.contains(document.activeElement);
+  });
 }
 
 const motion = document.getElementById('motion-toggle');

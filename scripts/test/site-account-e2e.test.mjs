@@ -80,6 +80,24 @@ test('꺼진 빌드: 주소 검사의 화면 · 문구 · 서버 연결이 없�
   await page.close();
 });
 
+test('검사 화면이 하나의 계정 응답으로 주소·파일 검사와 사용량을 준비한다', async () => {
+  const page = await browser.newPage();
+  let meCalls = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/me') meCalls += 1;
+  });
+  try {
+    await page.goto(on.base + '/try/');
+    await page.click('#to-source');
+    await page.locator('#save-gate').waitFor({ state: 'visible' });
+    await usage(page);
+    await page.waitForLoadState('networkidle');
+    assert.equal(meCalls, 1);
+  } finally {
+    await page.close();
+  }
+});
+
 test('로그인 전: 주소 검사 대신 로그인 길을 보여 주고 요금제는 지금 한도를 적는다', async () => {
   const { page, errors } = await open(on.base, '/try/');
   await page.click('#to-source');
