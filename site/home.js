@@ -1,10 +1,12 @@
 'use strict';
 // 첫 화면의 명암비 잣대. 계산은 core 의 contrastRatio 가 한다 — 소개 페이지가 따로 계산하면 잣대가 두 벌이 된다
 // 스크립트가 막혀도 기본값(#767676 · 4.54 : 1)이 HTML 에 적혀 있어 내용은 그대로 읽힌다
-import { contrastRatio, AA } from '/engine/index.js';
+import { contrastRatio } from '/engine/suggest.js';
+import { AA } from '/engine/thresholds.js';
 import { $ } from '/lib/dom.js';
 import { shownRatio } from '/lib/contrast-tool.js';
 import { recentWork, currentWork, appendWorkRows } from '/lib/work.js';
+import { KEYS, storageKey } from '/lib/store.js';
 
 const slider = $('ruler-gray');
 
@@ -26,13 +28,13 @@ const update = () => {
 };
 
 slider.addEventListener('input', update);
-update();
+if (slider.value !== slider.defaultValue) update();
 
 const showRecent = () => {
   const records = recentWork().slice(0, 2);
-  appendWorkRows($('recent-work'), records);
-  $('recent-section').hidden = !records.length;
   const active = currentWork();
+  appendWorkRows($('recent-work'), records, active?.id ?? null);
+  $('recent-section').hidden = !records.length;
   $('resume-work').href = active ? '/try/?resume=1' : '/try/?kind=sample';
   $('resume-work').textContent = active ? '결과 이어보기' : '예제로 둘러보기';
 };
@@ -47,7 +49,14 @@ $('quick-start').addEventListener('submit', (event) => {
     location.assign(kind ? `/try/?kind=${kind}` : '/try/');
   }
 });
-window.addEventListener('storage', showRecent);
-window.addEventListener('pageshow', showRecent);
+window.addEventListener('storage', (event) => {
+  if (event.key === null || event.key === storageKey(KEYS.recent)) showRecent();
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    update();
+    showRecent();
+  }
+});
 showRecent();
 

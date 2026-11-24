@@ -388,8 +388,36 @@ test('결과 분류: 선택자 검색과 판정 필터를 함께 쓰고 근거 �
   const evidence = page.locator('#issues details').first();
   await evidence.locator('summary').click();
   assert.match(await evidence.locator('code').innerText(), /</);
+  await page.fill('#result-query', 'P:NTH-OF-TYPE(1)');
+  await page.click('#again');
+  await runSample(page, 'after');
+  assert.equal(await page.locator('#contrast > li:visible').count(), 1);
+  assert.match(await page.locator('#contrast > li:visible').innerText(), /3\.45 : 1/);
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+test('스크립트 없이도 첫 화면 메뉴가 접혀 있고 키보드로 열 수 있다', async () => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(base + '/');
+    const menu = page.locator('#menu-toggle');
+    const nav = page.locator('#site-nav');
+    assert.equal(await nav.isHidden(), true);
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await nav.isVisible(), true);
+    await page.keyboard.press('Tab');
+    assert.equal(await nav.locator('a').first().evaluate((link) => link === document.activeElement), true);
+    await menu.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await nav.isHidden(), true);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    assert.equal(await menu.isHidden(), true);
+    assert.equal(await nav.isVisible(), true);
+  } finally {
+    await page.close();
+  }
 });
 
 test('모바일 메뉴: 열기와 Esc 닫기, 움직임 끄기와 시스템 설정을 반영한다', async () => {
@@ -402,6 +430,15 @@ test('모바일 메뉴: 열기와 Esc 닫기, 움직임 끄기와 시스템 설�
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#site-nav').isHidden(), true);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-toggle');
+  await page.click('#menu-toggle');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const firstLink = page.locator('#site-nav a').first();
+  await firstLink.focus();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector('.masthead-menu').open);
+  assert.equal(await firstLink.evaluate((node) => node === document.activeElement), true);
+  await page.locator('h1').click();
+  assert.equal(await page.locator('#site-nav').isHidden(), true);
   await page.click('#motion-toggle');
   assert.equal(await page.locator('html').getAttribute('data-motion'), 'off');
   await page.reload();
@@ -465,4 +502,56 @@ test('시안 비교 바로가기: 연결한 탭을 열고 Home과 End로 이동�
   assert.equal(await page.locator('#tab-design').getAttribute('aria-selected'), 'true');
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+test('검사 범위에 맞춰 첫 실행 때만 프레임과 규칙 엔진을 불러온다', async () => {
+  const page = await browser.newPage();
+  const requests = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  const count = (path) => requests.filter((item) => item === path).length;
+  try {
+    await page.goto(base + '/try/');
+    assert.equal(count('/try/runner.html'), 0);
+    assert.equal(count('/engine/axe.min.js'), 0);
+    await page.uncheck('#scope-axe');
+    await page.click('#to-source');
+    await runSample(page, 'before');
+    assert.equal(count('/try/runner.html'), 1);
+    assert.equal(count('/engine/axe.min.js'), 0);
+    assert.match(await page.locator('#contrast').innerText(), /추천색/);
+
+    await page.click('#restart');
+    await page.check('#scope-axe');
+    await page.click('#to-source');
+    await runSample(page, 'after');
+    assert.equal(count('/engine/axe.min.js'), 1);
+    await page.click('#again');
+    await runSample(page, 'before');
+    assert.equal(count('/engine/axe.min.js'), 1);
+
+    requests.length = 0;
+    await page.goto(base + '/try/?resume=1');
+    assert.equal(await page.locator('#preview-empty').isVisible(), true);
+    assert.equal(count('/try/runner.html'), 0);
+    assert.equal(count('/engine/axe.min.js'), 0);
+  } finally {
+    await page.close();
+  }
+});
+
+test('규칙 엔진 전송이 끊겨도 측정한 명암비를 표시하고 다음 검사에서 복구한다', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.route('**/engine/axe.min.js', (route) => route.abort());
+    await page.goto(base + '/try/?kind=sample');
+    await page.click('#run');
+    await page.waitForFunction(() => document.getElementById('status').textContent.includes('실패'));
+    assert.match(await page.locator('#contrast').innerText(), /추천색/);
+    await page.unroute('**/engine/axe.min.js');
+    await page.click('#again');
+    await runSample(page, 'before');
+    assert.match(await page.locator('#issues').innerText(), /[가-힣]/);
+  } finally {
+    await page.close();
+  }
 });

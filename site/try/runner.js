@@ -55,8 +55,6 @@
   window.addEventListener('message', async (event) => {
     if (event.source !== window.parent) return;
     const job = event.data;
-    // 부모의 모듈이 늦게 뜨면 처음 보낸 준비 신호를 놓친다. 물으면 다시 답한다
-    if (job && job.type === 'ping') return reply({ type: 'ready' });
     if (job && job.type === 'inspect') {
       try {
         return reply({ type: 'inspected', id: job.id, ...inspect(String(job.html), String(job.base)) });
@@ -75,12 +73,13 @@
       // requestAnimationFrame 은 화면 밖의 샌드박스 프레임에서 멈추므로 타이머로 기다린다
       await new Promise((done) => setTimeout(done, 30));
       if (document.fonts) await document.fonts.ready;
-      const audit = revive(job.audit);
-      contrast = audit(job.options);
+      const audit = job.scope.contrast ? revive(job.audit) : null;
+      if (audit) contrast = audit(job.options);
       // 직전 검사와 대조할 때만 잰다. 직전에 걸렸던 자리가 이 문서에 아직 있는지와, 있으면 지금 몇 : 1 인지 본다
       // 실측값은 같은 엔진에 넘을 수 없는 기준(22)을 줘서 모든 글자를 결과로 받는 방식으로 잰다 — 잣대만 바꾼다
       if (Array.isArray(job.probe) && job.probe.length) {
-        const all = new Map(audit({ minNormal: 22, minLarge: 22, allowedColors: [] }).findings.map((f) => [f.selector, f]));
+        const measured = audit ? audit({ minNormal: 22, minLarge: 22, allowedColors: [] }).findings : [];
+        const all = new Map(measured.map((finding) => [finding.selector, finding]));
         probe = job.probe.map((selector) => {
           let present = false;
           // 프레임을 건너는 선택자(' → ')나 깨진 선택자는 확인할 수 없다. 없는 것으로 보고 사람에게 넘긴다
@@ -93,7 +92,7 @@
       errors.push({ stage: 'contrast', message: String(error && error.message || error) });
     }
     try {
-      axe = await revive(job.runAxe)(job.rules);
+      if (job.scope.axe) axe = await revive(job.runAxe)(job.rules);
     } catch (error) {
       // 규칙 검사만 실패해도 명암비 결과는 살린다. CLI 와 같은 선택이다
       errors.push({ stage: 'axe', message: String(error && error.message || error) });
@@ -106,5 +105,15 @@
     }
   });
 
-  reply({ type: 'ready' });
+  const ready = (rulesLoaded) => reply({ type: 'ready', rulesLoaded });
+  if (location.search === '?contrast') {
+    ready(false);
+  } else {
+    // 대상 문서를 넣기 전에 같은 출처의 규칙 엔진을 한 번만 불러온다.
+    const script = document.createElement('script');
+    script.src = '/engine/axe.min.js';
+    script.onload = () => ready(true);
+    script.onerror = () => ready(false);
+    document.head.append(script);
+  }
 })();

@@ -3,10 +3,11 @@
 // 파일을 고르는 페이지들이 서버와 통신하지 않는다는 약속(connect-src 'none')을 이 표시 때문에 풀지 않으려는 것이다
 import { el } from '/lib/dom.js';
 import { read, KEYS } from '/lib/store.js';
-import { canCall, fetchMe } from '/lib/api.js';
 import { ratio, todayKst, usageView } from '/lib/remote.js';
 
 const body = document.getElementById('usage-body');
+const panel = body.closest('details');
+let currentPageUsage = false;
 
 // 막대는 글자를 거드는 장식이다. 값은 항상 글자로 읽힌다
 const meter = (label, value, max) => {
@@ -47,7 +48,18 @@ const render = () => {
   body.append(links);
 };
 
-document.addEventListener('a11y-lens:usage', render);
-render();
-// 받아 오면 api.js 가 값을 남기고 위의 이벤트로 다시 그리게 한다. 실패하면 남겨 둔 값이 그대로 보인다
-if (canCall()) fetchMe().catch(() => {});
+document.addEventListener('a11y-lens:usage', () => {
+  currentPageUsage = true;
+  render();
+});
+
+const showUsage = () => {
+  if (!panel.open) return;
+  render();
+  if (!currentPageUsage && document.querySelector('meta[name="a11y-lens-api"]')) {
+    import('/lib/api.js').then((api) => api.fetchMe()).catch(() => {});
+  }
+};
+panel.addEventListener('toggle', showUsage);
+if (panel.open) showUsage();
+else if (read(KEYS.account, null)?.signedIn) render();

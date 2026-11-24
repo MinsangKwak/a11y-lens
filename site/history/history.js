@@ -1,7 +1,7 @@
 'use strict';
 import { $, el } from '/lib/dom.js';
 import { recentWork, appendWorkRows } from '/lib/work.js';
-import { clearWork } from '/lib/store.js';
+import { clearWork, KEYS, storageKey } from '/lib/store.js';
 
 const render = () => {
   const query = $('work-query').value.trim().toLocaleLowerCase('ko-KR');
@@ -31,6 +31,10 @@ $('confirm-clear').addEventListener('click', () => {
   $('work-query').focus();
   $('work-status').textContent = cleared ? '검사 요약과 이 탭의 상세 결과를 지웠습니다. 계정에 저장한 기록은 그대로 있습니다.' : '브라우저가 기록 삭제를 막고 있습니다. 브라우저의 사이트 데이터 설정을 확인해 주세요.';
 });
-window.addEventListener('storage', render);
-window.addEventListener('pageshow', render);
+window.addEventListener('storage', (event) => {
+  if (event.key === null || event.key === storageKey(KEYS.recent)) render();
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) render();
+});
 render();
