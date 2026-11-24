@@ -17,6 +17,7 @@
 <!-- @/login -->
     <link rel="stylesheet" href="/lib/tools.css" />
     <link rel="stylesheet" href="/try/try.css" />
+    <link rel="stylesheet" href="/try/viewport-review.css" />
     <script type="module" src="/try/try.js"></script>
     <script type="module" src="/try/rendered-import.js"></script>
   </head>
@@ -206,6 +207,7 @@
         <p id="result-recap" class="recap"></p>
         <div class="result-actions" role="group" aria-label="보고서 내보내기">
           <button id="copy-request" type="button" class="secondary" disabled>수정 요청서 복사</button>
+          <button id="download-html" type="button" class="secondary" disabled>HTML 보고서 받기</button>
           <button id="download" type="button" class="secondary" disabled>JSON 보고서 받기</button>
         </div>
         <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -232,6 +234,28 @@
         </div>
 
         <ul id="source-notes" class="notes" aria-label="이 화면에서 반영하지 못한 것"></ul>
+        <details id="document-review" class="document-review" hidden>
+          <summary>문서 구조·키보드·입력 서식 살펴보기</summary>
+          <p class="hint">현재 미리보기를 기준으로 목록을 만듭니다. 키보드 조작과 스크린리더의 실제 읽기 순서는 원래 화면에서 확인하세요.</p>
+          <label for="review-kind">살펴볼 항목</label>
+          <select id="review-kind" aria-describedby="review-help">
+            <option value="headings">제목 순서와 수준</option>
+            <option value="landmarks">랜드마크 영역</option>
+            <option value="images">이미지 대체 텍스트</option>
+            <option value="focus">예상 Tab 순서</option>
+            <option value="forms">입력 서식의 이름과 설명</option>
+            <option value="tables">데이터 표 구조</option>
+            <option value="targets">작은 클릭·터치 대상</option>
+          </select>
+          <p id="review-help" class="hint"></p>
+          <p id="review-status" role="status"></p>
+          <ol id="review-items" class="list"></ol>
+          <div id="review-pages" class="actions" hidden>
+            <button id="review-prev" class="secondary small" type="button">이전 항목</button>
+            <button id="review-next" class="secondary small" type="button">다음 항목</button>
+          </div>
+          <p id="review-location" class="hint" role="status"></p>
+        </details>
 
         <div id="result-board" class="board">
           <div id="result-results" class="results">
@@ -266,6 +290,7 @@
           <div class="preview">
             <h3 id="preview-title" tabindex="-1">검사 대상 화면</h3>
             <a class="jump-preview" href="#result-title">발견한 항목으로 돌아가기</a>
+            <div id="viewport-review" hidden></div>
             <div id="preview-empty" class="preview-empty" hidden><h4>원본은 보관하지 않았습니다.</h4><p>이 탭에 남은 상세 결과를 보고 있습니다. 원본 화면을 다시 보거나 수정본을 비교하려면 같은 대상의 파일을 다시 넣어주세요.</p></div>
             <iframe id="target" title="검사 대상 화면 미리보기" sandbox="allow-scripts"></iframe>
           </div>

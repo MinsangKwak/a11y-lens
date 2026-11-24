@@ -1,0 +1,9 @@
+#viewport-review { margin-block: .5rem 1rem; }
+#viewport-review details { border-block: 1px solid var(--line); padding-block: .55rem; }
+#viewport-review summary { cursor: pointer; font-weight: 700; }
+#viewport-review details > p, #viewport-review ul { margin-block: .55rem; overflow-wrap: anywhere; }
+#viewport-review ul:empty { display: none; }
+.viewport-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.viewport-actions button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -2px currentColor; }
+.preview:has(.viewport-review-narrow) { overflow-x: auto; }
+.preview iframe.viewport-review-narrow { box-sizing: content-box; width: 320px; min-width: 320px; max-width: none; border: 0; outline: 1px solid var(--line); outline-offset: -1px; }
