@@ -5,6 +5,7 @@
   "name": "a11y-lens",
   "compatibility_date": "2026-11-01",
   "main": "./worker/index.js",
+  "browser": { "binding": "BROWSER" },
   "assets": {
     "directory": "./dist/site",
     "binding": "ASSETS",
