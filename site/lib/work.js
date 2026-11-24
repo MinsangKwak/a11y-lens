@@ -49,8 +49,7 @@ export const rememberWork = ({ id, key, kind, report, before, probe }) => {
   return { saved, resumed };
 };
 
-export const appendWorkRows = (list, records) => {
-  const active = currentWork();
+export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
   list.replaceChildren();
   for (const work of records) {
     const row = el('li', 'work-row');
@@ -66,7 +65,7 @@ export const appendWorkRows = (list, records) => {
     if (work.stylesMissing) counts.append(el('span', 'chip unknown', `스타일 미반영 ${work.stylesMissing}`));
     counts.append(el('span', work.review ? 'chip unknown' : 'chip', `직접 확인 ${work.review}`));
     row.append(counts);
-    const resume = active?.id === work.id;
+    const resume = activeId === work.id;
     const link = el('a', 'work-open', resume ? '결과 이어보기' : '다시 검사');
     link.href = resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`;
     link.setAttribute('aria-label', `${link.textContent} · ${work.name}`);

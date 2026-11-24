@@ -10,7 +10,7 @@ const MAX_STYLES = 12;
 const status = $('url-status');
 const dialog = $('consent');
 let me = null;
-// 검사 화면이 넘겨주는 길 — start: 검사 시작, inspect: 프레임에 문서 묻기, isReady: 엔진 준비 여부
+// 검사 화면이 넘겨주는 길 — start: 검사 시작, inspect: 프레임에 문서 묻기, prepareRunner: 검사 프레임 준비
 let tools = null;
 
 const say = (text) => { status.textContent = text; };
@@ -70,11 +70,13 @@ const scan = async () => {
     }
     me.status.consent = true;
   }
-  if (!tools.isReady()) {
-    say('검사 엔진을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.');
+  $('run-url').disabled = true;
+  say('검사 엔진을 준비하고 있습니다…');
+  if (!await tools.prepareRunner()) {
+    $('run-url').disabled = false;
+    say('검사 엔진을 불러오지 못했습니다. 다시 검사해 주세요.');
     return;
   }
-  $('run-url').disabled = true;
   say('서버가 문서를 받아 오는 중입니다…');
   const page = await fetchPage(url);
   if (!page.ok) {
@@ -128,14 +130,14 @@ const scan = async () => {
   say('받아 온 문서를 검사하는 중입니다…');
 };
 
-const refresh = async () => {
-  me = await fetchMe().catch(() => null);
+const refresh = async (account = fetchMe()) => {
+  me = await account.catch(() => null);
   const signedIn = Boolean(me?.configured && me.user);
   $('url-gate').hidden = signedIn;
   $('url-form').hidden = !signedIn;
 };
 
-export const init = async (given) => {
+export const init = async (given, account) => {
   tools = given;
   $('url-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -144,6 +146,6 @@ export const init = async (given) => {
       say('문서나 스타일시트를 확인하지 못했습니다. 잠시 뒤 다시 검사해 주세요.');
     });
   });
-  await refresh();
+  await refresh(account);
 };
 
