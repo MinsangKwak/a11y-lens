@@ -1,6 +1,6 @@
 'use strict';
 // 검사 대상 문서. sandbox="allow-scripts" 로만 열려 출처가 없으므로 체험 페이지에 손대지 못한다.
-// 엔진(AUDIT·RUN_AXE)은 부모가 소스 문자열로 넘긴다 — CLI·데스크톱과 같은 "직렬화해서 넘기는" 길을 그대로 쓴다
+// 부모 페이지는 CLI와 공유하는 검사 엔진을 문자열로 전달한다.
 (() => {
   const reply = (message) => window.parent.postMessage(message, '*');
 

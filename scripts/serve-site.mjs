@@ -3,6 +3,7 @@
 // Worker 는 표준 Request · Response 만 쓰므로 node 에서 그대로 돈다 — wrangler 를 내려받지 않아도 된다.
 // 바깥으로 나가는 요청(Supabase · DNS · 검사 대상)은 넘겨받은 fetch 가 대신한다. 시험은 여기에 가짜를 끼운다
 import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
 import { handle } from '../worker/index.js';
@@ -50,7 +51,14 @@ export const serve = async ({ root, env = {}, fetch: outbound = fetch }) => {
 };
 
 // 직접 실행하면 기본 빌드를 연다. 로그인은 꺼진 채다 — 켜려면 가짜든 진짜든 Supabase 가 필요하다
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const { base } = await serve({ root: join(import.meta.dirname, '..', 'dist', 'site') });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const buildPreview = process.argv.includes('--build');
+  const directory = buildPreview ? 'site-local' : 'site';
+  if (buildPreview) {
+    process.env.SITE_LOGIN = 'off';
+    process.env.SITE_OUT = directory;
+    await import('./build-site.mjs');
+  }
+  const { base } = await serve({ root: join(import.meta.dirname, '..', 'dist', directory) });
   console.log(base);
 }
