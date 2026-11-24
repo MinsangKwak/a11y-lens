@@ -10,6 +10,7 @@
     <title>a11y-lens 수동 점검표</title>
     <link rel="stylesheet" href="/site.css" />
     <link rel="stylesheet" href="/lib/tools.css" />
+    <link rel="stylesheet" href="/checklist/checklist.css" />
     <script type="module" src="/checklist/checklist.js"></script>
   </head>
   <body class="shell tool-page">
@@ -19,7 +20,7 @@
     <main id="main">
       <header class="tool-heading" aria-labelledby="title">
         <h1 id="title">수동 점검표</h1>
-        <p class="lead">키보드 조작, 대체 텍스트, 화면 확대를 직접 점검하세요. 판정과 메모는 이 브라우저에 저장됩니다.</p>
+        <p class="lead">확인할 화면을 열고 각 항목의 방법에 따라 조작하세요. 기대 결과와 비교해 판정하고, 문제가 생긴 위치와 재현 방법을 남길 수 있습니다.</p>
       </header>
 
       <section class="check-sheet" aria-labelledby="list-title">
@@ -32,16 +33,32 @@
             <input id="target" type="text" maxlength="200" autocomplete="off" aria-describedby="target-hint" />
             <p id="target-hint" class="hint">화면 이름이나 주소를 적으면 점검 결과에 함께 표시합니다.</p>
           </div>
+          <div class="check-progress">
+            <label for="review-progress">점검 진행률</label>
+            <span id="progress-value"></span>
+            <progress id="review-progress" value="0" aria-describedby="progress-value"></progress>
+          </div>
           <div id="summary" class="summary" role="status" aria-live="polite"></div>
         </div>
         <div class="check-questions">
+          <div class="field review-filter">
+            <label for="state-filter">표시할 항목</label>
+            <select id="state-filter">
+              <option value="전체">전체 항목</option>
+              <option value="미확인">미확인 항목</option>
+              <option value="문제 있음">문제 있음 · 보완할 항목</option>
+            </select>
+          </div>
+          <p id="filter-status" class="hint" role="status"></p>
           <ol id="items" class="check-items"></ol>
           <div class="row-actions">
             <button id="copy" type="button">점검 결과 복사</button>
+            <button id="download-review" type="button" class="secondary">Markdown 내려받기</button>
             <button id="reset" type="button" class="secondary">처음부터 다시</button>
             <button id="reset-confirm" type="button" hidden>기록 지우기 확인</button>
             <button id="reset-cancel" type="button" class="secondary" hidden>취소</button>
           </div>
+          <p class="hint">판정과 메모는 이 브라우저에 저장됩니다. 복사하거나 내려받으면 필터와 관계없이 전체 결과를 포함합니다.</p>
           <p id="status" class="status" role="status" aria-live="polite"></p>
         </div>
       </section>
@@ -51,7 +68,7 @@
         <ul class="plain">
           <li>자동 검사가 놓치는 대표 항목을 모은 것이며, 접근성 지침 전체가 아닙니다. 여기서 모두 통과해도 웹접근성 품질인증을 받을 수 있다는 뜻은 아닙니다.</li>
           <li>스크린리더 항목은 실제 기기와 프로그램으로 들어 봐야 합니다. 화면만 보고 판정하지 마세요.</li>
-          <li>"해당 없음"은 통과율에서 빼고 셉니다. "미확인"은 결과 글에 그대로 남습니다.</li>
+          <li>점검 진행률은 판정한 항목을 전체 항목으로 나눈 값입니다. 해당 기능이 없어 ‘해당 없음’으로 표시한 항목도 점검한 것으로 셉니다. 통과율은 ‘통과’와 ‘문제 있음’으로 판정한 항목만 비교합니다.</li>
         </ul>
       </section>
     </main>

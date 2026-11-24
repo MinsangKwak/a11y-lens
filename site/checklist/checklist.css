@@ -1,0 +1,16 @@
+.check-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .375rem .75rem;
+  margin-block: 1rem;
+  align-items: baseline;
+}
+.check-progress label { font-weight: 700; }
+.check-progress span { color: var(--dim); font-size: .875rem; }
+.check-progress progress { grid-column: 1 / -1; width: 100%; height: .6rem; accent-color: var(--accent); }
+.review-filter { max-width: 21rem; }
+.review-procedure { margin-block: .5rem; }
+.review-procedure summary { width: fit-content; min-height: var(--tap); align-content: center; color: var(--accent-dark); cursor: pointer; }
+.review-procedure ol { padding-inline-start: 1.5rem; margin-block: .25rem .75rem; }
+.review-procedure li + li { margin-block-start: .375rem; }
+.check-items .detail { margin-block-end: .75rem; }

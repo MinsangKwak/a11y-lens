@@ -297,7 +297,7 @@ test('결과 글은 문제 있는 항목을 앞에 두고 미확인을 숨기지
   const text = checklist.toText(d, new Date(0));
   assert.ok(text.indexOf('[문제 있음]') < text.indexOf('[아직 확인하지 않음]'));
   assert.match(text, /닫기 버튼에 초점 표시 없음/);
-  assert.match(text, /미확인 9/);
+  assert.ok(text.includes(`미확인 ${checklist.ITEMS.length - 1} (전체`));
 });
 
 test('저장된 점검표에서 모르는 항목 · 상태는 버린다', () => {
