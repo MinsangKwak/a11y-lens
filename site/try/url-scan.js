@@ -78,7 +78,8 @@ const scan = async () => {
     return;
   }
   say('서버가 문서를 받아 오는 중입니다…');
-  const page = await fetchPage(url);
+  // 해시 경로는 브라우저 안에서만 쓰며 HTTP로 가져올 초기 문서에는 필요하지 않다.
+  const page = await fetchPage(url.split('#', 1)[0]);
   if (!page.ok) {
     $('run-url').disabled = false;
     say(failureText(page.status, page.body));
@@ -102,6 +103,10 @@ const scan = async () => {
       $('run-url').disabled = false;
       // 반영하지 못한 스타일의 주의는 결과 단계가 report.fetch 로 그린다
       say(`${shown.host}${shown.pathname} 검사를 마쳤습니다.`);
+      if (report.status === 'limited') {
+        say('초기 문서만 검사했습니다. 실제 화면을 확인할 수 없어 계정에 완료 결과를 남기지 않았습니다.');
+        return;
+      }
       if (report.status !== 'complete') {
         say('검사 일부를 마치지 못했습니다. 결과의 실패 항목을 확인해 주세요. 계정에는 완료한 검사로 기록하지 않았습니다.');
         return;
