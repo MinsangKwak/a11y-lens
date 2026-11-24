@@ -20,6 +20,14 @@ const out = join(root, 'dist', process.env.SITE_OUT || 'site');
 const block = (name) => new RegExp(`[ \\t]*<!-- @${name} -->\\n?([\\s\\S]*?)[ \\t]*<!-- @/${name} -->\\n?`, 'g');
 const gate = (html) => html.replace(block(login ? 'login' : 'nologin'), '$1').replace(block(login ? 'nologin' : 'login'), '');
 
+const engine = join(root, 'packages', 'core', 'dist');
+const built = await stat(join(engine, 'index.js')).catch(() => null);
+if (!built) {
+  console.error('packages/core/dist 가 없습니다. pnpm --filter @a11y-lens/core build 를 먼저 실행하세요.');
+  process.exit(1);
+}
+const { AXE_RULES } = await import('../packages/core/dist/axe.js');
+
 // 지난 빌드가 남긴 파일이 함께 올라가지 않게 매번 비운다
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, 'assets'), { recursive: true });
@@ -43,6 +51,7 @@ for (const file of await readdir(out, { recursive: true })) {
   const name = file.split('\\').join('/');
   const here = name === 'index.html' ? '/' : name.endsWith('/index.html') ? '/' + name.slice(0, -'index.html'.length) : null;
   const marked = here ? nav.replace(`href="${here}">`, `href="${here}" aria-current="page">`) : nav;
+  if (name === 'try/index.html') html = html.replace('<!-- @rule-count -->', String(AXE_RULES.length));
   html = gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
   if (login) {
     // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
@@ -56,13 +65,6 @@ for (const file of await readdir(out, { recursive: true })) {
 }
 
 // 체험 페이지의 엔진. core 의 빌드 산출물과 CLI 가 쓰는 axe-core 를 그대로 올린다 — 잣대를 한 벌로 유지한다
-// core 가 빌드되지 않았으면 체험 페이지가 빈 껍데기로 배포되므로 여기서 멈춘다
-const engine = join(root, 'packages', 'core', 'dist');
-const built = await stat(join(engine, 'index.js')).catch(() => null);
-if (!built) {
-  console.error('packages/core/dist 가 없습니다. pnpm --filter @a11y-lens/core build 를 먼저 실행하세요.');
-  process.exit(1);
-}
 await mkdir(join(out, 'engine'), { recursive: true });
 for (const name of await readdir(engine)) {
   if (name.endsWith('.js')) await cp(join(engine, name), join(out, 'engine', name));
