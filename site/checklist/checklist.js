@@ -6,6 +6,8 @@ import { ITEMS, STATES, restore, initial, summarize, toText } from '/lib/checkli
 
 const status = $('status');
 let data = restore(read(KEYS.checklist, null));
+const incoming = new URLSearchParams(location.hash.slice(1)).get('target')?.trim().slice(0, 200);
+let nextTarget = null;
 
 const save = () => {
   if (!write(KEYS.checklist, data)) status.textContent = '이 브라우저가 저장을 막고 있어 기록은 이 창에서만 유지됩니다.';
@@ -89,6 +91,7 @@ const confirming = (on) => {
   (on ? $('reset-confirm') : $('reset')).focus();
 };
 $('reset').addEventListener('click', () => {
+  nextTarget = null;
   status.textContent = '판정과 메모를 모두 지웁니다. 되돌릴 수 없습니다.';
   confirming(true);
 });
@@ -98,10 +101,28 @@ $('reset-cancel').addEventListener('click', () => {
 });
 $('reset-confirm').addEventListener('click', () => {
   data = initial();
+  if (nextTarget) data.target = nextTarget;
   save();
   render();
   confirming(false);
-  status.textContent = '점검표를 처음 상태로 돌렸습니다.';
+  status.textContent = nextTarget ? `${nextTarget} 점검을 시작합니다. 이전 판정과 메모는 비웠습니다.` : '점검표를 처음 상태로 돌렸습니다.';
+  if (nextTarget) { $('incoming-note').hidden = true; $('apply-incoming').hidden = true; }
+  nextTarget = null;
 });
 
+if (incoming && incoming !== data.target) {
+  const fresh = !data.target && Object.values(data.entries).every((entry) => entry.state === '미확인' && !entry.note);
+  if (fresh) { data.target = incoming; save(); }
+  else {
+    $('incoming-note').hidden = false;
+    $('incoming-note').textContent = `이번 자동 검사 대상은 “${incoming}”입니다. 현재 점검표는 이전 기록을 유지하고 있습니다.`;
+    $('apply-incoming').hidden = false;
+  }
+}
+$('apply-incoming').addEventListener('click', () => {
+  nextTarget = incoming;
+  status.textContent = '현재 점검표의 판정과 메모를 비우고 이번 검사 대상으로 시작합니다. 되돌릴 수 없습니다.';
+  confirming(true);
+});
 render();
+

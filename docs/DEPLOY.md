@@ -100,17 +100,18 @@ pnpm site:deploy                   # 빌드 후 배포
 | `/contrast/` | 명암비 계산 | `packages/core` (`contrastRatio` · `suggestColor`), 입력 읽기는 `site/lib/contrast-tool.js` |
 | `/checklist/` | 수동 점검표 | `site/lib/checklist.js` |
 | `/guide/` | 사용 안내 · 기록 삭제 | `site/lib/store.js` |
+| `/history/` | 이 브라우저의 최근 요약 · 마지막 결과 이어보기 | `site/lib/work.js` · `site/lib/store.js` |
 | `/try/`의 주소로 검사 | 주소 검사 · 동의 창 | `worker/lib/guard.js` · `worker/lib/fetcher.js` · `site/lib/remote.js` · `db/web.sql` |
 | `/pricing/` · `/account/` | 무료 한도 · 사용량 · 기록 삭제 · 계정 삭제 | `worker/lib/plans.js` · `db/web.sql` |
 | `/try/`의 "계정에 저장" · `/account/`의 저장한 검사 | 파일 · ZIP 검사의 요약과 원본 저장 · 내려받기 · 삭제 | `site/try/save.js` · `worker/index.js` · `db/web-files.sql` |
 
 - 화면 코드(각 폴더의 `.js`)는 그리기와 입력만 하고, 집계·분석 규칙은 `site/lib/`에 둡니다. `scripts/test/site-lib.test.mjs`가 화면 없이 경계를 봅니다.
-- 메뉴는 `site/_partials/nav.html` 한 벌이고, `scripts/build-site.mjs`가 각 페이지의 `<!-- @nav -->` 자리에 끼우며 현재 위치(`aria-current`)를 넣습니다. `site/`를 빌드 없이 그대로 열면 메뉴가 보이지 않습니다.
-- 색은 `site/site.css`의 토큰이 맡습니다. 밝은 테마가 기본이고 기기가 어두운 테마면 데스크톱(`DESIGN.md`)과 같은 색으로 바뀝니다. 두 테마 모두 `AUDIT`으로 미달이 없는지 확인했습니다. CI의 자체 검사는 밝은 테마만 봅니다.
+- 상단 메뉴는 `site/_partials/nav.html`, 푸터는 `site/_partials/footer.html` 한 벌이고, `scripts/build-site.mjs`가 각 페이지의 `<!-- @nav -->`·`<!-- @footer -->` 자리에 끼우며 현재 위치(`aria-current`)를 넣습니다. `site/`를 빌드 없이 그대로 열면 메뉴가 보이지 않습니다.
+- 색은 `site/site.css`의 토큰이 맡습니다. 웹 서비스는 확정한 흰색·남색·블루 테마를 사용하며 데스크톱 테마와 분리합니다. 전체 화면을 실제 브라우저로 검증했는지는 해당 PR의 검증 결과를 확인합니다.
 - 새 의존성은 없습니다. 코드 레퍼런스는 파서 라이브러리 대신 작은 어휘 분석기로 읽고, 고른 코드는 실행하지 않습니다.
 - 재검수 비교의 "요소 재확인"은 `runner.js`가 직전에 걸렸던 선택자가 수정본에 남아 있는지 재서 넘긴 값으로 가릅니다. 고쳐진 자리의 실측값도 같은 `AUDIT`으로 잽니다.
 - 페이지의 CSP는 `connect-src 'none'`이 기본입니다. 고른 파일과 입력은 서버로 가지 않습니다. 로그인이 켜진 빌드에서 서버를 부르는 세 화면(`/try/` · `/pricing/` · `/account/`)만 `'self'`로 열립니다.
-- `pnpm site:test`가 규칙 37건, 서버 경계 33건, 브라우저 시나리오 22건을 돌립니다. CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
+- `pnpm site:test`가 규칙 37건, 서버 경계 33건, 작업 기록 8건, 브라우저 시나리오 27건을 돌립니다. 수동으로 실행한 CI의 "소개 페이지 자체 검사" 단계에서도 함께 돕니다.
 
 ## 주소 검사와 로그인
 
@@ -222,7 +223,7 @@ pnpm site:deploy                   # 빌드 후 배포
 ### 켠 뒤 확인
 
 1. `/account/`에서 로그인하고 이메일과 "0 / 5"가 보이는지
-2. `/try/`에서 주소를 넣어 동의 창이 뜨고, 동의 뒤 결과와 메뉴 아래 "1 / 5"가 보이는지
+2. `/try/`에서 주소를 넣어 동의 창이 뜨고, 동의 뒤 결과와 메뉴의 사용량을 열어 "1 / 5"가 보이는지
 3. `/account/`의 기록에 호스트와 경로, 수치가 보이고 지워지는지
 4. Supabase 의 Table Editor 에서 `web_url_scans`에 물음표 뒤와 선택자가 없는지
 5. 다른 계정으로 로그인해 앞 계정의 기록이 보이지 않는지
@@ -258,3 +259,15 @@ pnpm site:build && node scripts/serve-site.mjs   # 페이지와 Worker 를 한 �
 - 브라우저에 남기는 기록은 `site/lib/store.js`의 `read`·`write`·`clear`만 거칩니다. 이 모듈을 계정 저장소로 갈아 끼우고, 표를 만들 때 RLS와 정책을 같은 커밋에 넣습니다.
 - 서버를 부르는 페이지가 되므로 그 페이지에 `<meta name="a11y-lens-api" content="on" />`을 더합니다. 빌드가 그 페이지의 CSP 만 `connect-src 'self'`로 엽니다.
 - `latest`(직전 검사)를 계정의 이력 조회로 바꾸면 1차·2차 대조가 창을 닫아도 이어집니다. 그러려면 선택자를 서버에 남겨야 하므로 동의문과 `CONSENT_VERSION`을 함께 고칩니다.
+
+
+## 웹 작업실 디자인과 로컬 작업 기록
+
+화면별 구성과 검증 범위는 [웹 디자인과 검사 흐름](WEB_DESIGN.md)에 있습니다. 상단 메뉴·모바일 메뉴·공통 푸터는 모든 웹 화면에 적용합니다. `site/shell.js`가 메뉴와 움직임 설정을 맡고, 색·간격·기본 조작 요소는 `site/site.css`에서 관리합니다.
+
+- `/history/`는 서버 이력이 아니라 이 브라우저의 최근 검사 요약 12개입니다.
+- 마지막 상세 결과와 대조 근거는 같은 탭의 `sessionStorage`에만 남깁니다. 원본 HTML·CSS·ZIP과 캡처는 넣지 않습니다.
+- 원본을 다시 선택하면 기존 엔진의 같은 선택자 비교를 그대로 씁니다.
+- 최근 작업과 안내에서 이 기록을 지울 수 있습니다. 계정 기록 삭제와는 별개입니다.
+- 캐릭터는 WebP, 웹폰트는 같은 출처의 WOFF 파일입니다. 외부 폰트 요청은 없으며 CSP는 글꼴에만 `font-src 'self'`를 추가합니다.
+- 로그인 켬·끔 빌드를 모두 확인해야 합니다. 계정 저장·주소 검사·동의·사용량 API와 DB는 이 디자인 변경에서 수정하지 않습니다.

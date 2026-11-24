@@ -15,17 +15,21 @@ const selectTab = (tab, focus) => {
     t.tabIndex = on ? 0 : -1;
     $(t.getAttribute('aria-controls')).hidden = !on;
   }
+  window.history.replaceState(null, '', location.pathname + location.search + (tab.id === 'tab-design' ? '#design' : '#code'));
   if (focus) tab.focus();
 };
 tabs.forEach((tab, i) => {
   tab.addEventListener('click', () => selectTab(tab, false));
   tab.addEventListener('keydown', (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!step) return;
+    if (!step && event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
-    selectTab(tabs[(i + step + tabs.length) % tabs.length], true);
+    selectTab(event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) : tabs[(i + step + tabs.length) % tabs.length], true);
   });
 });
+const tabFromHash = () => selectTab(location.hash === '#design' ? tabs[1] : tabs[0], false);
+window.addEventListener('hashchange', tabFromHash);
+tabFromHash();
 
 // ── 코드 레퍼런스 ────────────────────────────────────────────────────────────
 const codeStatus = $('code-status');
@@ -456,3 +460,4 @@ $('mix').addEventListener('input', () => {
 $('over-b').style.opacity = '0.5';
 
 renderCode();
+

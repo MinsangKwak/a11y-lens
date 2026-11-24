@@ -1,45 +1,41 @@
-    <header class="side">
-      <p class="brand">
-        <a href="/" class="home">
-          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><circle cx="13" cy="13" r="11" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 2a11 11 0 0 1 0 22z" fill="currentColor"/></svg>
-          a11y-lens
-        </a>
-      </p>
-      <nav aria-label="사이트">
-        <ul>
-          <li><a href="/">소개</a></li>
-        </ul>
-        <p class="group" id="nav-audit">검사</p>
-        <ul aria-labelledby="nav-audit">
-          <li><a href="/try/">검사 시작</a></li>
-        </ul>
-        <p class="group" id="nav-verify">이어서 확인</p>
-        <ul aria-labelledby="nav-verify">
-          <li><a href="/checklist/">수동 점검표</a></li>
-          <li><a href="/first-click/">첫클릭 테스트</a></li>
-          <li><a href="/reference/">레퍼런스 분석</a></li>
-          <li><a href="/contrast/">명암비 계산</a></li>
-        </ul>
-        <p class="group" id="nav-help">도움말</p>
-        <ul aria-labelledby="nav-help">
-          <li><a href="/guide/">사용 안내</a></li>
-        </ul>
+    <header class="site-header side" id="site-header">
+      <div class="header-inner">
+        <p class="brand">
+          <a href="/" class="home" aria-label="A11y Lens 홈">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4"/><circle cx="11" cy="11" r="4"/><path d="m14 14 4 4"/></svg>
+            A11y Lens
+          </a>
+        </p>
+        <button id="menu-toggle" class="menu-toggle secondary" type="button" aria-expanded="false" aria-controls="site-nav" hidden>메뉴</button>
+        <nav id="site-nav" aria-label="사이트">
+          <ul class="nav-links">
+            <li><a href="/">홈</a></li>
+            <li><a href="/try/">검사 시작</a></li>
+            <li><a href="/reference/">레퍼런스</a></li>
+            <li><a href="/contrast/">명암비</a></li>
+            <li><a href="/checklist/">수동 점검</a></li>
+            <li><a href="/first-click/">첫클릭</a></li>
+            <li><a href="/history/">최근 작업</a></li>
+            <li><a href="/guide/">사용 안내</a></li>
 <!-- @login -->
-        <p class="group" id="nav-account">계정</p>
-        <ul aria-labelledby="nav-account">
-          <li><a href="/pricing/">요금제</a></li>
-          <li><a href="/account/">내 계정</a></li>
-        </ul>
+            <li class="nav-account"><a href="/pricing/">이용 한도</a></li>
+            <li><a href="/account/">내 계정</a></li>
 <!-- @/login -->
-      </nav>
+          </ul>
+        </nav>
 <!-- @login -->
-      <div class="plan-usage" role="group" aria-labelledby="usage-title">
-        <p class="usage-title" id="usage-title">주소 검사 사용량</p>
-        <div id="usage-body">
-          <p class="dim">로그인하면 사이트 주소를 넣어 검사할 수 있습니다.</p>
-          <p class="links"><a href="/account/">로그인</a><a href="/pricing/">요금제</a></p>
-        </div>
+        <details class="account-usage">
+          <summary aria-label="주소 검사 사용량">사용량</summary>
+          <div class="plan-usage" role="group" aria-labelledby="usage-title">
+            <span class="visually-hidden" id="usage-title">주소 검사 사용량</span>
+            <div id="usage-body">
+              <p class="dim">로그인하면 사이트 주소를 넣어 검사할 수 있습니다.</p>
+              <p class="links"><a href="/account/">로그인</a><a href="/pricing/">이용 한도</a></p>
+            </div>
+          </div>
+        </details>
+        <script type="module" src="/usage.js"></script>
+<!-- @/login -->
       </div>
-      <script type="module" src="/usage.js"></script>
-<!-- @/login -->
+      <script type="module" src="/shell.js"></script>
     </header>

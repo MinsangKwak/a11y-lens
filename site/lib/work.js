@@ -1,0 +1,76 @@
+'use strict';
+import { read, write, readSession, writeSession, KEYS, SESSION_KEYS } from './store.js';
+import { el } from './dom.js';
+
+export const WORK_KINDS = { zip: 'ZIP 검사', html: 'HTML 검사', sample: '예제 검사', url: '주소 검사' };
+const MAX_RECENT = 12;
+const isReport = (report) => report?.tool === 'a11y-lens' && typeof report.source === 'string'
+  && typeof report.options?.contrast?.minNormal === 'number' && typeof report.options?.contrast?.minLarge === 'number'
+  && typeof report.scope?.contrast === 'boolean' && typeof report.scope?.axe === 'boolean'
+  && typeof report.checks?.contrast === 'boolean' && typeof report.checks?.axe === 'boolean'
+  && Array.isArray(report.findings) && Array.isArray(report.errors)
+  && (!report.axe || (Array.isArray(report.axe.issues) && Array.isArray(report.axe.review)));
+
+export const recentWork = () => {
+  const list = read(KEYS.recent, []);
+  return (Array.isArray(list) ? list : []).filter((item) => item && typeof item.id === 'string'
+    && typeof item.name === 'string' && Object.hasOwn(WORK_KINDS, item.kind)
+    && Number.isFinite(Date.parse(item.at)) && ['fail', 'issues', 'review'].every((key) => Number.isSafeInteger(item[key]) && item[key] >= 0)).slice(0, MAX_RECENT);
+};
+
+export const currentWork = () => {
+  const work = readSession(SESSION_KEYS.work, null);
+  if (!work || !isReport(work.report) || !Object.hasOwn(WORK_KINDS, work.kind) || typeof work.key !== 'string' || typeof work.id !== 'string') return null;
+  if (work.before && !isReport(work.before)) return null;
+  return { ...work, probe: Array.isArray(work.probe) ? work.probe : [] };
+};
+
+const displayName = (source, kind) => {
+  if (kind === 'url') {
+    try { const url = new URL(source.includes('://') ? source : `https://${source}`); return url.host + url.pathname; } catch { return '주소 검사'; }
+  }
+  return source.split(/[\\/]/).pop().slice(0, 180) || WORK_KINDS[kind];
+};
+
+export const rememberWork = ({ id, key, kind, report, before, probe }) => {
+  const summary = {
+    id, kind, name: displayName(report.source, kind), at: report.scannedAt, status: report.status,
+    fail: report.findings.filter((item) => item.verdict === 'fail').length,
+    issues: report.axe?.issues?.filter((item) => item.verdict === 'fail').length ?? 0,
+    review: report.findings.filter((item) => item.verdict === 'undeterminable').length + (report.axe?.review?.length ?? 0),
+    contrast: report.scope.contrast, axe: report.scope.axe,
+    checkedContrast: report.checks.contrast, checkedAxe: report.checks.axe,
+    stylesMissing: Math.max(0, (report.fetch?.stylesFound ?? 0) - (report.fetch?.stylesApplied ?? 0)),
+  };
+  // 오래 남는 기록에는 원본·선택자·문구·주소의 질의 문자열을 넣지 않는다.
+  const saved = write(KEYS.recent, [summary, ...recentWork().filter((item) => item.id !== id)].slice(0, MAX_RECENT));
+  // 상세 결과만 같은 탭에서 이어 본다. 원본 HTML·CSS·ZIP과 화면 캡처는 저장하지 않는다.
+  const resumed = writeSession(SESSION_KEYS.work, { id, key, kind, report, before, probe });
+  return { saved, resumed };
+};
+
+export const appendWorkRows = (list, records) => {
+  const active = currentWork();
+  list.replaceChildren();
+  for (const work of records) {
+    const row = el('li', 'work-row');
+    row.append(el('span', 'work-symbol', work.kind === 'zip' ? 'ZIP' : work.kind === 'url' ? '주소' : work.kind === 'sample' ? '예제' : 'HTML'));
+    const main = el('div');
+    main.append(el('span', 'work-name', work.name));
+    const at = new Date(work.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    main.append(el('span', 'work-meta', `${WORK_KINDS[work.kind]} · ${at}${work.status !== 'complete' ? ' · 검사 일부 실패' : ''}`));
+    row.append(main);
+    const counts = el('div', 'work-counts');
+    if (work.contrast) counts.append(el('span', work.fail || work.checkedContrast === false ? 'chip fail' : 'chip', work.checkedContrast === false ? '명암비 실행 실패' : `명암비 미달 ${work.fail}`));
+    if (work.axe) counts.append(el('span', work.issues || work.checkedAxe === false ? 'chip fail' : 'chip', work.checkedAxe === false ? '규칙 실행 실패' : `규칙 위반 ${work.issues}`));
+    if (work.stylesMissing) counts.append(el('span', 'chip unknown', `스타일 미반영 ${work.stylesMissing}`));
+    counts.append(el('span', work.review ? 'chip unknown' : 'chip', `직접 확인 ${work.review}`));
+    row.append(counts);
+    const resume = active?.id === work.id;
+    const link = el('a', 'work-open', resume ? '결과 이어보기' : '다시 검사');
+    link.href = resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`;
+    link.setAttribute('aria-label', `${work.name} · ${resume ? '결과 이어보기' : '대상을 다시 넣어 검사'}`);
+    row.append(link);
+    list.append(row);
+  }
+};

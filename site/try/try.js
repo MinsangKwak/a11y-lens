@@ -9,6 +9,7 @@ import { LIMITS, sizeText } from '/lib/limits.js';
 import { listZip, readEntry, ZipError } from '/lib/zip.js';
 import { pagesOf, baseOf, findSheet } from '/lib/zip-site.js';
 import { fetchNotes } from '/lib/remote.js';
+import { currentWork, rememberWork } from '/lib/work.js';
 
 // 예제 화면. 결과 수치는 엔진이 매번 다시 잰다 — 여기 적힌 기대값은 없다
 // 수정 후 예제는 일부러 덜 고친 자리(.note)와 구조를 바꾼 자리(.card 의 작은 글씨)를 남겨 대조의 네 갈래를 모두 보여 준다
@@ -108,6 +109,55 @@ let latest = null;
 let changes = null;
 // 1단계에서 고른 범위. 고르지 않은 검사는 결과 · 보고서 · 대조에서 뺀다
 let scope = { contrast: true, axe: true };
+let busy = false;
+let resultFilter = 'all';
+const runId = globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const recordIds = new Map();
+
+const setBusy = (on, label = '검사를 진행하고 있습니다.') => {
+  busy = on;
+  if (on) {
+    latest = null;
+    $('source-notes').replaceChildren();
+    $('work-save-note').textContent = '';
+    frame.hidden = false;
+    $('preview-empty').hidden = true;
+  }
+  $('scan-working').hidden = !on;
+  $('scan-label').textContent = label;
+  // 검사 프레임을 숨기면 배치 실측값이 달라지므로 결과 목록만 감춘다.
+  $('result-board').hidden = !on && !latest;
+  $('result-results').hidden = on || !latest;
+  $('result-board').setAttribute('aria-busy', String(on));
+  runButton.disabled = on;
+  for (const id of ['again', 'restart']) $(id).disabled = on;
+  $('to-next').disabled = on || !latest;
+  for (const button of $('pages').querySelectorAll('button')) button.disabled = on;
+  $('download').disabled = on || !latest;
+  $('copy-request').disabled = on || !latest;
+};
+
+const filterResults = () => {
+  const query = $('result-query').value.trim().toLocaleLowerCase('ko-KR');
+  let shown = 0;
+  let total = 0;
+  for (const [id, enabled] of [['contrast', scope.contrast], ['issues', scope.axe], ['review', scope.axe]]) {
+    for (const row of $(id).children) {
+      const emptyRow = row.classList.contains('empty');
+      const matches = enabled && (resultFilter === 'all' || row.classList.contains(resultFilter))
+        && row.textContent.toLocaleLowerCase('ko-KR').includes(query);
+      row.hidden = !matches || (emptyRow && (query || resultFilter !== 'all'));
+      if (enabled && !emptyRow) { total++; if (matches) shown++; }
+    }
+  }
+  $('result-count').textContent = `${total}개 항목 중 ${shown}개 표시${shown === 0 && total > 0 ? ' · 검색어나 분류를 바꿔보세요.' : ''}`;
+  for (const button of $('result-filters').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.filter === resultFilter));
+};
+$('result-query').addEventListener('input', filterResults);
+for (const button of $('result-filters').querySelectorAll('button')) button.addEventListener('click', () => {
+  resultFilter = button.dataset.filter;
+  filterResults();
+});
 
 const VERDICT = { fail: '기준 미달', undeterminable: '판단 불가', allowed: '합의된 예외' };
 
@@ -185,6 +235,12 @@ const renderIssues = (list, items, none) => {
     item.append(head);
     if (i.reason) item.append(el('p', 'detail', i.reason));
     item.append(el('code', 'sel', i.selector));
+    if (i.html) {
+      const evidence = el('details', 'finding-evidence');
+      evidence.append(el('summary', 'evidence-summary', '해당 요소의 마크업 보기'));
+      evidence.append(el('code', 'evidence-code', i.html));
+      item.append(evidence);
+    }
     list.append(item);
   }
 };
@@ -367,7 +423,15 @@ const requestText = () => {
 // 프레임에는 한 번에 한 건만 보낸다. 결과가 온 뒤에 다음 화면을 보낸다
 const scanFrame = (doc, job) => new Promise((done) => {
   counter += 1;
-  pending = { id: counter, done };
+  const id = counter;
+  const timer = setTimeout(() => {
+    if (pending?.id !== id) return;
+    pending = null;
+    ready = false;
+    frame.src = '/try/runner.html';
+    done({ contrast: null, axe: null, probe: [], errors: ['contrast', 'axe'].map((stage) => ({ stage, message: '검사 프레임의 응답 시간이 지났습니다. 원본을 확인한 뒤 다시 검사해 주세요.' })) });
+  }, 25000);
+  pending = { id, done, timer };
   frame.contentWindow.postMessage({
     type: 'scan',
     id: counter,
@@ -382,9 +446,17 @@ const scanFrame = (doc, job) => new Promise((done) => {
 });
 
 // 문서에서 따로 입혀야 할 스타일시트를 프레임에 묻는다. 남의 문서는 이 페이지가 아니라 샌드박스 안에서만 해석한다
-const inspect = (html, base) => new Promise((done) => {
+const inspect = (html, base) => new Promise((done, reject) => {
   counter += 1;
-  inspecting = { id: counter, done };
+  const id = counter;
+  const timer = setTimeout(() => {
+    if (inspecting?.id !== id) return;
+    inspecting = null;
+    ready = false;
+    frame.src = '/try/runner.html';
+    reject(new Error('문서의 스타일시트를 확인하지 못했습니다. 잠시 뒤 다시 검사해 주세요.'));
+  }, 15000);
+  inspecting = { id, done, timer };
   frame.contentWindow.postMessage({ type: 'inspect', id: counter, html, base }, '*');
 });
 
@@ -398,12 +470,14 @@ window.addEventListener('message', (event) => {
   }
   if (data?.type === 'inspected' && inspecting?.id === data.id) {
     const { done } = inspecting;
+    clearTimeout(inspecting.timer);
     inspecting = null;
     done(data);
     return;
   }
   if (data?.type !== 'result' || !pending || data.id !== pending.id) return;
   const { done } = pending;
+  clearTimeout(pending.timer);
   pending = null;
   done(data);
 });
@@ -422,27 +496,41 @@ const showNotes = (info) => {
   for (const n of info ? fetchNotes(info) : []) list.append(el('li', n.warn ? 'warn' : '', n.text));
 };
 
+const paintReport = (report, before, probe) => {
+  const contrast = report.checks.contrast ? { findings: report.findings, scanned: report.scanned } : null;
+  $('preview-title').textContent = `검사 대상 화면 · ${report.source}`;
+  $('sec-contrast').hidden = !report.scope.contrast;
+  $('sec-axe').hidden = !report.scope.axe;
+  renderSummary(contrast, report.axe, report.errors, report.fetch);
+  showNotes(report.fetch);
+  if (report.scope.contrast) renderContrast(contrast);
+  if (report.scope.axe) {
+    renderIssues($('issues'), report.axe?.issues, '켠 규칙에 걸리는 자리가 없습니다.');
+    renderIssues($('review'), report.axe?.review, '규칙 검사에서 사람에게 넘긴 자리가 없습니다.');
+  }
+  renderDiff(before, report, probe);
+  latest = report;
+  const manual = $('step-next').querySelector('a[href^="/checklist/"]');
+  manual.href = `/checklist/#target=${encodeURIComponent(report.source)}`;
+  filterResults();
+};
+
 // 화면 하나를 검사해 결과 칸을 채운다. 붙여넣기 · 예제 · ZIP 의 한 화면 · 주소로 받아 온 문서가 모두 이 길을 탄다
 const show = async (doc) => {
   const prev = history.get(doc.key);
   const before = prev ? (prev.generation === generation ? prev.before : prev.report) : null;
   const job = { source: doc.source, options: options(doc.sample), scope: { ...scope }, fetch: doc.fetch, probe: probeOf(before) };
   status.textContent = `${doc.source} 검사 중…`;
+  frame.hidden = false;
+  $('preview-empty').hidden = true;
   const data = await scanFrame(doc, job);
-  const { contrast, axe, errors, report } = reportOf(data, job);
-  $('preview-title').textContent = `검사 대상 화면 · ${doc.source}`;
-  $('sec-contrast').hidden = !scope.contrast;
-  $('sec-axe').hidden = !scope.axe;
-  renderSummary(contrast, axe, errors, doc.fetch);
-  showNotes(doc.fetch);
-  if (scope.contrast) renderContrast(contrast);
-  if (scope.axe) {
-    renderIssues($('issues'), axe && axe.issues, '켠 규칙에 걸리는 자리가 없습니다.');
-    renderIssues($('review'), axe && axe.review, '규칙 검사에서 사람에게 넘긴 자리가 없습니다.');
-  }
-  renderDiff(before, report, data.probe);
+  const { errors, report } = reportOf(data, job);
+  paintReport(report, before, data.probe);
   history.set(doc.key, { report, generation, before });
-  latest = report;
+  const recordKey = `${generation}:${doc.key}`;
+  if (!recordIds.has(recordKey)) recordIds.set(recordKey, `${runId}:${recordIds.size}`);
+  const kept = rememberWork({ id: recordIds.get(recordKey), kind: doc.sample ? 'sample' : doc.key.startsWith('zip:') ? 'zip' : doc.key.startsWith('url:') ? 'url' : 'html', key: doc.key, report, before, probe: data.probe });
+  $('work-save-note').textContent = kept.saved && kept.resumed ? '검사 요약을 최근 작업에 남겼습니다. 원본은 보관하지 않습니다.' : '브라우저 저장 공간이 부족하거나 차단되어 일부 기록을 남기지 못했습니다. 필요한 결과는 보고서로 받아주세요.';
   $('download').disabled = false;
   status.textContent = errors.length ? `${doc.source} 검사 일부가 실패했습니다.` : `${doc.source} 검사를 마쳤습니다.`;
   return report;
@@ -456,7 +544,7 @@ const go = (name) => {
   for (const item of $('steps').children) {
     const i = STEPS.indexOf(item.dataset.step);
     // "이어서 확인" 은 결과와 같은 화면에 있다
-    const current = i === at || (item.dataset.step === 'next' && name === 'result');
+    const current = i === at;
     if (current) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
     item.classList.toggle('done', i !== -1 && i < at);
   }
@@ -492,7 +580,18 @@ $('to-source').addEventListener('click', () => {
 });
 $('back-scope').addEventListener('click', () => go('scope'));
 $('restart').addEventListener('click', () => go('scope'));
-$('again').addEventListener('click', () => go('source'));
+$('again').addEventListener('click', () => {
+  $('recheck-context').hidden = false;
+  $('recheck-context').textContent = '같은 대상의 수정본을 넣어주세요. 같은 경로와 선택자끼리 직전 결과와 비교합니다. 검사 범위를 바꾸면 공통으로 검사한 항목만 비교합니다.';
+  go('source');
+});
+$('to-next').addEventListener('click', () => {
+  for (const item of $('steps').children) {
+    if (item.dataset.step === 'next') item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+    item.classList.toggle('done', item.dataset.step !== 'next');
+  }
+  $('next-title').focus();
+});
 
 // ── 대상 ────────────────────────────────────────────────────────────────────
 const KINDS = ['zip', 'url', 'html', 'sample'];
@@ -641,6 +740,10 @@ const runZip = async () => {
   const docs = [];
   for (const [i, page] of zip.pages.entries()) {
     status.textContent = `${zip.pages.length}개 중 ${i + 1}번째 화면을 검사하는 중입니다…`;
+    $('scan-label').textContent = status.textContent;
+    $('scan-progress').hidden = false;
+    $('scan-progress').max = zip.pages.length;
+    $('scan-progress').value = i;
     const row = el('tr');
     const head = el('th');
     head.scope = 'row';
@@ -652,16 +755,19 @@ const runZip = async () => {
       const { report, errors } = reportOf(await scanFrame(doc, job), job);
       const open = el('button', 'small secondary', page.path);
       open.type = 'button';
+      open.disabled = busy;
       open.addEventListener('click', async () => {
+        if (busy) return;
         for (const b of body.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === open));
-        await show(doc);
+        setBusy(true, '선택한 화면의 상세 결과를 확인하고 있습니다.');
+        try { await show(doc); } finally { setBusy(false); }
       });
       head.append(open);
       const cell = (text, cls) => row.append(el('td', cls || '', text));
-      cell(scope.contrast ? String(report.scanned) : '–');
-      cell(scope.contrast ? String(count(report, 'fail')) : '–');
-      cell(scope.contrast ? String(count(report, 'undeterminable')) : '–');
-      cell(scope.axe && report.axe ? String(report.axe.issues.filter((x) => x.verdict === 'fail').length) : '–');
+      cell(scope.contrast ? report.checks.contrast ? String(report.scanned) : '실행 실패' : '–');
+      cell(scope.contrast && report.checks.contrast ? String(count(report, 'fail')) : '–');
+      cell(scope.contrast && report.checks.contrast ? String(count(report, 'undeterminable')) : '–');
+      cell(scope.axe ? report.axe ? String(report.axe.issues.filter((x) => x.verdict === 'fail').length) : '실행 실패' : '–');
       const missed = doc.fetch.stylesFound - doc.fetch.stylesApplied;
       cell(doc.fetch.stylesFound ? `${doc.fetch.stylesApplied} / ${doc.fetch.stylesFound}개 반영${missed ? ' · 수치 주의' : ''}` : '바깥 스타일시트 없음', missed ? 'warn' : '');
       if (errors.length) cell('검사 일부 실패', 'warn');
@@ -672,6 +778,7 @@ const runZip = async () => {
       cell.colSpan = 5;
       row.append(cell);
     }
+    $('scan-progress').value = i + 1;
   }
   if (!docs.length) {
     status.textContent = '검사할 수 있는 화면이 없었습니다.';
@@ -688,16 +795,23 @@ const runZip = async () => {
 let saver = null;
 
 const start = (html, source, remote = null, after = null) => {
-  if (!ready) return false;
+  if (!ready || busy) return false;
   generation += 1;
   $('pages-box').hidden = true;
   $('result-recap').textContent = recap();
   go('result');
+  setBusy(true);
+  $('scan-progress').hidden = true;
   show({ html, source, styles: remote?.styles, fetch: remote?.fetch, key: remote ? `url:${source}` : source, sample: remote?.sample })
     .then((report) => {
       remote?.done?.(report);
       after?.(report);
-    });
+    })
+    .catch(() => {
+      status.textContent = '검사를 마치지 못했습니다. 원본을 확인한 뒤 다시 시도해 주세요.';
+      remote?.failed?.();
+    })
+    .finally(() => setBusy(false));
   return true;
 };
 
@@ -706,7 +820,7 @@ runButton.addEventListener('click', async () => {
     sourceStatus.textContent = '검사 엔진을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.';
     return;
   }
-  if (pending) return;
+  if (pending || busy) return;
   const which = kind();
   if (which === 'sample') {
     const key = $('sample').value;
@@ -714,8 +828,11 @@ runButton.addEventListener('click', async () => {
     $('pages-box').hidden = true;
     $('result-recap').textContent = recap();
     go('result');
+    setBusy(true, '예제 화면의 명암비와 접근성 규칙을 검사하고 있습니다.');
+    $('scan-progress').hidden = true;
     // 수정 전 · 후 예제는 같은 화면의 1차 · 2차다. 같은 열쇠로 묶어 대조한다
-    await show({ html: SAMPLES[key], source: SAMPLE_NAME[key], key: 'sample', sample: true });
+    try { await show({ html: SAMPLES[key], source: SAMPLE_NAME[key], key: 'sample', sample: true }); }
+    finally { setBusy(false); }
     return;
   }
   if (which === 'html') {
@@ -738,7 +855,8 @@ runButton.addEventListener('click', async () => {
   generation += 1;
   $('result-recap').textContent = recap();
   go('result');
-  await runZip();
+  setBusy(true, 'ZIP 안의 화면을 하나씩 검사하고 있습니다.');
+  try { await runZip(); } finally { setBusy(false); }
 });
 
 $('download').addEventListener('click', () => latest && download('a11y-lens-report.json', JSON.stringify(latest, null, 2)));
@@ -758,3 +876,45 @@ if (document.querySelector('meta[name="a11y-lens-api"]')) {
   const gate = import('/try/member.js').then((m) => m.init());
   memberGate = async () => (await gate)();
 }
+
+const query = new URLSearchParams(location.search);
+const requestedKind = query.get('kind');
+if (KINDS.includes(requestedKind)) {
+  document.querySelector(`input[name="kind"][value="${requestedKind}"]`).checked = true;
+  showKind();
+  $('scope-recap').textContent = recap();
+  go('source');
+  const address = new URLSearchParams(location.hash.slice(1)).get('url');
+  if (requestedKind === 'url' && address && document.getElementById('url')) {
+    $('url').value = address;
+    window.history.replaceState(null, '', location.pathname + location.search);
+  }
+}
+
+if (query.get('resume') === '1') {
+  const work = currentWork();
+  if (work) {
+    scope = { ...work.report.scope };
+    $('scope-contrast').checked = scope.contrast;
+    $('scope-axe').checked = scope.axe;
+    $('level-box').disabled = !scope.contrast;
+    const level = work.report.options.contrast.minNormal === VISIBLE_ONLY.minNormal ? 'visible' : 'aa';
+    document.querySelector(`input[name="level"][value="${level}"]`).checked = true;
+    $('allowed').value = (work.report.options.contrast.allowedColors ?? []).join(', ');
+    document.querySelector(`input[name="kind"][value="${work.kind}"]`).checked = true;
+    showKind();
+    $('result-recap').textContent = recap();
+    $('scope-recap').textContent = recap();
+    history.set(work.key, { report: work.report, generation: -1, before: work.before });
+    paintReport(work.report, work.before, work.probe);
+    $('pages-box').hidden = true;
+    frame.hidden = true;
+    $('preview-empty').hidden = false;
+    status.textContent = '같은 탭에 남은 마지막 상세 결과를 불러왔습니다. 원본은 보관하지 않았습니다.';
+    setBusy(false);
+    go('result');
+  } else {
+    $('scope-status').textContent = '이 탭에는 이어 볼 상세 결과가 없습니다. 검사 요약은 최근 작업에서 볼 수 있고, 원본을 다시 넣어 새 검사를 시작할 수 있습니다.';
+  }
+}
+
