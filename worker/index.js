@@ -6,12 +6,14 @@
 import { CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS, PROVIDER_LABEL } from './lib/plans.js';
 import { checkUrl } from './lib/guard.js';
 import { fetchPublic } from './lib/fetcher.js';
+import { needsBrowser, renderPublicPage } from './lib/render-page.js';
+import { decode, sniffCharset } from '../site/lib/remote.js';
 import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
 import { authorizeUrl, configured, exchangeCode, identityOf, linkUrl, rpc, select, signOut, signOutOthers } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // 로그인 뒤 돌아갈 자리. 받은 주소로 그대로 보내면 남의 사이트로 넘기는 통로가 된다
-const NEXT = ['/try/', '/account/', '/pricing/'];
+const NEXT = ['/try/', '/account/', '/account/#url-scan', '/pricing/'];
 
 const json = (data, status = 200, cookies = []) => {
   const headers = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
@@ -94,12 +96,13 @@ const callback = async (request, url, env, deps) => {
   const [verifier, next] = (parseCookies(request.headers.get('cookie'))[COOKIE.pkce] ?? '').split('|');
   const back = NEXT.includes(next) ? next : '/try/';
   const forget = cookie(COOKIE.pkce, '', 0);
+  const failed = back === '/account/#url-scan' ? '/account/?login=failed#url-scan' : '/account/?login=failed';
   const code = url.searchParams.get('code');
   // 다른 계정에 이미 이어진 제공자를 이으려 하면 제공자에서 돌아올 때 오류가 실려 온다
-  if (!code || !verifier) return redirect(url.searchParams.get('error_code') === 'identity_already_exists' ? '/account/?link=taken' : '/account/?login=failed', [forget]);
+  if (!code || !verifier) return redirect(url.searchParams.get('error_code') === 'identity_already_exists' ? '/account/?link=taken' : failed, [forget]);
   const res = await exchangeCode(env, deps, code, verifier).catch(() => null);
   const cookies = res?.ok ? sessionCookies(await res.json().catch(() => null)) : null;
-  if (!cookies) return redirect('/account/?login=failed', [forget]);
+  if (!cookies) return redirect(failed, [forget]);
   // 한 계정은 한 로그인만 쓴다. 방금 한 로그인이 자리를 잡고(DB), 앞선 로그인의 갱신 토큰을 끊는다(Supabase).
   // 둘 중 DB 쪽이 막는 본체다 — 앞선 로그인의 접근 토큰은 만료 전에도 web_ 함수와 기록 읽기에서 거절된다
   const access = cookies[0].split(';')[0].split('=')[1];
@@ -120,6 +123,40 @@ const me = async (session, env, deps) => {
   return json({ ...shared, user: identityOf(session.access), status: data, features: { zip: true } }, 200, session.set);
 };
 
+// 같은 isolate에서 동시에 처리하는 주소만 지문으로 표시한다. 다른 요청과 스트림이나 문서를 공유하지 않는다.
+const activeScans = new Map();
+const reserveScan = async (href) => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(href));
+  const key = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  const now = Date.now();
+  for (const [id, active] of activeScans) {
+    if (active.until <= now) activeScans.delete(id);
+  }
+  if (activeScans.has(key) || activeScans.size >= LIMITS.concurrentScans) return null;
+  const slot = { until: now + 60000, rendering: false };
+  activeScans.set(key, slot);
+  return {
+    startRendering() {
+      let count = 0;
+      for (const active of activeScans.values()) if (active.rendering) count++;
+      if (count >= LIMITS.concurrentRenders) return false;
+      slot.rendering = true;
+      return true;
+    },
+    release() {
+      if (activeScans.get(key) === slot) activeScans.delete(key);
+    },
+  };
+};
+
+const fetchFailure = (failure, cookies) => {
+  const reason = failure.reason;
+  const status = reason === 'render-busy' ? 429 : reason === 'render-unavailable' ? 503 : reason === 'render-timeout' ? 504 : 422;
+  const response = json({ error: 'fetch', reason, status: failure.status }, status, cookies);
+  if (reason === 'render-busy') response.headers.set('retry-after', '10');
+  return response;
+};
+
 const scanUrl = async (request, url, session, env, deps) => {
   const body = await readJson(request);
   // 내부 주소는 로그인 여부를 묻기 전에 거른다. 한도를 쓰지도, 바깥으로 요청을 보내지도 않는다
@@ -134,14 +171,50 @@ const scanUrl = async (request, url, session, env, deps) => {
   // 열리지 않는 주소 때문에 횟수를 잃지 않게 하려는 것이다
   if (state.data.used >= state.data.daily && state.data.bonus <= 0) return json({ error: 'quota', status: state.data }, 429, session.set);
 
-  const page = await fetchPublic(checked.url.href, 'page', { deps, selfHost: url.hostname });
-  if (!page.ok) return json({ error: 'fetch', reason: page.reason, status: page.status }, 422, session.set);
+  const slot = await reserveScan(checked.url.href);
+  if (!slot) return fetchFailure({ reason: 'render-busy' }, session.set);
+  try {
+    return await scanPublicDocument(checked.url, url.hostname, slot, session, env, deps);
+  } finally {
+    slot.release();
+  }
+};
 
-  // 기록에는 호스트와 경로만 남긴다. 물음표 뒤에는 토큰·검색어 같은 것이 실려 오므로 버린다
-  const final = new URL(page.finalUrl);
+const scanPublicDocument = async (target, selfHost, slot, session, env, deps) => {
+  const initialUrl = new URL(target);
+  initialUrl.hash = '';
+  const page = await fetchPublic(initialUrl.href, 'page', { deps, selfHost });
+  if (!page.ok) return fetchFailure(page, session.set);
+  let bytes;
+  try {
+    bytes = new Uint8Array(await new Response(page.body).arrayBuffer());
+  } catch (error) {
+    const reason = error.message === 'size' ? 'size' : error.name === 'AbortError' || error.name === 'TimeoutError' ? 'timeout' : 'network';
+    return fetchFailure({ reason }, session.set);
+  }
+  let final = new URL(page.finalUrl);
+  const renderUrl = new URL(final);
+  const sameSite = renderUrl.origin === target.origin || (target.protocol === 'http:' && renderUrl.protocol === 'https:' && renderUrl.host === target.host);
+  if (!renderUrl.hash && sameSite) renderUrl.hash = target.hash;
+  final.hash = '';
+  const charset = sniffCharset(bytes, page.charset);
+  const dynamic = await needsBrowser(decode(bytes, charset), renderUrl);
+  if (dynamic) {
+    if (!slot.startRendering()) return fetchFailure({ reason: 'render-busy' }, session.set);
+    const rendered = await renderPublicPage(env.BROWSER, renderUrl);
+    if (!rendered.ok) return fetchFailure(rendered, session.set);
+    bytes = rendered.bytes;
+    if (rendered.finalUrl) {
+      const resolved = checkUrl(rendered.finalUrl, selfHost);
+      if (!resolved.ok || resolved.url.origin !== final.origin) return fetchFailure({ reason: 'render-incomplete' }, session.set);
+      final = resolved.url;
+      final.hash = '';
+    }
+  }
+
+  // 본문 수신과 필요한 렌더링이 끝나야 차감한다. DB에는 호스트와 경로만 남긴다.
   const begun = await rpcJson(session, env, deps, 'web_begin_scan', { p_host: final.hostname, p_path: final.pathname.slice(0, 500), p_consent: CONSENT_VERSION });
   if (!begun.data?.ok) {
-    await page.body.cancel().catch(() => {});
     if (begun.data?.reason === 'quota') return json({ error: 'quota' }, 429, session.set);
     if (begun.data?.reason === 'consent') return json({ error: 'consent' }, 403, session.set);
     return json({ error: begun.login ? 'upstream' : 'login' }, begun.login ? 502 : 401, session.set);
@@ -154,12 +227,13 @@ const scanUrl = async (request, url, session, env, deps) => {
     'x-content-type-options': 'nosniff',
     'cache-control': 'no-store',
     'x-scan-id': begun.data.id,
-    'x-final-url': page.finalUrl,
-    'x-charset': page.charset,
+    'x-final-url': final.href,
+    'x-charset': dynamic ? 'utf-8' : page.charset,
+    'x-scan-mode': dynamic ? 'rendered' : 'static',
     'x-usage': JSON.stringify(begun.data.status),
   });
   for (const c of session.set) headers.append('set-cookie', c);
-  return new Response(page.body, { headers });
+  return new Response(bytes, { headers });
 };
 
 const scanAsset = async (request, url, session, env, deps) => {
