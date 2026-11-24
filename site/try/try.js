@@ -228,7 +228,8 @@ const renderContrast = (result) => {
   const list = $('contrast');
   list.replaceChildren();
   if (!result) return empty(list, '명암비 검사를 실행하지 못했습니다.');
-  if (!result.findings.length) return empty(list, `글자 ${result.scanned}개 모두 기준을 넘었습니다.`);
+  if (result.scanned === 0) return empty(list, '측정할 글자가 없어 명암비를 판정할 수 없습니다.');
+  if (!result.findings.length) return empty(list, `측정한 텍스트 요소 ${result.scanned}개가 명암비 기준을 충족합니다.`);
   for (const f of result.findings) {
     const item = el('li', f.verdict);
     const head = el('div', 'head');
@@ -269,15 +270,17 @@ const renderIssues = (list, items, none) => {
   }
 };
 
-const renderSummary = (contrast, axe, errors, info) => {
+const renderSummary = (contrast, axe, errors, info, initialOnly) => {
   const box = $('summary');
   box.replaceChildren();
   const chip = (cls, text) => box.append(el('span', 'chip ' + cls, text));
   // 스타일을 다 입히지 못한 화면의 "미달 0" 은 통과가 아니다. 수치보다 먼저 보이게 한다(지침 1장)
   if (info && info.stylesFound > info.stylesApplied) chip('unknown', `스타일시트 ${info.stylesFound - info.stylesApplied}개 미반영 · 수치가 실제와 다를 수 있음`);
-  if (contrast) {
+  if (initialOnly) chip('unknown', '초기 문서만 검사됨');
+  if (contrast && !contrast.scanned) chip('unknown', '명암비 측정 대상 없음');
+  if (contrast?.scanned) {
     const count = (v) => contrast.findings.filter((f) => f.verdict === v).length;
-    chip('', `글자 ${contrast.scanned}개 검사`);
+    chip('', `텍스트 요소 ${contrast.scanned}개 검사`);
     chip('fail', `명암비 미달 ${count('fail')}`);
     chip('unknown', `판단 불가 ${count('undeterminable')}`);
     if (count('allowed')) chip('', `예외 ${count('allowed')}`);
@@ -302,7 +305,7 @@ const options = (sample) => {
 const SAMPLE_NAME = { before: '예제 · 수정 전', after: '예제 · 수정 후' };
 
 // CLI 의 JSON 보고서와 같은 뼈대로 묶는다. 서버 저장을 붙일 때도 이 모양을 그대로 보낸다
-const buildReport = (job, contrast, axe, errors) => ({
+const buildReport = (job, contrast, axe, errors, initialOnly) => ({
   tool: 'a11y-lens',
   source: job.source,
   // 스타일시트를 따로 입힌 대상(ZIP · 주소)이면 무엇을 반영했는지 함께 남긴다. 받는 쪽이 결과의 범위를 알 수 있어야 한다
@@ -311,7 +314,8 @@ const buildReport = (job, contrast, axe, errors) => ({
   options: { contrast: job.options, axe: { rules: AXE_RULES.map((r) => r.id), skipped: AXE_SKIPPED } },
   // 고르지 않은 검사는 실패가 아니라 범위 밖이다. checks 의 false 와 구별해 남긴다
   scope: job.scope,
-  status: errors.length ? (contrast || axe ? 'partial' : 'failed') : 'complete',
+  status: errors.length ? (contrast || axe ? 'partial' : 'failed') : initialOnly ? 'limited' : 'complete',
+  ...(initialOnly ? { coverage: 'initial-document-only' } : {}),
   errors,
   // 실행하지 못한 검사를 빈 결과로 대조하면 남은 문제가 전부 "해결" 로 보인다. 어떤 검사를 마쳤는지 남긴다
   checks: { contrast: Boolean(contrast), axe: Boolean(axe) },
@@ -384,6 +388,10 @@ const renderDiff = (before, after, probe) => {
     return;
   }
   box.hidden = false;
+  if (before.coverage === 'initial-document-only' || after.coverage === 'initial-document-only') {
+    $('compare-note').textContent = '한쪽 결과에는 초기 문서만 있어 실제 화면의 개선 여부를 비교할 수 없습니다.';
+    return;
+  }
   $('compare-note').textContent = `1차: ${before.source} → 2차: ${after.source}. 같은 선택자(규칙 위반은 규칙 + 선택자)끼리 짝짓습니다. 합의된 예외는 양쪽에서 뺍니다.`;
   const map = new Map((probe ?? []).map((p) => [p.selector, p]));
   const rows = [];
@@ -425,6 +433,8 @@ const requestText = () => {
   const opts = latest.options.contrast;
   if (latest.scope.contrast) lines.push(`기준 · 본문 ${opts.minNormal} : 1 · 큰 글씨 ${opts.minLarge} : 1 (큰 글씨는 24px 이상, 굵으면 18.66px 이상)`);
   if (latest.fetch) for (const n of fetchNotes(latest.fetch).filter((x) => x.warn)) lines.push(`주의 · ${n.text}`);
+  if (latest.coverage === 'initial-document-only') lines.push('검사 범위 · 초기 문서만 검사했습니다. 화면을 렌더링한 뒤 다시 검사해 주세요.');
+  else if (latest.checks.contrast && latest.scanned === 0) lines.push('명암비 · 측정할 글자가 없습니다.');
   const items = [];
   if (changes) {
     for (const r of changes.rows.filter((x) => x.kind !== 'fixed')) {
@@ -437,7 +447,8 @@ const requestText = () => {
     }
     for (const i of latest.axe?.issues ?? []) items.push(`[기준 미달] ${i.rule} · ${i.selector}\n   ${i.what}${i.reason ? `\n   ${i.reason}` : ''}`);
   }
-  lines.push(...(items.length ? items.map((t, n) => `${n + 1}. ${t}`) : ['남은 자동 검사 항목이 없습니다.']));
+  if (items.length) lines.push(...items.map((t, n) => `${n + 1}. ${t}`));
+  else if (latest.coverage !== 'initial-document-only') lines.push('검사한 범위에서 남은 자동 검사 항목이 없습니다.');
   const ran = [latest.scope.contrast && '명암비', latest.scope.axe && 'axe 규칙'].filter(Boolean).join(' · ');
   lines.push(`검사 범위 · 자동 검사(${ran})만 포함합니다. 키보드 조작, 대체 텍스트의 내용, 스크린리더 발화, 200% 확대는 사람이 따로 확인해야 합니다.`);
   return lines.join('\n\n');
@@ -549,13 +560,27 @@ const reportOf = (data, job) => {
   const contrast = job.scope.contrast ? data.contrast : null;
   const axe = job.scope.axe && data.axe ? toIssues(data.axe, { allowedRules: [] }) : null;
   const errors = data.errors.filter((e) => job.scope[e.stage === 'axe' ? 'axe' : 'contrast']);
-  return { contrast, axe, errors, report: buildReport(job, contrast, axe, errors) };
+  return { contrast, axe, errors, report: buildReport(job, contrast, axe, errors, data.initialOnly) };
 };
 
-const showNotes = (info) => {
+const showNotes = (report) => {
   const list = $('source-notes');
   list.replaceChildren();
-  for (const n of info ? fetchNotes(info) : []) list.append(el('li', n.warn ? 'warn' : '', n.text));
+  const initialOnly = report.coverage === 'initial-document-only';
+  if (initialOnly || (report.checks.contrast && report.scanned === 0 && report.fetch?.scripts)) {
+    const note = el('li', 'warn', initialOnly
+      ? '초기 문서에서 화면 내용을 찾지 못했습니다. 자바스크립트 실행 후 나타나는 본문은 현재 결과에 포함되지 않습니다. '
+      : '이 문서에서 명암비를 측정할 글자를 찾지 못했습니다. 브라우저에는 글자가 보인다면 해당 화면을 가져와 검사하세요. ');
+    const recover = el('button', 'small secondary', '렌더링된 화면 가져오기');
+    recover.type = 'button';
+    recover.addEventListener('click', () => {
+      go('source');
+      $('url-rendered-import').click();
+    });
+    note.append(recover);
+    list.append(note);
+  }
+  for (const n of report.fetch ? fetchNotes(report.fetch) : []) list.append(el('li', n.warn ? 'warn' : '', n.text));
 };
 
 const paintReport = (report, before, probe) => {
@@ -563,11 +588,12 @@ const paintReport = (report, before, probe) => {
   $('preview-title').textContent = `검사 대상 화면 · ${report.source}`;
   $('sec-contrast').hidden = !report.scope.contrast;
   $('sec-axe').hidden = !report.scope.axe;
-  renderSummary(contrast, report.axe, report.errors, report.fetch);
-  showNotes(report.fetch);
+  const initialOnly = report.coverage === 'initial-document-only';
+  renderSummary(contrast, report.axe, report.errors, report.fetch, initialOnly);
+  showNotes(report);
   if (report.scope.contrast) renderContrast(contrast);
   if (report.scope.axe) {
-    renderIssues($('issues'), report.axe?.issues, '켠 규칙에 걸리는 자리가 없습니다.');
+    renderIssues($('issues'), report.axe?.issues, initialOnly ? '초기 문서에서 발견한 위반은 없습니다. 렌더링된 화면을 가져와 규칙을 다시 검사하세요.' : '켠 규칙에 걸리는 자리가 없습니다.');
     renderIssues($('review'), report.axe?.review, '규칙 검사에서 사람에게 넘긴 자리가 없습니다.');
   }
   renderDiff(before, report, probe);
@@ -595,7 +621,9 @@ const show = async (doc) => {
   const kept = rememberWork({ id: recordIds.get(recordKey), kind: doc.sample ? 'sample' : doc.key.startsWith('zip:') ? 'zip' : doc.key.startsWith('url:') ? 'url' : 'html', key: doc.key, report, before, probe: data.probe });
   $('work-save-note').textContent = kept.saved && kept.resumed ? '검사 요약을 최근 작업에 남겼습니다. 원본은 보관하지 않습니다.' : '브라우저 저장 공간이 부족하거나 차단되어 일부 기록을 남기지 못했습니다. 필요한 결과는 보고서로 받아주세요.';
   $('download').disabled = false;
-  status.textContent = errors.length ? `${doc.source} 검사 일부가 실패했습니다.` : `${doc.source} 검사를 마쳤습니다.`;
+  if (errors.length) status.textContent = `${doc.source} 검사 일부가 실패했습니다.`;
+  else if (report.coverage === 'initial-document-only') status.textContent = `${doc.source} 초기 문서만 검사했습니다. 렌더링된 화면을 확인해 주세요.`;
+  else status.textContent = `${doc.source} 검사를 마쳤습니다.`;
   return report;
 };
 
@@ -845,6 +873,7 @@ const runZip = async () => {
       cell(scope.axe ? report.axe ? String(report.axe.issues.filter((x) => x.verdict === 'fail').length) : '실행 실패' : '–');
       const missed = doc.fetch.stylesFound - doc.fetch.stylesApplied;
       cell(doc.fetch.stylesFound ? `${doc.fetch.stylesApplied} / ${doc.fetch.stylesFound}개 반영${missed ? ' · 수치 주의' : ''}` : '바깥 스타일시트 없음', missed ? 'warn' : '');
+      if (report.coverage === 'initial-document-only') head.append(el('span', 'hint', ' · 초기 문서만 검사됨'));
       if (errors.length) cell('검사 일부 실패', 'warn');
       docs.push({ doc, open, report });
     } catch (error) {
@@ -914,7 +943,8 @@ runButton.addEventListener('click', async () => {
       return;
     }
     // 붙여넣은 글자를 그대로 원본으로 남긴다. 화면에 보인 것과 서버에 남는 것이 같아야 한다
-    start(html, '붙여넣은 HTML', null, (report) => report && saver?.({ kind: 'html', name: '붙여넣은 HTML.html', bytes: new TextEncoder().encode(html), reports: [report] }));
+    const source = $('html').dataset.rendered === 'true' ? '렌더링된 화면 HTML' : '붙여넣은 HTML';
+    start(html, source, null, (report) => report && saver?.({ kind: 'html', name: `${source}.html`, bytes: new TextEncoder().encode(html), reports: [report] }));
     return;
   }
   if (!zip) {
