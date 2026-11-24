@@ -6,3 +6,12 @@
   src: url('/assets/lens-korean-ui.woff2') format('woff2');
   unicode-range: U+AC00-D7A3;
 }
+
+@font-face {
+  font-family: 'Lens Myeongjo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: optional;
+  src: url('/assets/lens-myeongjo.woff2') format('woff2');
+}
+
