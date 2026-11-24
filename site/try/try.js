@@ -91,11 +91,11 @@ const SAMPLES = {
 </body>
 </html>`,
 };
-const frame = $('target');
+let frame = $('target');
 const runButton = $('run');
 const status = $('status');
 
-let ready = false;
+let runner = null;
 let pending = null;
 let inspecting = null;
 let counter = 0;
@@ -137,25 +137,49 @@ const setBusy = (on, label = '검사를 진행하고 있습니다.') => {
   $('copy-request').disabled = on || !latest;
 };
 
+let resultRows = [];
+
+const indexResultRows = (reportScope) => {
+  const lists = [];
+  if (reportScope.contrast) lists.push($('contrast'));
+  if (reportScope.axe) lists.push($('issues'), $('review'));
+  resultRows = [];
+  for (const list of lists) {
+    for (const element of list.children) {
+      resultRows.push({ element, verdict: element.className, searchText: null });
+    }
+  }
+};
+
 const filterResults = () => {
   const query = $('result-query').value.trim().toLocaleLowerCase('ko-KR');
   let shown = 0;
   let total = 0;
-  for (const [id, enabled] of [['contrast', scope.contrast], ['issues', scope.axe], ['review', scope.axe]]) {
-    for (const row of $(id).children) {
-      const emptyRow = row.classList.contains('empty');
-      const matches = enabled && (resultFilter === 'all' || row.classList.contains(resultFilter))
-        && row.textContent.toLocaleLowerCase('ko-KR').includes(query);
-      row.hidden = !matches || (emptyRow && (query || resultFilter !== 'all'));
-      if (enabled && !emptyRow) { total++; if (matches) shown++; }
+  for (const row of resultRows) {
+    const empty = row.verdict === 'empty';
+    let visible = resultFilter === 'all' || row.verdict === resultFilter;
+    if (visible && query && !empty) {
+      row.searchText ??= row.element.textContent.toLocaleLowerCase('ko-KR');
+      visible = row.searchText.includes(query);
     }
+    if (empty) visible = !query && resultFilter === 'all';
+    else {
+      total++;
+      if (visible) shown++;
+    }
+    const hidden = !visible;
+    if (row.element.hidden !== hidden) row.element.hidden = hidden;
   }
-  $('result-count').textContent = `${total}개 항목 중 ${shown}개 표시${shown === 0 && total > 0 ? ' · 검색어나 분류를 바꿔보세요.' : ''}`;
-  for (const button of $('result-filters').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.filter === resultFilter));
+  const output = $('result-count');
+  const summary = `${total}개 항목 중 ${shown}개 표시${shown === 0 && total > 0 ? ' · 검색어나 분류를 바꿔보세요.' : ''}`;
+  if (output.textContent !== summary) output.textContent = summary;
 };
 $('result-query').addEventListener('input', filterResults);
-for (const button of $('result-filters').querySelectorAll('button')) button.addEventListener('click', () => {
+const filterButtons = $('result-filters').querySelectorAll('button');
+for (const button of filterButtons) button.addEventListener('click', () => {
+  if (resultFilter === button.dataset.filter) return;
   resultFilter = button.dataset.filter;
+  for (const choice of filterButtons) choice.setAttribute('aria-pressed', String(choice === button));
   filterResults();
 });
 
@@ -420,52 +444,90 @@ const requestText = () => {
 };
 
 // ── 검사 프레임과 주고받기 ───────────────────────────────────────────────────
-// 프레임에는 한 번에 한 건만 보낸다. 결과가 온 뒤에 다음 화면을 보낸다
-const scanFrame = (doc, job) => new Promise((done) => {
-  counter += 1;
-  const id = counter;
-  const timer = setTimeout(() => {
-    if (pending?.id !== id) return;
-    pending = null;
-    ready = false;
-    frame.src = '/try/runner.html';
-    done({ contrast: null, axe: null, probe: [], errors: ['contrast', 'axe'].map((stage) => ({ stage, message: '검사 프레임의 응답 시간이 지났습니다. 원본을 확인한 뒤 다시 검사해 주세요.' })) });
-  }, 25000);
-  pending = { id, done, timer };
-  frame.contentWindow.postMessage({
-    type: 'scan',
-    id: counter,
-    html: doc.html,
-    styles: doc.styles,
-    options: job.options,
-    audit: AUDIT.toString(),
-    runAxe: RUN_AXE.toString(),
-    rules: AXE_RULES.map((r) => r.id),
-    probe: job.probe ?? [],
-  }, '*');
+const resetRunner = () => {
+  const blank = frame.cloneNode(false);
+  blank.removeAttribute('src');
+  frame.replaceWith(blank);
+  frame = blank;
+  runner = null;
+};
+
+const prepareRunner = () => {
+  if (runner && (runner.rules || !scope.axe)) return runner.ready;
+  if (runner) resetRunner();
+  const next = { rules: scope.axe };
+  next.ready = new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      if (runner === next) resetRunner();
+      resolve(false);
+    }, 15000);
+    next.loaded = (rulesLoaded) => {
+      next.rules = rulesLoaded;
+      clearTimeout(timer);
+      resolve(true);
+    };
+  });
+  runner = next;
+  frame.src = next.rules ? '/try/runner.html' : '/try/runner.html?contrast';
+  return next.ready;
+};
+
+const frameFailure = (message) => ({
+  contrast: null, axe: null, probe: [],
+  errors: ['contrast', 'axe'].map((stage) => ({ stage, message })),
 });
 
+// 프레임에는 한 번에 한 건만 보낸다. 결과가 온 뒤에 다음 화면을 보낸다
+const scanFrame = async (doc, job) => {
+  if (!await prepareRunner()) return frameFailure('검사 엔진을 불러오지 못했습니다. 다시 검사해 주세요.');
+  return new Promise((done) => {
+    counter += 1;
+    const id = counter;
+    const timer = setTimeout(() => {
+      if (pending?.id !== id) return;
+      pending = null;
+      resetRunner();
+      done(frameFailure('검사 프레임의 응답 시간이 지났습니다. 원본을 확인한 뒤 다시 검사해 주세요.'));
+    }, 25000);
+    pending = { id, done, timer };
+    frame.contentWindow.postMessage({
+      type: 'scan',
+      id: counter,
+      html: doc.html,
+      styles: doc.styles,
+      options: job.options,
+      scope: job.scope,
+      audit: job.scope.contrast ? AUDIT.toString() : null,
+      runAxe: job.scope.axe ? RUN_AXE.toString() : null,
+      rules: AXE_RULES.map((r) => r.id),
+      probe: job.probe ?? [],
+    }, '*');
+  });
+};
+
 // 문서에서 따로 입혀야 할 스타일시트를 프레임에 묻는다. 남의 문서는 이 페이지가 아니라 샌드박스 안에서만 해석한다
-const inspect = (html, base) => new Promise((done, reject) => {
-  counter += 1;
-  const id = counter;
-  const timer = setTimeout(() => {
-    if (inspecting?.id !== id) return;
-    inspecting = null;
-    ready = false;
-    frame.src = '/try/runner.html';
-    reject(new Error('문서의 스타일시트를 확인하지 못했습니다. 잠시 뒤 다시 검사해 주세요.'));
-  }, 15000);
-  inspecting = { id, done, timer };
-  frame.contentWindow.postMessage({ type: 'inspect', id: counter, html, base }, '*');
-});
+const inspect = async (html, base) => {
+  if (!await prepareRunner()) throw new Error('검사 엔진을 불러오지 못했습니다.');
+  return new Promise((done, reject) => {
+    counter += 1;
+    const id = counter;
+    const timer = setTimeout(() => {
+      if (inspecting?.id !== id) return;
+      inspecting = null;
+      resetRunner();
+      reject(new Error('문서의 스타일시트를 확인하지 못했습니다. 잠시 뒤 다시 검사해 주세요.'));
+    }, 15000);
+    inspecting = { id, done, timer };
+    frame.contentWindow.postMessage({ type: 'inspect', id: counter, html, base }, '*');
+  });
+};
 
 window.addEventListener('message', (event) => {
   // 출처가 없는 샌드박스라 origin 대신 보낸 창으로 확인한다
   if (event.source !== frame.contentWindow) return;
   const data = event.data;
   if (data?.type === 'ready') {
-    ready = true;
+    runner?.loaded(data.rulesLoaded);
     return;
   }
   if (data?.type === 'inspected' && inspecting?.id === data.id) {
@@ -512,6 +574,7 @@ const paintReport = (report, before, probe) => {
   latest = report;
   const manual = $('step-next').querySelector('a[href^="/checklist/"]');
   manual.href = `/checklist/#target=${encodeURIComponent(report.source)}`;
+  indexResultRows(report.scope);
   filterResults();
 };
 
@@ -550,6 +613,7 @@ const go = (name) => {
   }
   // 화면이 바뀐 것을 스크린리더와 키보드 사용자가 알도록 새 단계의 제목으로 초점을 옮긴다
   $(`step-${name}-title`).focus();
+  if (name === 'source') prepareSource();
 };
 
 const recap = () => {
@@ -560,7 +624,6 @@ const recap = () => {
 };
 
 // 기준 문구의 숫자는 엔진의 상수에서 가져온다. 문구에 따로 적으면 기준을 바꿀 때 화면만 옛 값으로 남는다
-$('rule-count').textContent = String(AXE_RULES.length);
 $('level-aa').textContent = `본문 ${AA.minNormal} : 1, 큰 글씨 ${AA.minLarge} : 1. 외주 검수에 쓰는 기준입니다.`;
 $('level-visible').textContent = `본문과 큰 글씨 모두 ${VISIBLE_ONLY.minNormal} : 1. 자체 서비스에서 크게 깨진 자리만 먼저 찾을 때 씁니다.`;
 
@@ -597,6 +660,16 @@ $('to-next').addEventListener('click', () => {
 const KINDS = ['zip', 'url', 'html', 'sample'];
 const kind = () => document.querySelector('input[name="kind"]:checked').value;
 const sourceStatus = $('source-status');
+
+// 실행할 대상이 정해졌을 때만 프레임을 준비해 검사 버튼에서 기다리는 시간을 줄인다.
+const prepareSource = () => {
+  if ($('step-source').hidden) return;
+  const which = kind();
+  if (which === 'sample' || (which === 'html' && $('html').value) || (which === 'zip' && zip)) {
+    prepareRunner();
+  }
+};
+$('html').addEventListener('input', prepareSource);
 const showKind = () => {
   for (const k of KINDS) $(`kind-${k}`).hidden = k !== kind();
   // 주소 검사는 자기 버튼으로 시작한다(동의 창을 거친다). 그 자리가 비어 있으면 누를 것이 없다
@@ -605,6 +678,7 @@ const showKind = () => {
   const saveArea = document.getElementById('save-area');
   if (saveArea) saveArea.hidden = kind() !== 'zip' && kind() !== 'html';
   sourceStatus.textContent = '';
+  prepareSource();
 };
 for (const radio of document.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', showKind);
 
@@ -662,6 +736,7 @@ const pickZip = async (file) => {
       return;
     }
     zip = { name: file.name, bytes, byPath: new Map(entries.map((e) => [e.path, e])), pages, more };
+    prepareSource();
     sourceStatus.textContent = `화면 ${pages.length}개를 찾았습니다. "검사하기" 를 누르면 시작합니다.`;
   } catch (error) {
     sourceStatus.textContent = error instanceof ZipError ? error.message : 'ZIP 을 읽지 못했습니다. 다시 골라 주세요.';
@@ -795,7 +870,7 @@ const runZip = async () => {
 let saver = null;
 
 const start = (html, source, remote = null, after = null) => {
-  if (!ready || busy) return false;
+  if (busy) return false;
   generation += 1;
   $('pages-box').hidden = true;
   $('result-recap').textContent = recap();
@@ -816,10 +891,6 @@ const start = (html, source, remote = null, after = null) => {
 };
 
 runButton.addEventListener('click', async () => {
-  if (!ready) {
-    sourceStatus.textContent = '검사 엔진을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.';
-    return;
-  }
   if (pending || busy) return;
   const which = kind();
   if (which === 'sample') {
@@ -863,23 +934,19 @@ $('download').addEventListener('click', () => latest && download('a11y-lens-repo
 $('copy-request').addEventListener('click', () => copyText(requestText(), status, '수정 요청서를 복사했습니다.'));
 
 showKind();
-// 프레임이 먼저 떠서 준비 신호를 놓쳤을 수 있다. 직접 물어본다
-const ping = () => { if (!ready) frame.contentWindow.postMessage({ type: 'ping' }, '*'); };
-frame.addEventListener('load', ping);
-ping();
-
 // 주소 검사는 서버가 켜진 빌드에만 있다. 그 빌드는 이 표시를 달고, #kind-url 안에 입력 칸과 동의 창을 넣는다
 if (document.querySelector('meta[name="a11y-lens-api"]')) {
-  import('/try/url-scan.js').then((m) => m.init({ start, inspect, isReady: () => ready }));
-  import('/try/save.js').then((m) => m.init()).then((save) => { saver = save; });
+  const account = import('/lib/api.js').then((api) => api.fetchMe()).catch(() => null);
+  import('/try/url-scan.js').then((m) => m.init({ start, inspect, prepareRunner }, account));
+  import('/try/save.js').then((m) => m.init(account)).then((save) => { saver = save; });
   // 문이 준비되기 전에 넣은 ZIP 이 그냥 지나가지 않게, 모듈을 기다리는 문을 먼저 걸어 둔다
-  const gate = import('/try/member.js').then((m) => m.init());
+  const gate = import('/try/member.js').then((m) => m.init(account));
   memberGate = async () => (await gate)();
 }
 
 const query = new URLSearchParams(location.search);
 const requestedKind = query.get('kind');
-if (KINDS.includes(requestedKind)) {
+if (query.get('resume') !== '1' && KINDS.includes(requestedKind)) {
   document.querySelector(`input[name="kind"][value="${requestedKind}"]`).checked = true;
   showKind();
   $('scope-recap').textContent = recap();

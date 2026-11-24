@@ -23,8 +23,8 @@
   --r-box: 0;
   --gutter: clamp(1rem, 4vw, 4.5rem);
   --content: 84rem;
-  --font-sans: 'Lens Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', 'Lens Korean UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace, var(--font-sans);
 }
 
 * { box-sizing: border-box; }

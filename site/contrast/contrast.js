@@ -1,6 +1,7 @@
 'use strict';
 // 명암비 계산 화면. 명암비와 추천색은 core 가 계산한다 — 검사 화면과 같은 잣대다(지침 2장)
-import { contrastRatio, suggestColor, AA } from '/engine/index.js';
+import { contrastRatio, suggestColor } from '/engine/suggest.js';
+import { AA } from '/engine/thresholds.js';
 import { $, el, swatch, copyText } from '/lib/dom.js';
 import { normalizeColor, toHash, fromHash, shownRatio } from '/lib/contrast-tool.js';
 

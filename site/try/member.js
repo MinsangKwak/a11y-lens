@@ -3,7 +3,6 @@
 // ZIP 은 이 브라우저 안에서 풀고 검사하므로 이것은 화면의 문이다 — 서버가 지키는 한도와는 성격이 다르다.
 // 누가 쓸 수 있는지는 서버가 /api/me 의 features.zip 으로 정한다. 승인제를 붙일 때 여기는 고치지 않는다
 import { $ } from '/lib/dom.js';
-import { fetchMe } from '/lib/api.js';
 
 const dialog = $('member-gate');
 
@@ -21,11 +20,10 @@ const ask = (me) => new Promise((done) => {
   $('member-gate-title').focus();
 });
 
-export const init = () => {
-  const loading = fetchMe().catch(() => null);
+export const init = (account) => {
   // 쓸 수 있으면 true. 아니면 창을 띄우고 닫힐 때까지 기다린 뒤 false 를 준다
   return async () => {
-    const me = await loading;
+    const me = await account;
     if (me?.user && me.features?.zip) return true;
     await ask(me);
     return false;

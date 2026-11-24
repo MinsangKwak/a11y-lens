@@ -2,7 +2,7 @@
 // 파일 · ZIP 검사를 계정에 남긴다. 켜지 않으면 아무것도 서버로 가지 않는다 — 기본은 꺼짐이다.
 // 서버는 원본을 풀거나 해석하지 않는다. 검사와 판정은 이 창의 검사 프레임이 이미 마쳤고, 여기는 결과 수치와 원본을 보낼 뿐이다
 import { $ } from '/lib/dom.js';
-import { agree, fetchMe, fileState, saveFile } from '/lib/api.js';
+import { agree, fileState, saveFile } from '/lib/api.js';
 import { sizeText } from '/lib/limits.js';
 
 const box = $('save-box');
@@ -91,8 +91,8 @@ const save = async ({ kind, name, bytes, reports }) => {
   else result.textContent = `결과 요약과 원본(${sizeText(bytes.length)})을 계정에 저장했습니다. 내 계정에서 보고 내려받고 지울 수 있습니다.`;
 };
 
-export const init = async () => {
-  me = await fetchMe().catch(() => null);
+export const init = async (account) => {
+  me = await account;
   const signedIn = Boolean(me?.configured && me.user);
   box.hidden = false;
   $('save-gate').hidden = signedIn;
