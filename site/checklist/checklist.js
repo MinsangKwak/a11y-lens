@@ -1,22 +1,29 @@
 'use strict';
 // 수동 점검표 화면. 항목과 집계 규칙은 /lib/checklist.js 에 있다
-import { $, el, copyText } from '/lib/dom.js';
+import { $, el, copyText, download } from '/lib/dom.js';
 import { read, write, KEYS } from '/lib/store.js';
-import { ITEMS, STATES, restore, initial, summarize, toText } from '/lib/checklist.js';
+import { ITEMS, STATES, restore, initial, summarize, toText, toMarkdown } from '/lib/checklist.js';
 
 const status = $('status');
-let data = restore(read(KEYS.checklist, null));
+const saved = read(KEYS.checklist, null);
+let data = restore(saved);
+const filter = $('state-filter');
+if (['미확인', '문제 있음'].includes(saved?.filter)) filter.value = saved.filter;
 const incoming = new URLSearchParams(location.hash.slice(1)).get('target')?.trim().slice(0, 200);
 let nextTarget = null;
 
 const save = () => {
-  if (!write(KEYS.checklist, data)) status.textContent = '이 브라우저가 저장을 막고 있어 기록은 이 창에서만 유지됩니다.';
+  if (!write(KEYS.checklist, { ...data, filter: filter.value })) status.textContent = '이 브라우저가 저장을 막고 있어 기록은 이 창에서만 유지됩니다.';
 };
 
 const STATE_CLASS = { 미확인: 'empty', 통과: 'pass', '문제 있음': 'fail', '해당 없음': 'allowed' };
 
 const showSummary = () => {
   const s = summarize(data);
+  const completed = s.total - s.pending;
+  $('review-progress').max = s.total;
+  $('review-progress').value = completed;
+  $('progress-value').textContent = `${completed} / ${s.total}개 확인 · ${Math.round(100 * completed / s.total)}%`;
   const box = $('summary');
   box.replaceChildren(
     el('span', 'chip pass', `통과 ${s.pass}`),
@@ -27,6 +34,24 @@ const showSummary = () => {
   );
 };
 
+const applyFilter = (editing = null) => {
+  let matches = 0;
+  let deferred = false;
+  for (const row of $('items').children) {
+    const matched = filter.value === '전체' || data.entries[row.dataset.item].state === filter.value;
+    if (matched) matches++;
+    else if (row === editing) deferred = true;
+    row.hidden = !matched && row !== editing;
+  }
+  const text = matches ? `${filter.value} 항목 ${matches}개` : `${filter.value} 항목이 없습니다.`;
+  $('filter-status').textContent = deferred ? text + ' · 지금 바꾼 항목은 메모를 마치고 이동하면 숨겨집니다.' : text;
+};
+
+filter.addEventListener('change', () => {
+  save();
+  applyFilter();
+});
+
 const render = () => {
   $('target').value = data.target;
   const list = $('items');
@@ -34,8 +59,22 @@ const render = () => {
   for (const item of ITEMS) {
     const entry = data.entries[item.id];
     const li = el('li', STATE_CLASS[entry.state]);
-    li.append(el('h3', '', item.title));
-    li.append(el('p', 'detail', item.how));
+    li.dataset.item = item.id;
+    const heading = el('h3', '', item.title);
+    heading.id = `${item.id}-heading`;
+    li.append(heading);
+    const procedure = el('details', 'review-procedure');
+    const toggle = el('summary', '', '점검 방법');
+    toggle.setAttribute('aria-label', `${item.title} 점검 방법`);
+    const steps = el('ol');
+    for (const step of item.steps) steps.append(el('li', '', step));
+    procedure.append(toggle, steps);
+    const expected = el('p', 'detail');
+    expected.append(el('strong', '', '기대 결과 '), item.expected);
+    li.append(procedure, expected);
+    li.addEventListener('focusout', (event) => {
+      if (!li.contains(event.relatedTarget) && filter.value !== '전체' && data.entries[item.id].state !== filter.value) applyFilter();
+    });
 
     // 상태는 라디오 묶음으로 둔다. 선택 상자보다 한 번에 보이고 방향키로 바꿀 수 있다
     const group = el('fieldset', 'states');
@@ -53,6 +92,7 @@ const render = () => {
         li.className = STATE_CLASS[state];
         save();
         showSummary();
+        applyFilter(li.contains(document.activeElement) ? li : null);
       });
       const label = el('label', '', state);
       label.htmlFor = id;
@@ -64,12 +104,14 @@ const render = () => {
     const noteId = `${item.id}-note`;
     const noteLabel = el('label', 'hint', '메모 (어느 화면의 어떤 요소인지)');
     noteLabel.htmlFor = noteId;
+    noteLabel.id = `${noteId}-label`;
     const note = el('textarea');
     note.id = noteId;
+    note.setAttribute('aria-labelledby', `${heading.id} ${noteLabel.id}`);
     note.rows = 1;
     note.maxLength = 500;
     note.value = entry.note;
-    note.addEventListener('change', () => {
+    note.addEventListener('input', () => {
       data.entries[item.id].note = note.value;
       save();
     });
@@ -77,19 +119,25 @@ const render = () => {
     list.append(li);
   }
   showSummary();
+  applyFilter();
 };
 
-$('target').addEventListener('change', () => {
+$('target').addEventListener('input', () => {
   data.target = $('target').value;
   save();
 });
 $('copy').addEventListener('click', () => copyText(toText(data), status, '점검 결과를 복사했습니다.'));
 
+$('download-review').addEventListener('click', () => {
+  download('a11y-lens-manual-review.md', toMarkdown(data), 'text/markdown;charset=utf-8');
+  status.textContent = '전체 점검 결과와 메모를 Markdown 파일로 준비했습니다.';
+});
+
 const confirming = (on) => {
   $('reset').hidden = on;
   $('reset-confirm').hidden = !on;
   $('reset-cancel').hidden = !on;
-  (on ? $('reset-confirm') : $('reset')).focus();
+  (on ? $('reset-confirm') : (nextTarget ? $('apply-incoming') : $('reset'))).focus();
 };
 $('reset').addEventListener('click', () => {
   nextTarget = null;
@@ -102,12 +150,17 @@ $('reset-cancel').addEventListener('click', () => {
 });
 $('reset-confirm').addEventListener('click', () => {
   data = initial();
+  filter.value = '전체';
   if (nextTarget) data.target = nextTarget;
   save();
   render();
   confirming(false);
   status.textContent = nextTarget ? `${nextTarget} 점검을 시작합니다. 이전 판정과 메모는 비웠습니다.` : '점검표를 처음 상태로 돌렸습니다.';
-  if (nextTarget) { $('incoming-note').hidden = true; $('apply-incoming').hidden = true; }
+  if (nextTarget) {
+    $('incoming-note').hidden = true;
+    $('apply-incoming').hidden = true;
+    $('target').focus();
+  }
   nextTarget = null;
 });
 
