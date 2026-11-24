@@ -87,6 +87,12 @@
 .url-form .field { flex: 1 1 20rem; }
 .url-form input { width: 100%; }
 #html { min-height: 18rem; }
+.capture-help { margin-bottom: 1.5rem; }
+.capture-help > p, .capture-help > ol, .capture-help .file-pick { margin: .75rem 0; }
+.capture-help ol { padding-inline-start: 1.5rem; }
+.capture-help li + li { margin-top: .5rem; }
+.capture-help .secondary, .source-alternative .secondary { min-height: 2.75rem; padding: .2rem .4rem; border: 0; color: var(--accent); background: transparent; text-decoration: underline; }
+.source-alternative { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; font-size: .9375rem; }
 #step-source > .actions { padding-top: 1.5rem; border-top: 1px solid var(--line); }
 #step-source > .actions .status, #step-scope .actions .status { flex-basis: 100%; }
 .source-caption { margin: 1.25rem 0 .5rem; color: var(--dim); font-size: .875rem; }
