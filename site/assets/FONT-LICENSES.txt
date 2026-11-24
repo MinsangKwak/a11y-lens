@@ -1,6 +1,10 @@
 Noto Sans CJK KR를 바탕으로 한 Lens Korean UI (한글 UI 서브셋)
 원저작권: 2010-2012, Google Corporation
 
+Noto Serif CJK KR를 바탕으로 한 Lens Myeongjo (제목·소개 문장 서브셋)
+원저작권: © 2017-2024 Adobe (http://www.adobe.com/).
+두 파생 글꼴은 아래 SIL Open Font License 1.1로 배포합니다.
+
 License: SIL-1.1
  -----------------------------------------------------------
  SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
@@ -92,3 +96,4 @@ License: SIL-1.1
  DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
  FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
  OTHER DEALINGS IN THE FONT SOFTWARE.
+
