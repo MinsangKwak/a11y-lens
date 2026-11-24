@@ -49,7 +49,11 @@ for (const blocked of [false, true]) {
       await auth.locator('#return-to-checker button').waitFor();
       assert.equal(await auth.evaluate(() => Boolean(window.opener)), false);
       assert.equal(auth.url(), base + '/account/#url-scan');
-      await auth.click('#close-login-tab');
+      const closed = auth.waitForEvent('close');
+      await auth.click('#close-login-tab').catch((error) => {
+        if (!auth.isClosed()) throw error;
+      });
+      await closed;
       if (await page.locator('#url-login-refresh').isVisible()) await page.click('#url-login-refresh');
       if (blocked) {
         await page.locator('#url-form').waitFor();

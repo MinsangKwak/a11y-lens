@@ -4,12 +4,39 @@
 (() => {
   const reply = (message) => window.parent.postMessage(message, '*');
 
+  const refreshPredicate = '[http-equiv="refresh" i][content]';
+
+  // 원문 선택자를 남기고 실제 프레임에 가져오기 전에 이동 지시를 지운다.
+  const readRefresh = (parsed) => {
+    const entries = [];
+    const positions = new WeakMap();
+    for (const meta of parsed.querySelectorAll('meta' + refreshPredicate)) {
+      const parts = [];
+      for (let node = meta; node !== parsed.documentElement; node = node.parentElement) {
+        if (!positions.has(node)) {
+          const counts = new Map();
+          for (const sibling of node.parentElement.children) {
+            const tag = sibling.localName;
+            const position = (counts.get(tag) || 0) + 1;
+            counts.set(tag, position);
+            positions.set(sibling, position);
+          }
+        }
+        parts.push(CSS.escape(node.localName) + ':nth-of-type(' + positions.get(node) + ')');
+      }
+      const selector = 'html > ' + parts.reverse().join(' > ') + refreshPredicate;
+      entries.push({ content: meta.getAttribute('content'), selector });
+    }
+    return entries;
+  };
+
   // 붙여넣은 문서로 갈아 끼운다.
   // DOMParser 로 만든 script 는 실행되지 않는다 — 검사 대상의 코드는 돌리지 않고 화면만 잰다
   // styles 는 주소 검사일 때만 온다 — 부모가 서버를 거쳐 받아 온 바깥 스타일시트다. 이 프레임은 바깥을 부르지 못한다
-  const mount = (html, styles) => {
+  const mount = (html, styles, inspectRefresh) => {
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     // 붙여넣은 문서의 CSP·새로고침 meta 는 꽂히는 순간 이 프레임에 걸려 엔진을 막고, 지워도 풀리지 않는다
+    const refresh = inspectRefresh ? readRefresh(parsed) : [];
     for (const meta of parsed.querySelectorAll('meta[http-equiv]')) meta.remove();
     if (Array.isArray(styles)) {
       sheetsOf(parsed).forEach((link, i) => {
@@ -24,6 +51,43 @@
       for (const link of parsed.querySelectorAll('link')) link.remove();
     }
     document.replaceChild(document.importNode(parsed.documentElement, true), document.documentElement);
+    return refresh;
+  };
+
+  // 실제 문서에 꽂지 않은 새로고침 지시도 CLI와 같은 axe 규칙으로 판정한다.
+  const addRefreshResult = (report, directives) => {
+    if (!directives.length) return;
+    const rule = 'meta-refresh';
+    const groups = ['violations', 'incomplete', 'passes', 'inapplicable'];
+    const seen = new Map();
+    const cache = new Map();
+    for (const { content, selector } of directives) {
+      let evaluation = cache.get(content);
+      if (!evaluation) {
+        let result;
+        try {
+          result = window.axe.runVirtualRule(rule, { nodeName: 'meta', attributes: { 'http-equiv': 'refresh', content } });
+        } catch {
+          throw new Error('원본 새로고침 지시의 규칙 판정을 완료하지 못했습니다.');
+        }
+        const group = groups.find((key) => result[key].length);
+        const evaluated = result[group][0];
+        if (!seen.has(group)) seen.set(group, { ...evaluated, nodes: [] });
+        const node = evaluated.nodes[0];
+        const delay = node?.any?.[0]?.data?.redirectDelay;
+        // 증거에는 검사 엔진이 읽은 초만 남기고 원래 이동 주소는 보고서로 보내지 않는다.
+        const html = Number.isFinite(delay) ? '<meta http-equiv="refresh" content="' + delay + '">' : '<meta http-equiv="refresh">';
+        evaluation = { group, sample: node ? { impact: node.impact, failureSummary: node.failureSummary, html } : null };
+        if (cache.size < 256) cache.set(content, evaluation);
+      }
+      const nodes = seen.get(evaluation.group).nodes;
+      if (evaluation.sample && (evaluation.group !== 'passes' || !nodes.length)) {
+        nodes.push({ ...evaluation.sample, target: [selector] });
+      }
+    }
+    for (const group of groups) report[group] = report[group].filter((item) => item.id !== rule);
+    const group = groups.find((key) => seen.has(key));
+    report[group].push(seen.get(group));
   };
 
   // 화면에 쓰이는 바깥 스타일시트. 인쇄용은 화면 검사와 무관하고, 대체 스타일시트는 브라우저도 기본으로 쓰지 않는다
@@ -68,10 +132,45 @@
 
   // 바깥 스코프를 쓰지 않는 함수라 소스만으로 되살릴 수 있다(지침 3장)
   const revive = (source) => new Function('return (' + source + ')')();
+  let mountedId = null;
+  let viewportProbe;
+  let highlight;
 
   window.addEventListener('message', async (event) => {
     if (event.source !== window.parent) return;
     const job = event.data;
+    if (job?.type === 'viewport-review' && mountedId !== null) {
+      try {
+        viewportProbe ??= revive(job.probe)();
+        reply({ type: 'viewport-reviewed', id: job.id, values: viewportProbe(job.spacing === true) });
+      } catch {
+        reply({ type: 'viewport-reviewed', id: job.id, error: true });
+      }
+      return;
+    }
+    if (job?.type === 'review-read' && mountedId !== null && job.id === mountedId) {
+      let section = null;
+      try {
+        const result = revive(job.read)(document);
+        section = job.sectionIndex < 0 ? result : result.sections[job.sectionIndex];
+      } catch { section = null; }
+      reply({ type: 'review-result', id: mountedId, revision: job.revision, section });
+      return;
+    }
+    if (job?.type === 'review-locate' && mountedId !== null && job.id === mountedId) {
+      let found = false;
+      try {
+        const node = document.querySelector(job.selector);
+        if (node && node.getClientRects().length) {
+          node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+          highlight?.cancel();
+          highlight = node.animate([{ outline: '3px solid #005ca8', outlineOffset: '2px' }], { duration: 2200, easing: 'steps(1, start)' });
+          found = true;
+        }
+      } catch { found = false; }
+      reply({ type: 'review-located', id: mountedId, revision: job.revision, found });
+      return;
+    }
     if (job && job.type === 'inspect') {
       try {
         return reply({ type: 'inspected', id: job.id, ...inspect(String(job.html), String(job.base)) });
@@ -85,8 +184,14 @@
     let axe = null;
     let probe = null;
     let initialOnly = false;
+    let refresh = [];
+    mountedId = null;
+    viewportProbe = null;
+    highlight?.cancel();
+    highlight = null;
     try {
-      mount(job.html, job.styles);
+      refresh = mount(job.html, job.styles, job.scope.axe && job.rules.includes('meta-refresh'));
+      mountedId = job.id;
       // 글꼴·배치가 자리 잡은 뒤에 잰다. 측정 중에 리플로우가 끼면 수치가 달라진다(지침 4장)
       // requestAnimationFrame 은 화면 밖의 샌드박스 프레임에서 멈추므로 타이머로 기다린다
       await new Promise((done) => setTimeout(done, 30));
@@ -99,10 +204,13 @@
       if (Array.isArray(job.probe) && job.probe.length) {
         const measured = audit ? audit({ minNormal: 22, minLarge: 22, allowedColors: [] }).findings : [];
         const all = new Map(measured.map((finding) => [finding.selector, finding]));
+        const refreshTargets = new Set(refresh.map((entry) => entry.selector));
         probe = job.probe.map((selector) => {
           let present = false;
           // 프레임을 건너는 선택자(' → ')나 깨진 선택자는 확인할 수 없다. 없는 것으로 보고 사람에게 넘긴다
-          try { present = Boolean(document.querySelector(selector)); } catch { present = false; }
+          try {
+            present = selector.endsWith(refreshPredicate) ? refreshTargets.has(selector) : Boolean(document.querySelector(selector));
+          } catch { present = false; }
           const f = all.get(selector);
           return { selector, present, measured: f ? { ratio: f.ratio, fg: f.fg, bg: f.bg, required: f.required } : null };
         });
@@ -111,7 +219,11 @@
       errors.push({ stage: 'contrast', message: String(error && error.message || error) });
     }
     try {
-      if (job.scope.axe) axe = await revive(job.runAxe)(job.rules);
+      if (job.scope.axe) {
+        const result = await revive(job.runAxe)(job.rules);
+        addRefreshResult(result, refresh);
+        axe = result;
+      }
     } catch (error) {
       // 규칙 검사만 실패해도 명암비 결과는 살린다. CLI 와 같은 선택이다
       errors.push({ stage: 'axe', message: String(error && error.message || error) });
