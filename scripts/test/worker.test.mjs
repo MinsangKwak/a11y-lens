@@ -7,7 +7,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { checkUrl, isPublicV4, isPublicV6, judgeAnswers } from '../../worker/lib/guard.js';
 import { fetchPublic } from '../../worker/lib/fetcher.js';
-import { CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS } from '../../worker/lib/plans.js';
+import { CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS, PROVIDER_LABEL } from '../../worker/lib/plans.js';
 import { handle } from '../../worker/index.js';
 import { decode, failureText, fetchNotes, sniffCharset, toCache, todayKst, usageView } from '../../site/lib/remote.js';
 import { createWorld, ENV, SUPABASE, html, moved } from './fake-supabase.mjs';
@@ -437,6 +437,11 @@ test('무료 한도는 DB · 서버 · 요금제 화면이 같은 숫자를 쓴�
   const files = await readFile(new URL('../../db/web-files.sql', import.meta.url), 'utf8');
   assert.deepEqual([Number(/file_bytes\s+bigint not null default (\d+)/.exec(files)[1]), Number(/storage_bytes bigint not null default (\d+)/.exec(files)[1])], [FILES.fileBytes, FILES.storageBytes]);
   assert.deepEqual([shown('free-file') * 1e6, shown('free-storage') * 1e6], [FILES.fileBytes, FILES.storageBytes]);
+  // 처리방침이 적는 보관 건수 · 기간 · 로그인 제공자도 같은 값을 쓴다
+  const privacy = await readFile(new URL('../../site/privacy/index.html', import.meta.url), 'utf8');
+  assert.match(privacy, new RegExp(`최근 ${FREE.storedScans}건까지, ${FREE.retentionDays}일 동안`));
+  const providers = /"AUTH_PROVIDERS": "([^"]*)"/.exec(await readFile(new URL('../../wrangler.jsonc', import.meta.url), 'utf8'))[1].split(',');
+  for (const id of providers) assert.ok(privacy.includes(PROVIDER_LABEL[id]), id);
 });
 
 // ── 브라우저 쪽 규칙 ────────────────────────────────────────────────────────
