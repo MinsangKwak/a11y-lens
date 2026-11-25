@@ -76,6 +76,11 @@ test('꺼진 빌드: 주소 검사의 화면 · 문구 · 서버 연결이 없�
   assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
   assert.equal((await page.goto(off.base + '/pricing/')).status(), 404);
   assert.equal((await page.goto(off.base + '/account/')).status(), 404);
+  // 수집하는 것이 없는 빌드에는 처리방침 · 약관 화면도 그 링크도 없다
+  assert.equal((await page.goto(off.base + '/privacy/')).status(), 404);
+  assert.equal((await page.goto(off.base + '/terms/')).status(), 404);
+  await page.goto(off.base + '/guide/');
+  assert.equal(await page.locator('a[href="/privacy/"], a[href="/terms/"]').count(), 0);
   assert.deepEqual(errors.filter((e) => !e.includes('404')), []);
   await page.close();
 });
@@ -111,6 +116,30 @@ test('로그인 전: 주소 검사 대신 로그인 길을 보여 주고 요금�
   await page.goto(on.base + '/account/');
   await page.waitForSelector('#signed-out:not([hidden])');
   assert.match(await page.locator('#providers').innerText(), /GitHub로 로그인/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('켜진 빌드: 처리방침 · 약관이 열리고 푸터와 로그인 화면에서 닿는다', async () => {
+  const { page, errors } = await open(on.base, '/');
+  await page.click('.site-footer a[href="/privacy/"]');
+  await page.waitForURL('**/privacy/');
+  assert.equal(await page.locator('h1').innerText(), '개인정보 처리방침');
+  // 목차의 모든 항목이 본문의 제목으로 이어진다
+  for (const href of await page.locator('.guide-index a').evaluateAll((links) => links.map((a) => a.getAttribute('href')))) {
+    assert.equal(await page.locator(`h2${href}`).count(), 1, href);
+  }
+  assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
+  await page.click('.site-footer a[href="/terms/"]');
+  await page.waitForURL('**/terms/');
+  assert.equal(await page.locator('h1').innerText(), '이용약관');
+  for (const href of await page.locator('.guide-index a').evaluateAll((links) => links.map((a) => a.getAttribute('href')))) {
+    assert.equal(await page.locator(`h2${href}`).count(), 1, href);
+  }
+  await page.goto(on.base + '/account/');
+  await page.waitForSelector('#signed-out:not([hidden])');
+  assert.equal(await page.locator('#signed-out a[href="/terms/"]').isVisible(), true);
+  assert.equal(await page.locator('#signed-out a[href="/privacy/"]').isVisible(), true);
   assert.deepEqual(errors, []);
   await page.close();
 });
