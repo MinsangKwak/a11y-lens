@@ -41,7 +41,7 @@ const nav = await readFile(join(root, 'site', '_partials', 'nav.html'), 'utf8');
 const footer = await readFile(join(root, 'site', '_partials', 'footer.html'), 'utf8');
 await rm(join(out, '_partials'), { recursive: true, force: true });
 if (!login) {
-  for (const dir of ['account', 'pricing']) await rm(join(out, dir), { recursive: true, force: true });
+  for (const dir of ['account', 'pricing', 'privacy', 'terms']) await rm(join(out, dir), { recursive: true, force: true });
 }
 for (const file of await readdir(out, { recursive: true })) {
   if (!file.endsWith('.html')) continue;
