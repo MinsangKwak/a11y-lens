@@ -32,6 +32,7 @@ Workers Builds의 루트는 저장소 루트, Worker 이름은 `wrangler.jsonc`�
 | 주소 검사 | 로그인과 동의 후 Worker가 문서와 스타일시트를 가져옵니다. 동적 화면은 `BROWSER` 바인딩의 `quickAction("content")`로 입력한 경로와 해시를 렌더링합니다. 별도 API 토큰은 사용하지 않습니다. DB에는 호스트·경로·시각과 집계 수치를 남깁니다. 쿼리 문자열, 원본 문서, 화면 캡처와 선택자는 주소 검사 기록에서 제외합니다. |
 | 파일·ZIP 원본 저장 | 로그인 후 별도의 동의를 받고 저장을 선택했을 때만 동작합니다. DB의 `bytea` 열에 원본을 담고 소유자의 인증을 거쳐 파일로 내려줍니다. 서버는 압축을 풀거나 내용을 실행하지 않습니다. |
 | 계정 정리 | `/account/`에서 기록별 삭제, 저장한 원본 내려받기·삭제, 계정 삭제가 가능합니다. 계정별 기록에는 사용자의 ID와 현재 세션을 확인하는 DB 정책을 적용합니다. |
+| 처리방침·약관 | 로그인을 켠 빌드에만 `/privacy/`와 `/terms/`가 들어갑니다. 수집 항목, 보관 기간, 위탁 업체, 로그인 제공자가 달라지면 동의문과 함께 `site/privacy/index.html`의 내용과 시행일을 고칩니다. 문의 이메일은 운영자가 정한 주소로 채웁니다. |
 
 로컬에서 공식 렌더링 바인딩을 확인할 때에는 Quick Actions를 지원하는 Wrangler 버전(4.167.0에서 확인)을 사용합니다. 운영 Worker에는 `wrangler.jsonc`의 `BROWSER` 바인딩이 필요합니다. [Cloudflare Quick Actions](https://developers.cloudflare.com/browser-run/quick-actions/)
 
