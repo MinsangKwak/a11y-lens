@@ -7,8 +7,8 @@ import { LIMITS } from './plans.js';
 
 const DOH = 'https://cloudflare-dns.com/dns-query';
 
-const ACCEPT = { page: 'text/html,application/xhtml+xml', style: 'text/css' };
-const TYPES = { page: ['text/html', 'application/xhtml+xml'], style: ['text/css'] };
+const ACCEPT = { page: 'text/html,application/xhtml+xml', style: 'text/css', sitemap: 'application/xml,text/xml' };
+const TYPES = { page: ['text/html', 'application/xhtml+xml'], style: ['text/css'], sitemap: ['application/xml', 'text/xml'] };
 
 // 이름이 가리키는 주소를 직접 물어 본다. fetch 는 어디로 붙었는지 알려 주지 않는다.
 // 물어본 뒤 답이 바뀌는 틈(DNS 리바인딩)은 남는다 — docs/DEPLOY.md 의 한계에 적는다
@@ -51,7 +51,7 @@ const capped = (body, cap, signal, done) => {
   return stream.readable;
 };
 
-// kind: 'page' | 'style'. 성공하면 { ok, body, finalUrl, charset }, 실패하면 { ok: false, reason }
+// kind: 'page' | 'style' | 'sitemap'. 성공하면 { ok, body, finalUrl, charset }, 실패하면 { ok: false, reason }
 export const fetchPublic = async (raw, kind, { deps, selfHost }) => {
   const cap = kind === 'page' ? LIMITS.pageBytes : LIMITS.styleBytes;
   const seen = new Map();
