@@ -86,7 +86,7 @@
   width: 100%;
   height: 2px;
   background: var(--fg);
-  outline: 1px solid white;
+  outline: 1px solid var(--surface);
   transform: translate(-50%, -50%);
 }
 .cursor::after, .points .point::after { transform: translate(-50%, -50%) rotate(90deg); }

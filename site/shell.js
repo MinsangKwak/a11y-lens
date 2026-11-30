@@ -1,5 +1,5 @@
 'use strict';
-import { read, write, KEYS } from '/lib/store.js';
+import { read, write, remove, KEYS } from '/lib/store.js';
 
 const header = document.getElementById('site-header');
 const toggle = document.getElementById('menu-toggle');
@@ -57,6 +57,28 @@ if (motion) {
   });
   preference.addEventListener('change', () => {
     off = preference.matches || read(KEYS.motion, null) === 'off';
+    apply();
+  });
+  apply();
+}
+
+// 화면 색. 시스템 설정 → 밝게 → 어둡게 순서로 돈다. 고른 값은 theme.js 가 첫 화면을 그리기 전에 읽는다
+const theme = document.getElementById('theme-toggle');
+if (theme) {
+  const ORDER = [null, 'light', 'dark'];
+  const WORDS = { light: '밝게', dark: '어둡게' };
+  const saved = read(KEYS.theme, null);
+  let choice = saved in WORDS ? saved : null;
+  const apply = () => {
+    if (choice) document.documentElement.dataset.theme = choice;
+    else delete document.documentElement.dataset.theme;
+    theme.textContent = `화면 색: ${WORDS[choice] ?? '시스템 설정'}`;
+  };
+  theme.hidden = false;
+  theme.addEventListener('click', () => {
+    choice = ORDER[(ORDER.indexOf(choice) + 1) % ORDER.length];
+    if (choice) write(KEYS.theme, choice);
+    else remove(KEYS.theme);
     apply();
   });
   apply();
