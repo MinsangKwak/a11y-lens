@@ -1,0 +1,13 @@
+/* API 문서 화면. 표와 목차는 tools.css 의 것을 그대로 쓰고 여기는 길 하나의 묶음만 정한다 */
+.api-op { padding-block: 1.75rem; border-top: 1px solid var(--line); }
+.api-op h3 { margin: 0 0 .5rem; font-size: 1.0625rem; scroll-margin-top: 1.5rem; overflow-wrap: anywhere; }
+.api-op h3 code { font-size: 1rem; }
+.api-method { display: inline-block; min-width: 3.25rem; padding: .1rem .4rem; border: 1px solid var(--edge); font-family: var(--font-mono); font-size: .8125rem; font-weight: 700; text-align: center; }
+.api-summary { margin: 0 0 .5rem; font-weight: 700; }
+.api-auth { margin-left: .5rem; padding: .1rem .4rem; background: var(--code); color: var(--dim); font-size: .8125rem; font-weight: 400; }
+.api-label { margin: 1.25rem 0 0; font-size: .875rem; font-weight: 700; }
+.api-table { min-width: 30rem; }
+.api-table th[scope="row"] { font-weight: 400; white-space: nowrap; }
+.api-table td { overflow-wrap: anywhere; }
+/* 넓은 표가 좁은 화면에서 본문 전체를 밀어내지 않게 한다. 표는 자기 영역 안에서만 가로로 넘긴다 */
+.guide-layout > * { min-width: 0; }
