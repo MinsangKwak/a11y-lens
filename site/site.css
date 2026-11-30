@@ -70,6 +70,12 @@ a:hover { text-decoration-thickness: 2px; }
 .hint { margin: 0; }
 .status { margin: .625rem 0 0; }
 .status:empty { display: none; }
+/* 제목 영역 바로 아래의 안내 한 줄은 위아래 선에 붙지 않게 띄운다 */
+.tool-heading + .status { margin-block: 1.25rem; }
+.cta-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 2rem; }
+.author-links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.author-links li { margin: 0; }
+.author-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .sub { margin-top: 2.5rem; }
 .note { color: var(--unknown); font-weight: 700; }
 .section-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1rem; }
@@ -113,6 +119,8 @@ fieldset:disabled { opacity: .56; }
 .summary, .work-counts { display: flex; flex-wrap: wrap; gap: .375rem 1rem; align-items: baseline; }
 .summary { margin: 1rem 0; }
 code, pre { font-family: var(--font-mono); font-size: .875rem; }
+/* 긴 명령 한 줄이 좁은 화면에서 본문을 밀어내지 않게 자기 영역 안에서만 가로로 넘긴다 */
+pre { max-width: 100%; overflow-x: auto; }
 code { padding: .1rem .3rem; background: var(--code); }
 .snippet { overflow-x: auto; margin: .75rem 0; padding: 1rem; background: var(--code); font: .875rem/1.65 var(--font-mono); }
 .swatch { display: inline-block; width: .875rem; height: .875rem; margin-right: .375rem; border: 1px solid var(--edge); vertical-align: -.1rem; }
