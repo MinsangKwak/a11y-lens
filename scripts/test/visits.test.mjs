@@ -184,5 +184,5 @@ test('처리방침과 사용 안내가 방문 집계의 항목과 보관 기간�
   const sql = await read('db/web-admin.sql');
   assert.match(sql, /v\.day < \(now\(\) at time zone 'Asia\/Seoul'\)::date - 400/);
   assert.match(sql, /c\.day < \(now\(\) at time zone 'Asia\/Seoul'\)::date - 400/);
-  assert.match(await read('site/guide/index.html'), /화면에는 측정용 스크립트가 없습니다/);
+  assert.match(await read('site/guide/index.html'), /방문 분석\(Google Analytics\)은 동의한 브라우저에서만 불러오며/);
 });

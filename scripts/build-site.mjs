@@ -29,6 +29,25 @@ const origin = (() => {
 // 개선 보드 · 제출용 보고서는 이 브라우저의 작업이고, 공유받은 결과는 주소를 아는 사람만 본다
 const PRIVATE_PAGES = ['/account/', '/history/', '/admin/', '/board/', '/report/', '/shared/'];
 const SHARE_IMAGE = '/assets/share.png';
+// 방문 분석(Google Analytics 4). 측정 ID는 wrangler.jsonc 의 GA_MEASUREMENT_ID 한 곳에서 받는다. 비어 있으면 아무것도 싣지 않는다.
+// 처리방침이 있는 켠 빌드에만 넣는다 — 동의를 구하면서 읽을 안내가 없는 화면을 만들지 않으려는 것이다
+const gaId = (() => {
+  const id = process.env.GA_MEASUREMENT_ID ?? setting('GA_MEASUREMENT_ID');
+  return login && /^G-[A-Z0-9]{4,20}$/.test(id) ? id : '';
+})();
+// 분석을 넣지 않는 화면. 본인의 기록과 운영 수치, 받은 사람만 아는 공유 주소는 밖으로 알릴 이유가 없다
+const NO_ANALYTICS = ['/account/', '/history/', '/admin/', '/shared/'];
+const GA_HOSTS = 'https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com';
+const analyticsHtml = (html, here) => {
+  if (!gaId || !here || NO_ANALYTICS.includes(here)) return html;
+  // 구글 주소만 더 연다. 스크립트는 동의한 뒤에 /lib/analytics.js 가 불러온다
+  const policy = html
+    .replace("script-src 'self'", "script-src 'self' https://*.googletagmanager.com")
+    .replace("img-src 'self'", "img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com")
+    .replace("connect-src 'none'", `connect-src ${GA_HOSTS}`)
+    .replace("connect-src 'self'", `connect-src 'self' ${GA_HOSTS}`);
+  return policy.replace('  </head>', `    <meta name="a11y-lens-ga" content="${gaId}" />\n    <script type="module" src="/lib/analytics.js"></script>\n  </head>`);
+};
 // 검색 도구의 소유 확인. 네이버는 첫 화면의 meta, 다음은 robots.txt 의 한 줄로 확인한다. 값이 없으면 싣지 않는다
 const naver = (() => {
   const value = process.env.NAVER_SITE_VERIFICATION ?? setting('NAVER_SITE_VERIFICATION');
@@ -144,6 +163,7 @@ for (const file of await readdir(out, { recursive: true })) {
     // 서버를 부르는 페이지만 같은 출처로의 연결을 연다. 나머지는 'none' 그대로라 고른 파일이 서버로 갈 길이 없다
     if (html.includes('name="a11y-lens-api"')) html = html.replace("connect-src 'none'", "connect-src 'self'");
   }
+  html = analyticsHtml(html, here);
   await writeFile(path, html);
 }
 

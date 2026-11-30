@@ -226,3 +226,30 @@ html { scrollbar-gutter: stable; }
   .proof-control input[type='range'] { appearance: auto; }
 }
 
+
+.analytics-consent {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  border-top: 1px solid var(--edge);
+  background: var(--surface);
+}
+.analytics-consent-inner {
+  display: flex;
+  align-items: center;
+  gap: 1rem 2rem;
+  width: min(100%, var(--frame));
+  margin-inline: auto;
+  padding: 1rem var(--gutter);
+}
+.analytics-consent-copy { flex: 1 1 24rem; min-width: 0; }
+.analytics-consent h2 { margin: 0 0 .25rem; font-family: var(--font-sans); font-size: 1rem; font-weight: 700; }
+.analytics-consent p { margin: 0; color: var(--dim); font-size: .875rem; line-height: 1.6; }
+.analytics-consent .analytics-state { color: var(--fg); }
+.analytics-consent-actions { display: flex; flex: none; gap: .5rem; }
+.analytics-consent-actions button { min-width: 7rem; }
+@media (max-width: 46rem) {
+  .analytics-consent-inner { flex-direction: column; align-items: stretch; }
+  .analytics-consent-copy { flex: none; }
+  .analytics-consent-actions button { flex: 1; }
+}
