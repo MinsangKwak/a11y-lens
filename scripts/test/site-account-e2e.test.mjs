@@ -386,19 +386,22 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   await context.close();
 });
 
-test('만든 사람: 이름과 연락처가 만든 방식 · 처리방침 · 푸터에 같은 값으로 나온다', async () => {
+test('만든 사람: 이름 없이 GitHub 주소만 만든 방식과 푸터에 나온다', async () => {
   const author = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../../site/author.json', import.meta.url), 'utf8'));
   for (const base of [on.base, off.base]) {
-    const { page, errors } = await open(base, '/');
-    await page.click('.site-footer-by a');
-    await page.waitForURL('**/about/#author');
+    for (const path of ['/', '/about/']) {
+      const { page, errors } = await open(base, path);
+      assert.equal(await page.locator(`.site-footer-by a[href="${author.github}"]`).count(), 1);
+      // 이름은 화면 글자에도, 검색 엔진용 자료에도 싣지 않는다
+      assert.equal((await page.content()).includes(author.name), false);
+      assert.equal(/\{[a-z]+\}|<!-- @/.test(await page.content()), false);
+      assert.deepEqual(errors.filter((e) => !e.includes('404')), []);
+      await page.close();
+    }
+    const { page } = await open(base, '/about/');
     const section = page.locator('section[aria-labelledby="author"]');
-    assert.match(await section.innerText(), new RegExp(author.name));
-    assert.equal(await section.locator(`a[href="mailto:${author.email}"]`).count(), 1);
-    assert.equal(await section.locator(`a[href="${author.portfolio}"]`).count(), 1);
     assert.equal(await section.locator(`a[href="${author.github}"]`).count(), 1);
-    assert.equal(/\{[a-z]+\}|<!-- @/.test(await page.content()), false);
-    assert.deepEqual(errors.filter((e) => !e.includes('404')), []);
+    assert.equal(await section.locator('a').count(), 1);
     await page.close();
   }
   const { page } = await open(on.base, '/privacy/');
