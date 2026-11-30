@@ -20,8 +20,6 @@
 .board-table { min-width: 46rem; }
 .board-table input, .board-table select { width: 100%; min-width: 6.5rem; }
 .board-table[hidden] { display: none; }
-.shared-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin: 1.5rem 0 0; }
-.shared-score strong { font-size: 2.25rem; line-height: 1.2; }
 .demo-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .demo-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1.5rem; align-items: center; padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
 .demo-list h3 { margin: 0 0 .25rem; font-size: 1.0625rem; }
