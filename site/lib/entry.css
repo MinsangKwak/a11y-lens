@@ -30,7 +30,7 @@ html { scrollbar-gutter: stable; }
 .masthead-nav { margin-left: auto; }
 .masthead-links, .masthead-flyout { list-style: none; margin: 0; padding: 0; }
 .masthead-links { display: flex; align-items: center; gap: clamp(.5rem, 1.6vw, 1.7rem); }
-.masthead-links a, .masthead summary, .site-footer-links a, .site-footer-links button {
+.masthead-links a, .masthead summary, .site-footer-links a, .site-footer-settings button {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -42,7 +42,7 @@ html { scrollbar-gutter: stable; }
   text-decoration: none;
   white-space: nowrap;
 }
-.masthead-links a:hover, .masthead summary:hover, .site-footer-links a:hover, .site-footer-links button:hover:not(:disabled) {
+.masthead-links a:hover, .masthead summary:hover, .site-footer-links a:hover, .site-footer-settings button:hover:not(:disabled) {
   color: var(--accent);
   background: transparent;
   text-decoration: underline;
@@ -96,15 +96,41 @@ html { scrollbar-gutter: stable; }
 .masthead .plan-usage .links { display: flex; flex-wrap: wrap; gap: 1rem; }
 .masthead-menu, .masthead-menu:not([open]) .menu-close-word { display: none; }
 .masthead-menu summary::after { display: none; }
-.site-footer { margin-top: auto; border-top: 1px solid var(--line); }
-.site-footer-inner { justify-content: space-between; min-height: 6rem; padding-block: 1rem; }
-.site-footer-by { color: var(--dim); font-size: .875rem; }
-.site-footer-by a { color: var(--fg); }
-.site-footer strong { color: var(--fg); font-family: var(--font-serif); font-size: 1.0625rem; letter-spacing: -.015em; }
-.site-footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem 1.1rem; }
-.site-footer-links #motion-toggle { min-width: 7.5em; justify-content: start; }
-.site-footer-links #motion-toggle[hidden] { display: inline-flex !important; visibility: hidden; }
-.site-footer-links a, .site-footer-links button { padding: 0; border-radius: 0; font-size: .8125rem; }
+.site-footer { margin-top: auto; border-top: 1px solid var(--fg); background: var(--bg); }
+/* 꼬리는 소개와 링크 묶음을 위에, 제작 표시와 화면 설정을 맨 아래 작은 줄에 둔다 */
+.site-footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 clamp(2rem, 6vw, 5.5rem);
+  padding-block: clamp(2rem, 4vw, 3.25rem) 1.25rem;
+}
+.site-footer :is(p, h2, ul) { margin: 0; max-width: none; }
+.site-footer-brand { color: var(--fg); font: 700 1.375rem/1.3 var(--font-serif); letter-spacing: -.025em; }
+.site-footer .site-footer-guide { max-width: 26em; margin-top: .625rem; color: var(--dim); font-size: .9375rem; line-height: 1.7; }
+.site-footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem); }
+.site-footer-links h2 { padding-bottom: .5rem; border-bottom: 1px solid var(--line); color: var(--fg); font: 700 .875rem/1.5 var(--font-sans); letter-spacing: 0; }
+.site-footer-links ul { padding: .375rem 0 0; list-style: none; }
+.site-footer-links a, .site-footer-settings button { padding: 0; border-radius: 0; min-height: 2.25rem; font-size: .875rem; }
+.site-footer-meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  padding-top: .75rem;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-size: .8125rem;
+}
+.site-footer-by a { color: inherit; text-underline-offset: .3em; }
+.site-footer-by a:hover { color: var(--accent); }
+.site-footer-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+.site-footer-settings button { font-size: .8125rem; }
+.site-footer-settings #motion-toggle { min-width: 6.5em; justify-content: end; }
+.site-footer-settings #motion-toggle[hidden] { display: inline-flex !important; visibility: hidden; }
 
 .desk { --content: 84rem; }
 .desk-start {
@@ -210,7 +236,9 @@ html { scrollbar-gutter: stable; }
   .masthead-links > li + li { border-top: 1px solid var(--line); }
   .masthead-links > li > a, .masthead-group > summary { display: flex; min-height: 2.875rem; }
   .masthead .masthead-group > .masthead-flyout { position: static; margin: 0 0 .5rem; padding: .25rem 1rem; border: 0; background: var(--bg); }
-  .site-footer-inner { flex-direction: column; align-items: start; gap: .2rem; }
+  .site-footer-inner { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+  .site-footer-links a, .site-footer-settings button { min-height: 2.75rem; }
+  .site-footer-meta { margin-top: 0; }
   .desk-start, .desk-index, .desk-history { grid-template-columns: minmax(0, 1fr); }
   .desk-start { gap: 2.5rem; padding-block: 2.75rem; }
   .desk-start::after { width: min(100%, 28rem); height: 14rem; opacity: .7; }

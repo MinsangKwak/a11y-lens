@@ -119,20 +119,22 @@
           <section aria-labelledby="author">
             <h2 id="author">만든 사람</h2>
 <!-- @author:name -->
-            <p><strong>{name}</strong></p>
+            <p>{name}
 <!-- @author:role -->
-            <p>{role}입니다. 이 도구의 기획, 화면, 서버, 검증을 맡았습니다.</p>
+              <span class="dim">· {role}</span>
 <!-- @/author:role -->
+            </p>
+            <p>이 도구의 기획, 화면, 서버, 검증을 맡았습니다.</p>
 <!-- @/author:name -->
-            <ul class="plain">
+            <ul class="author-links">
 <!-- @author:email -->
-              <li>이메일 <a href="mailto:{email}">{email}</a></li>
+              <li><a href="mailto:{email}">이메일</a></li>
 <!-- @/author:email -->
 <!-- @author:portfolio -->
-              <li>포트폴리오 <a href="{portfolio}" rel="noopener">{portfolio}</a></li>
+              <li><a href="{portfolio}" rel="noopener">포트폴리오</a></li>
 <!-- @/author:portfolio -->
 <!-- @author:github -->
-              <li>GitHub <a href="{github}" rel="noopener">{github}</a></li>
+              <li><a href="{github}" rel="noopener">GitHub</a></li>
 <!-- @/author:github -->
             </ul>
           </section>
