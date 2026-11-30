@@ -1,13 +1,19 @@
 'use strict';
 // 체험판의 서버. 정적 파일은 그대로 자산이 맡고, 여기는 /api/ 만 받는다.
-// 하는 일은 셋이다 — 로그인 교환, 주소 검사용 문서 가져오기, 계정별 사용량·기록 중계.
-// 검사 판정은 여기서 하지 않는다. 받아 온 문서를 브라우저가 packages/core 로 잰다(지침 2장)
+// 하는 일은 넷이다 — 로그인 교환, 주소 검사용 문서 가져오기, 계정별 사용량·기록 중계, 공유 링크와 API 키.
+// 화면 검사의 판정은 여기서 하지 않는다. 받아 온 문서를 브라우저가 packages/core 로 잰다(지침 2장)
+// 두 색의 명암비를 답하는 API 만 같은 엔진의 계산 함수를 빌려 쓴다. 기준값도 엔진의 것을 쓴다
 
-import { CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS, PROVIDER_LABEL } from './lib/plans.js';
+import { API, CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS, PROVIDER_LABEL, SHARE, SHARE_CONSENT_VERSION, SITEMAP, WATCHES } from './lib/plans.js';
 import { checkUrl } from './lib/guard.js';
 import { fetchPublic } from './lib/fetcher.js';
 import { needsBrowser, renderPublicPage } from './lib/render-page.js';
 import { decode, sniffCharset } from '../site/lib/remote.js';
+import { badgeSvg } from '../site/lib/badge.js';
+import { SHARE_MAX_BYTES, SHARE_MAX_ITEMS, slimReport } from '../site/lib/share-shape.js';
+import { contrastRatio } from '../packages/core/dist/suggest.js';
+import { AA } from '../packages/core/dist/thresholds.js';
+import { gradeOf } from '../packages/core/dist/score.js';
 import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
 import { visitOf } from './lib/visits.js';
 import { authorizeUrl, configured, exchangeCode, identityOf, linkUrl, rpc, select, signOut, signOutOthers } from './lib/supabase.js';
@@ -62,7 +68,11 @@ const ADMIN_DAYS = 91;
 const count = (value) => (Number.isInteger(value) && value >= 0 && value <= 1000000 ? value : 0);
 
 // 서버에 남기는 검사 결과는 수치뿐이다. 선택자·글귀·화면은 받지 않는다(지침 5장)
+const scoreOf = (value) => (Number.isInteger(value) && value >= 0 && value <= 100 ? value : null);
+
 const summaryOf = (raw) => ({
+  // 자동 검사 점수는 브라우저가 엔진으로 낸 값이다. 검사를 다 마치지 못했으면 칸 자체를 두지 않는다
+  ...(scoreOf(raw?.score) === null ? {} : { score: scoreOf(raw.score) }),
   scanned: count(raw?.scanned),
   fail: count(raw?.fail),
   undeterminable: count(raw?.undeterminable),
@@ -116,7 +126,12 @@ const callback = async (request, url, env, deps) => {
 };
 
 const me = async (session, env, deps) => {
-  const shared = { configured: true, providers: providersOf(env).map((id) => ({ id, label: PROVIDER_LABEL[id] })), limits: FREE, consentVersion: CONSENT_VERSION, files: { ...FILES, chunkBytes: CHUNK_BYTES, consentVersion: FILE_CONSENT_VERSION } };
+  const shared = {
+    configured: true, providers: providersOf(env).map((id) => ({ id, label: PROVIDER_LABEL[id] })), limits: FREE, consentVersion: CONSENT_VERSION,
+    files: { ...FILES, chunkBytes: CHUNK_BYTES, consentVersion: FILE_CONSENT_VERSION },
+    share: { ...SHARE, items: SHARE_MAX_ITEMS, consentVersion: SHARE_CONSENT_VERSION },
+    api: API, watches: WATCHES, sitemap: { pages: SITEMAP.pages },
+  };
   // 회원 전용 기능을 누가 쓸 수 있는지는 여기 한 곳에서 정한다. 지금은 로그인한 사람 모두다.
   // 가입 승인제를 붙이면 이 값만 DB 의 승인 여부로 바꾼다 — 화면은 이 값만 본다
   const guest = { ...shared, user: null, features: { zip: false } };
@@ -256,6 +271,145 @@ const scanAsset = async (request, url, session, env, deps) => {
   return new Response(sheet.body, { headers });
 };
 
+// 사이트맵에서 같은 사이트의 페이지 주소를 읽어 준다. 한도는 쓰지 않는다 — 고른 페이지를 검사할 때 한 번씩 쓴다.
+// 그래도 아무나 부르는 대리 서버가 되지 않게 주소 검사와 같은 조건(로그인 · 동의 · 남은 횟수)을 본다
+const sitemap = async (request, url, session, env, deps) => {
+  const body = await readJson(request);
+  const checked = checkUrl(body?.url, url.hostname);
+  if (!checked.ok) return json({ error: 'blocked', reason: checked.reason }, 400);
+  const state = await rpcJson(session, env, deps, 'web_status', { p_consent: CONSENT_VERSION });
+  if (!state.login) return json({ error: 'login' }, 401, session.set);
+  if (!state.data) return json({ error: 'upstream' }, 502, session.set);
+  if (!state.data.consent) return json({ error: 'consent' }, 403, session.set);
+  if (state.data.used >= state.data.daily && state.data.bonus <= 0) return json({ error: 'quota', status: state.data }, 429, session.set);
+  const target = /\.xml$/i.test(checked.url.pathname) ? checked.url : new URL('/sitemap.xml', checked.url.origin);
+  const slot = await reserveScan('sitemap:' + target.href);
+  if (!slot) return fetchFailure({ reason: 'render-busy' }, session.set);
+  try {
+    const got = await fetchPublic(target.href, 'sitemap', { deps, selfHost: url.hostname });
+    if (!got.ok) return fetchFailure(got.reason === 'type' ? { reason: 'sitemap-type' } : got, session.set);
+    let text;
+    try {
+      text = decode(new Uint8Array(await new Response(got.body).arrayBuffer()), got.charset || 'utf-8');
+    } catch {
+      return fetchFailure({ reason: 'size' }, session.set);
+    }
+    if (/<sitemapindex[\s>]/i.test(text)) return fetchFailure({ reason: 'sitemap-index' }, session.set);
+    const host = new URL(got.finalUrl).hostname;
+    const pages = [];
+    const seen = new Set();
+    let total = 0;
+    for (const match of text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) {
+      const page = checkUrl(match[1].replace(/&amp;/g, '&'), url.hostname);
+      // 다른 사이트를 가리키는 줄은 버린다. 사이트맵 한 장으로 남의 사이트를 훑게 하지 않는다
+      if (!page.ok || page.url.hostname !== host || seen.has(page.url.href)) continue;
+      seen.add(page.url.href);
+      total += 1;
+      if (pages.length < SITEMAP.listed) pages.push(page.url.href);
+    }
+    if (!pages.length) return fetchFailure({ reason: 'sitemap-empty' }, session.set);
+    return json({ pages, total, max: SITEMAP.pages, left: Math.max(0, state.data.daily - state.data.used) + state.data.bonus }, 200, session.set);
+  } finally {
+    slot.release();
+  }
+};
+
+const hex = (buffer) => Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
+const sha256 = async (text) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+// 링크와 키로 쓰는 무작위 값. 32바이트라 맞혀 볼 수 없다. DB 에는 지문만 보낸다
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const randomToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+// 로그인 없이 부르는 DB 함수. 공개 키로 부른다. 실패는 null 로 모은다
+const publicRpc = async (env, deps, name, args) => {
+  const res = await rpc(env, deps, undefined, name, args).catch(() => null);
+  if (!res?.ok) return { ok: false };
+  return { ok: true, data: await res.json().catch(() => null) };
+};
+
+// 공유 링크를 만든다. 받은 결과를 그대로 두지 않고 싣기로 한 칸만 다시 골라 담는다(site/lib/share-shape.js)
+const createShare = async (body, session, env, deps) => {
+  const report = slimReport(body.report);
+  if (!report || !SHARE.days.includes(body.days)) return json({ error: 'invalid' }, 400);
+  if (JSON.stringify(report).length > SHARE_MAX_BYTES) return json({ error: 'size' }, 413);
+  const token = randomToken();
+  const made = await rpcJson(session, env, deps, 'web_share_create', {
+    p_hash: await sha256(token), p_title: report.source, p_score: scoreOf(body.score), p_report: report, p_days: body.days, p_consent: SHARE_CONSENT_VERSION,
+  });
+  if (!made.login) return json({ error: 'login' }, 401, session.set);
+  if (!made.data) return json({ error: 'upstream' }, 502, session.set);
+  if (!made.data.ok) {
+    if (made.data.reason === 'consent') return json({ error: 'consent' }, 403, session.set);
+    if (made.data.reason === 'limit') return json({ error: 'limit' }, 429, session.set);
+    return json({ error: 'invalid' }, 400, session.set);
+  }
+  // 링크의 값은 이 응답에서 한 번만 나간다. 서버에는 지문만 남아 다시 보여 줄 수 없다
+  return json({ ok: true, id: made.data.id, token, expiresAt: made.data.expiresAt }, 200, session.set);
+};
+
+const readShare = async (url, env, deps) => {
+  const token = url.searchParams.get('t') ?? '';
+  // 값의 꼴이 아니면 DB 를 부르지 않는다
+  if (!TOKEN.test(token)) return json({ error: 'invalid' }, 400);
+  const got = await publicRpc(env, deps, 'web_shared', { p_hash: await sha256(token) });
+  if (!got.ok) return json({ error: 'upstream' }, 502);
+  // 없는 링크와 기간이 지난 링크는 구별하지 않는다
+  if (!got.data?.report) return json({ error: 'not_found' }, 404);
+  return json({ title: got.data.title, score: got.data.score, report: got.data.report, createdAt: got.data.createdAt, expiresAt: got.data.expiresAt });
+};
+
+// README 에 붙이는 배지. 공개되는 주소라 링크의 값이 아니라 줄 번호로 찾고 점수만 쓴다.
+// 없는 번호와 기간이 지난 링크도 그림으로 답한다 — 깨진 그림 대신 "점수 없음" 이 보인다
+const shareBadge = async (url, env, deps) => {
+  const id = url.searchParams.get('id') ?? '';
+  const got = UUID.test(id) ? await publicRpc(env, deps, 'web_share_score', { p_id: id }) : { ok: true, data: null };
+  const score = got.ok ? scoreOf(got.data?.score) : null;
+  return new Response(badgeSvg(score, gradeOf(score)), {
+    status: got.ok ? 200 : 502,
+    headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': got.ok ? 'public, max-age=3600' : 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" },
+  });
+};
+
+const createKey = async (body, session, env, deps) => {
+  const name = typeof body.name === 'string' ? [...body.name.replace(/[\u0000-\u001f\u007f]/g, '').trim()].slice(0, 60).join('') : '';
+  if (!name) return json({ error: 'invalid' }, 400);
+  const key = 'al_' + randomToken();
+  const made = await rpcJson(session, env, deps, 'web_key_create', { p_name: name, p_prefix: key.slice(0, 9), p_hash: await sha256(key) });
+  if (!made.login) return json({ error: 'login' }, 401, session.set);
+  if (!made.data) return json({ error: 'upstream' }, 502, session.set);
+  if (!made.data.ok) return made.data.reason === 'limit' ? json({ error: 'limit' }, 429, session.set) : json({ error: 'invalid' }, 400, session.set);
+  // 키는 이 응답에서 한 번만 나간다
+  return json({ ok: true, id: made.data.id, key }, 200, session.set);
+};
+
+// 키로 부르는 길. 쿠키를 보지 않으므로 다른 출처의 스크립트가 불러도 로그인한 사람의 권한이 실리지 않는다
+const KEY = /^Bearer (al_[A-Za-z0-9_-]{43})$/;
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const keyed = async (request, url, env, deps) => {
+  const key = KEY.exec(request.headers.get('authorization') ?? '')?.[1];
+  if (!key) return json({ error: 'key' }, 401);
+  const path = url.pathname;
+  let colors = null;
+  if (path === '/api/v1/contrast') {
+    colors = [url.searchParams.get('fg') ?? '', url.searchParams.get('bg') ?? ''];
+    // 잘못된 입력에는 호출 수를 쓰지 않는다
+    if (!colors.every((c) => HEX_COLOR.test(c))) return json({ error: 'invalid' }, 400);
+  }
+  const got = await publicRpc(env, deps, 'web_key_call', { p_hash: await sha256(key), p_what: path === '/api/v1/scans' ? 'scans' : 'usage' });
+  if (!got.ok || !got.data) return json({ error: 'upstream' }, 502);
+  if (!got.data.ok) return got.data.reason === 'quota' ? json({ error: 'quota' }, 429) : json({ error: 'key' }, 401);
+  const usage = { used: got.data.used, daily: got.data.daily };
+  if (path === '/api/v1/scans') return json({ scans: got.data.scans ?? [], usage });
+  if (path === '/api/v1/contrast') {
+    const ratio = contrastRatio(colors[0], colors[1]);
+    // 판정은 반올림 전 값으로, 보여 주는 값은 내려서 준다. 화면 검사와 같은 잣대다
+    return json({ fg: colors[0], bg: colors[1], ratio: Math.floor(ratio * 100) / 100, aa: { normal: ratio >= AA.minNormal, large: ratio >= AA.minLarge }, thresholds: { normal: AA.minNormal, large: AA.minLarge }, usage });
+  }
+  return json({ usage });
+};
+
+const HOST = /^[a-z0-9.-]{1,253}$/i;
+
 // 파일 이름만 남긴다. 경로 · 제어 문자를 떼고 길이를 자른다 — 올린 사람의 폴더 구조가 서버에 남지 않게 한다
 const fileName = (raw) => {
   if (typeof raw !== 'string') return '';
@@ -313,6 +467,9 @@ const api = async (request, url, env, deps) => {
   if (!configured(env)) return path === '/api/me' && request.method === 'GET' ? json({ configured: false }) : json({ error: 'unconfigured' }, 503);
 
   if (request.method === 'GET') {
+    if (path === '/api/v1/usage' || path === '/api/v1/scans' || path === '/api/v1/contrast') return keyed(request, url, env, deps);
+    if (path === '/api/share') return readShare(url, env, deps);
+    if (path === '/api/share/badge') return shareBadge(url, env, deps);
     if (path === '/api/auth/login') return login(url, env);
     if (path === '/api/auth/callback') return callback(request, url, env, deps);
     const session = openSession(request, env, deps);
@@ -332,6 +489,14 @@ const api = async (request, url, env, deps) => {
       if (!res.ok) return json({ error: 'upstream' }, 502, session.set);
       return json({ scans: await res.json() }, 200, session.set);
     }
+    if (path === '/api/shares' || path === '/api/watches') {
+      const query = path === '/api/shares' ? 'web_shares?select=id,title,score,created_at,expires_at&order=created_at.desc&limit=20' : 'web_watches?select=id,host,path,created_at,last_at,last_score,prev_score&order=created_at.desc&limit=20';
+      const res = await session.call((token) => select(env, deps, token, query));
+      if (res === null) return json({ error: 'login' }, 401, session.set);
+      if (!res.ok) return json({ error: 'upstream' }, 502, session.set);
+      return json({ [path === '/api/shares' ? 'shares' : 'watches']: await res.json() }, 200, session.set);
+    }
+    if (path === '/api/keys') return relay(session, env, deps, 'web_keys', {}, (data) => json(data, 200, session.set));
     return json({ error: 'not_found' }, 404);
   }
 
@@ -342,6 +507,7 @@ const api = async (request, url, env, deps) => {
   const session = openSession(request, env, deps);
   if (path === '/api/scan-url') return scanUrl(request, url, session, env, deps);
   if (path === '/api/scan-asset') return scanAsset(request, url, session, env, deps);
+  if (path === '/api/sitemap') return sitemap(request, url, session, env, deps);
   if (path === '/api/files/chunk') return putChunk(request, url, session, env, deps);
   if (path === '/api/auth/logout') {
     if (session.access) await signOut(env, deps, session.access).catch(() => {});
@@ -351,12 +517,37 @@ const api = async (request, url, env, deps) => {
   if (!body) return json({ error: 'invalid' }, 400);
   if (path === '/api/consent') {
     // 지금 판이 아닌 동의는 받지 않는다. 옛 화면이 보낸 동의로 새 조건에 동의한 것이 되면 안 된다
-    if (body.version !== CONSENT_VERSION && body.version !== FILE_CONSENT_VERSION) return json({ error: 'version' }, 409);
+    if (![CONSENT_VERSION, FILE_CONSENT_VERSION, SHARE_CONSENT_VERSION].includes(body.version)) return json({ error: 'version' }, 409);
     return relay(session, env, deps, 'web_agree', { p_version: body.version });
   }
   if (path === '/api/scan-finish') {
     if (!UUID.test(body.scan ?? '')) return json({ error: 'invalid' }, 400);
-    return relay(session, env, deps, 'web_finish_scan', { p_scan: body.scan, p_summary: summaryOf(body.summary) });
+    // 재검사 목록에 있는 주소였으면 앞 점수와 이번 점수를 함께 돌려준다. 이 조회가 실패해도 검사는 마친 것이다
+    return relay(session, env, deps, 'web_finish_scan', { p_scan: body.scan, p_summary: summaryOf(body.summary) }, async (saved) => {
+      const watch = saved === true ? (await rpcJson(session, env, deps, 'web_watch_record', { p_scan: body.scan })).data : null;
+      return json({ ok: true, result: saved, ...(watch ? { watch } : {}) }, 200, session.set);
+    });
+  }
+  if (path === '/api/shares/create') return createShare(body, session, env, deps);
+  if (path === '/api/shares/delete') {
+    if (body.id !== undefined && !UUID.test(body.id)) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_share_delete', { p_id: body.id ?? null });
+  }
+  if (path === '/api/keys/create') return createKey(body, session, env, deps);
+  if (path === '/api/keys/revoke') {
+    if (!UUID.test(body.id ?? '')) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_key_revoke', { p_id: body.id });
+  }
+  if (path === '/api/watches/add') {
+    const host = typeof body.host === 'string' ? body.host.toLowerCase() : '';
+    const where = typeof body.path === 'string' ? body.path : '';
+    // 기록과 같은 꼴(호스트와 경로)만 받는다. 질의 문자열과 해시는 받지 않는다
+    if (!HOST.test(host) || !where.startsWith('/') || where.length > 500 || /[?#\s]/.test(where)) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_watch_add', { p_host: host, p_path: where }, (data) => (data.ok ? json({ ok: true, id: data.id }, 200, session.set) : json({ error: data.reason === 'limit' ? 'limit' : 'invalid' }, data.reason === 'limit' ? 429 : 400, session.set)));
+  }
+  if (path === '/api/watches/remove') {
+    if (body.id !== undefined && !UUID.test(body.id)) return json({ error: 'invalid' }, 400);
+    return relay(session, env, deps, 'web_watch_remove', { p_id: body.id ?? null });
   }
   if (path === '/api/files/begin') {
     const name = fileName(body.name);
