@@ -2,6 +2,25 @@
 
 Cloudflare Worker 하나가 웹 화면과 API를 제공합니다. `site/`와 빌드한 공통 엔진은 `dist/site/`에 모이고, `/api/*`는 `worker/index.js`가 먼저 처리합니다. 실제 서비스 주소는 배포한 Worker의 Domains & Routes 또는 최신 배포 로그에서 확인합니다.
 
+## 배포 구성
+
+GitHub Pages는 쓰지 않습니다. GitHub는 비공개 저장소로 코드만 보관하고, 화면과 API는 Cloudflare Worker 하나가 제공합니다.
+
+![배포 구성: GitHub 비공개 저장소의 main 반영, Cloudflare Workers Builds, Worker, Custom Domain, Supabase, Browser Rendering, Google Analytics 4, 검색 엔진의 연결](assets/deploy-architecture.svg)
+
+| 구간 | 쓰는 것 | 비용·조건 |
+| --- | --- | --- |
+| 코드 보관 | GitHub 비공개 저장소. 작업 브랜치 → `dev`(rebase) → `main`(merge commit) | Pages 미사용. Actions 워크플로는 수동 실행 전용 |
+| 빌드·배포 | Cloudflare Workers Builds. `main`에 반영될 때만 `pnpm site:build`, `wrangler deploy` 실행 | 무료 한도. 브랜치 미리보기 빌드는 끔 |
+| 서비스 | Cloudflare Worker `a11y-lens`. 정적 화면(`dist/site`)과 `/api/*` | Workers Free |
+| 주소 | Custom Domain `a11y-lens.minsangkwak.com`. `*.workers.dev`로 온 읽기 요청은 301로 옮김 | 도메인 등록비만 발생 |
+| 계정·기록 | Supabase. GitHub·카카오 로그인, Postgres와 RLS 정책 | 무료 |
+| 동적 화면 렌더링 | Worker의 `BROWSER` 바인딩(Browser Rendering). 주소 검사에서만 사용 | 무료 한도 |
+| 방문 분석 | Google Analytics 4. 동의한 브라우저만 직접 전송 | 무료 |
+| 검색 | `sitemap.xml`, `robots.txt`, 네이버 소유 확인 meta | 무료 |
+
+그림 원본은 `docs/assets/deploy-architecture.svg`입니다. 밝은 화면과 어두운 화면 모두에서 읽히도록 색을 두 벌 넣었습니다. 구성이 바뀌면 그림과 이 표를 함께 고칩니다.
+
 ## 로컬 실행과 배포
 
 | 작업 | 명령·설정 |
