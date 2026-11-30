@@ -125,11 +125,12 @@ html { scrollbar-gutter: stable; }
   color: var(--dim);
   font-size: .8125rem;
 }
-.site-footer-by a { color: inherit; text-underline-offset: .3em; }
+.site-footer-by { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; }
+.site-footer-by a { display: inline-flex; align-items: center; min-height: 2.25rem; color: inherit; text-underline-offset: .3em; }
 .site-footer-by a:hover { color: var(--accent); }
 .site-footer-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
 .site-footer-settings button { font-size: .8125rem; }
-.site-footer-settings #motion-toggle { min-width: 6.5em; justify-content: end; }
+.site-footer-settings #motion-toggle { min-width: 6.5em; justify-content: start; }
 .site-footer-settings #motion-toggle[hidden] { display: inline-flex !important; visibility: hidden; }
 
 .desk { --content: 84rem; }
