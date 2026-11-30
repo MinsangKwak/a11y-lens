@@ -4,8 +4,10 @@
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
+/* 세로 스크롤 막대가 있는 화면과 없는 화면 사이를 오갈 때 전체가 옆으로 밀리지 않게 막대 자리를 늘 비워 둔다 */
+html { scrollbar-gutter: stable; }
 .masthead-inner, .site-footer-inner {
-  width: min(100%, var(--content));
+  width: min(100%, var(--frame));
   margin-inline: auto;
   padding-inline: var(--gutter);
   display: flex;
@@ -46,6 +48,12 @@
   text-decoration: underline;
   text-underline-offset: .35em;
 }
+/* 현재 화면의 메뉴는 굵게 보인다. 글꼴에 따라 굵은 글자가 더 넓기도 좁기도 하므로 보통 굵기와 굵은 글자의 폭을
+   모든 메뉴가 둘 다 미리 차지해 둔다. 화면을 옮겨도 옆 메뉴가 밀리지 않는다 */
+.masthead-links [data-label] { display: inline-grid; }
+.masthead-links [data-label]::before, .masthead-links [data-label]::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; }
+.masthead-links [data-label]::before { font-weight: 400; }
+.masthead-links [data-label]::after { font-weight: 700; }
 .masthead-links a[aria-current], .masthead-group:has([aria-current]) > summary {
   color: var(--fg);
   font-weight: 700;
