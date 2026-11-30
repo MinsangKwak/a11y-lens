@@ -17,7 +17,7 @@ Workers Builds의 루트는 저장소 루트, Worker 이름은 `wrangler.jsonc`�
 
 `wrangler.jsonc`의 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`가 모두 설정되면 빌드가 계정 화면과 주소 검사를 포함합니다. 두 값이 비어 있으면 예제와 로컬 검사·보조 도구만 표시합니다. 개발용 `SITE_LOGIN`은 화면의 빌드 조건을 선택하므로 실제 세션과 API를 검증할 때는 Worker도 같은 설정으로 실행합니다.
 
-1. 새 Supabase 프로젝트에 `db/web.sql`을 먼저 적용하고 원본 파일 저장 기능을 쓸 경우 `db/web-files.sql`을 이어서 적용합니다. 두 파일은 새 테이블과 함수를 만드는 초기 설정입니다. 기존 운영 DB에는 이미 적용한 SQL을 다시 실행하지 않습니다.
+1. 새 Supabase 프로젝트에 `db/web.sql`을 먼저 적용하고 원본 파일 저장 기능을 쓸 경우 `db/web-files.sql`을, 방문 집계와 운영 현황을 쓸 경우 `db/web-admin.sql`을 이어서 적용합니다. 두 파일은 새 테이블과 함수를 만드는 초기 설정입니다. 기존 운영 DB에는 이미 적용한 SQL을 다시 실행하지 않습니다.
 2. Supabase에서 `pg_cron`을 활성화합니다. 각 SQL 마지막에 있는 `web-retention`, `web-file-retention` 작업을 해당 기능에 맞게 등록하고 실행 이력을 확인합니다. 활성 계정과 비활성 계정 모두에 보관 기한을 적용하는 작업입니다.
 3. 사용할 인증 제공자를 설정합니다. 제공자의 OAuth 앱에는 Supabase가 안내하는 `https://<프로젝트>.supabase.co/auth/v1/callback`을 등록합니다. Supabase의 허용된 Redirect URLs에는 **이 서비스의 운영 도메인**에 `/api/auth/callback`을 붙인 주소를 등록합니다.
 4. `AUTH_PROVIDERS`에 실제로 설정한 제공자 이름을 넣습니다. 지원 값은 `github`, `google`, `kakao`입니다. 다른 제공자를 같은 계정에 연결할 때는 Supabase의 수동 연결 설정을 켭니다. 이메일을 반환하지 않는 제공자를 사용하는 경우 해당 인증 제공자의 이메일 설정도 확인합니다.
@@ -32,6 +32,9 @@ Workers Builds의 루트는 저장소 루트, Worker 이름은 `wrangler.jsonc`�
 | 주소 검사 | 로그인과 동의 후 Worker가 문서와 스타일시트를 가져옵니다. 동적 화면은 `BROWSER` 바인딩의 `quickAction("content")`로 입력한 경로와 해시를 렌더링합니다. 별도 API 토큰은 사용하지 않습니다. DB에는 호스트·경로·시각과 집계 수치를 남깁니다. 쿼리 문자열, 원본 문서, 화면 캡처와 선택자는 주소 검사 기록에서 제외합니다. |
 | 파일·ZIP 원본 저장 | 로그인 후 별도의 동의를 받고 저장을 선택했을 때만 동작합니다. DB의 `bytea` 열에 원본을 담고 소유자의 인증을 거쳐 파일로 내려줍니다. 서버는 압축을 풀거나 내용을 실행하지 않습니다. |
 | 계정 정리 | `/account/`에서 기록별 삭제, 저장한 원본 내려받기·삭제, 계정 삭제가 가능합니다. 계정별 기록에는 사용자의 ID와 현재 세션을 확인하는 DB 정책을 적용합니다. |
+| 방문 집계 | Worker가 화면 요청을 날짜·화면 경로·유입 표시(`direct`, `internal`, `ref:호스트`, 주소의 `from` 값)별 횟수로만 셉니다. 화면에 측정 스크립트를 넣지 않으며 IP·쿠키·브라우저 정보·계정은 보내지 않습니다. 검색 로봇과 링크 미리보기는 제외합니다. 검사 기록이 생길 때마다 날짜별 건수도 따로 올려, 기록이 30일 뒤 지워져도 추이가 남습니다. 두 집계는 400일 뒤 삭제합니다. `wrangler.jsonc`의 `run_worker_first`와 `worker/lib/visits.js`의 `PAGES`는 같은 목록을 유지합니다. |
+| 운영 현황 | `/admin/`은 `web_admins`에 등록한 계정에만 최근 13주의 주별 추이(유입, 조회, 가입, 유입 대비 가입 비율, 검사)와 유입 경로를 보여 줍니다. 그 밖의 요청에는 API가 없는 길과 같은 404로 답합니다. 운영자는 SQL 편집기에서 `insert into public.web_admins (owner) select id from auth.users where email = '...'`로 지정합니다. 메뉴에는 링크를 두지 않습니다. |
+| 만든 사람·문의 | `site/author.json`의 이름·소개·이메일·포트폴리오·GitHub 주소를 빌드가 `/about/`, 푸터, 처리방침의 문의 이메일에 넣습니다. 비운 값은 해당 문장을 싣지 않습니다. |
 | API 문서·만든 방식 | `/developers/`는 로그인을 켠 빌드에만 들어가며 빌드가 `site/developers/openapi.json`에서 화면을 만듭니다. API의 길, 요청·응답, 오류 값을 바꾸면 이 파일을 함께 고칩니다. `/about/`은 두 빌드 모두에 들어가고 서버·DB 설명은 켠 빌드에만 표시합니다. |
 | 처리방침·약관 | 로그인을 켠 빌드에만 `/privacy/`와 `/terms/`가 들어갑니다. 수집 항목, 보관 기간, 위탁 업체, 로그인 제공자가 달라지면 동의문과 함께 `site/privacy/index.html`의 내용과 시행일을 고칩니다. 문의 이메일은 운영자가 정한 주소로 채웁니다. |
 
@@ -70,11 +73,11 @@ Worker가 DNS를 확인한 시점과 실제 요청 시점 사이에 주소가 �
 
 ## DB 함수 확인
 
-빈 테스트 전용 PostgreSQL에서 실행합니다. 테스트가 임시 인증 스키마와 역할을 만들고 `db/web.sql`, `db/web-files.sql`을 실제로 적용합니다.
+빈 테스트 전용 PostgreSQL에서 실행합니다. 테스트가 임시 인증 스키마와 역할을 만들고 `db/web.sql`, `db/web-files.sql`, `db/web-admin.sql`을 실제로 적용합니다.
 
 ```sh
 createdb webtest
 psql -d webtest -q -f db/test/web.test.sql
 ```
 
-한도 바로 아래·위, 기록 소유권, 세션 교체, 파일 조각의 순서·용량·형식, 계정·기록 삭제를 점검합니다. 운영 DB에는 이 테스트를 실행하지 않습니다.
+한도 바로 아래·위, 기록 소유권, 세션 교체, 파일 조각의 순서·용량·형식, 계정·기록 삭제, 방문 집계가 받는 값과 하루 줄 수, 운영 수치의 열람 권한을 점검합니다. 운영 DB에는 이 테스트를 실행하지 않습니다.
