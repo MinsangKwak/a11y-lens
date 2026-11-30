@@ -23,6 +23,19 @@ Workers Builds의 루트는 저장소 루트, Worker 이름은 `wrangler.jsonc`�
 4. `AUTH_PROVIDERS`에 실제로 설정한 제공자 이름을 넣습니다. 지원 값은 `github`, `google`, `kakao`입니다. 다른 제공자를 같은 계정에 연결할 때는 Supabase의 수동 연결 설정을 켭니다. 이메일을 반환하지 않는 제공자를 사용하는 경우 해당 인증 제공자의 이메일 설정도 확인합니다.
 5. Worker에는 프로젝트 URL과 publishable 또는 anon 키를 설정합니다. OAuth 제공자의 비밀은 Supabase에서 관리합니다. Worker API는 로그인한 사용자의 토큰으로 DB 함수를 호출합니다.
 
+## 사이트 주소
+
+운영 주소는 `wrangler.jsonc`의 `SITE_ORIGIN` 한 곳에 적습니다. 빌드는 이 값으로 화면의 canonical과 링크 미리보기 표시, `sitemap.xml`, `robots.txt`, 배포하는 `openapi.json`의 서버 주소를 만듭니다. Worker는 `workers.dev` 주소로 온 읽기 요청을 이 주소의 같은 경로로 301 이동시킵니다. 값이 비어 있으면 이 표시들과 이동을 모두 뺍니다.
+
+도메인을 바꿀 때는 순서를 지킵니다.
+
+1. Cloudflare에서 Worker에 Custom Domain을 붙이고 새 주소가 열리는지 확인합니다.
+2. Supabase의 Authentication > URL Configuration에서 Site URL을 새 주소로 바꾸고, Redirect URLs에 `새 주소/api/auth/callback`을 추가합니다. 이 단계 전에 3번을 배포하면 로그인이 실패합니다.
+3. `SITE_ORIGIN`을 고쳐 배포합니다.
+4. 새 주소에서 로그인, `/sitemap.xml`, `/robots.txt`를 확인하고 예전 주소가 새 주소로 옮겨지는지 봅니다.
+
+링크 미리보기 그림은 `site/assets/share.png`(1200×630)입니다. 본인 기록(`/account/`, `/history/`)과 운영 현황(`/admin/`)은 검색에 싣지 않습니다.
+
 ## 데이터가 저장되는 위치
 
 | 종류 | 처리·보관 |
