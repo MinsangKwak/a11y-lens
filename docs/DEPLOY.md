@@ -54,7 +54,7 @@ Workers Builds의 루트는 저장소 루트, Worker 이름은 `wrangler.jsonc`�
 | 방문 분석(GA4) | `wrangler.jsonc`의 `GA_MEASUREMENT_ID`가 있고 로그인을 켠 빌드에서만 들어갑니다. 빌드가 대상 화면에 측정 ID와 `/lib/analytics.js`를 넣고 그 화면의 CSP에 Google Analytics 주소를 더합니다. 동의 창에서 동의한 브라우저에서만 `gtag.js`를 불러오고, 주소의 `?`·`#` 뒤는 떼고 보냅니다. `/account/`, `/history/`, `/admin/`, `/shared/`에는 넣지 않습니다. 수집 범위를 바꾸면 처리방침의 "방문 분석"을 함께 고칩니다. |
 | 검색 도구 소유 확인 | `NAVER_SITE_VERIFICATION`은 첫 화면의 `naver-site-verification` meta로, `DAUM_WEBMASTER_PIN`은 `robots.txt`의 `#DaumWebMasterTool:` 줄로 나갑니다. 비우면 싣지 않습니다. |
 | 운영 현황 | `/admin/`은 `web_admins`에 등록한 계정에만 최근 13주의 주별 추이(유입, 조회, 가입, 유입 대비 가입 비율, 검사)와 유입 경로를 보여 줍니다. 그 밖의 요청에는 API가 없는 길과 같은 404로 답합니다. 운영자는 SQL 편집기에서 `insert into public.web_admins (owner) select id from auth.users where email = '...'`로 지정합니다. 메뉴에는 링크를 두지 않습니다. |
-| 만든 사람·문의 | `site/author.json`의 이름·소개·이메일·포트폴리오·GitHub 주소를 빌드가 `/about/`, 푸터, 처리방침의 문의 이메일에 넣습니다. 비운 값은 해당 문장을 싣지 않습니다. |
+| 만든 사람·문의 | 빌드가 `site/author.json`의 GitHub 주소를 `/about/`과 푸터에, 이메일을 처리방침의 문의 이메일에 넣습니다. 이름·소개·포트폴리오는 화면과 구조화 데이터에 싣지 않습니다. 비운 값은 해당 문장을 싣지 않습니다. |
 | API 문서·만든 방식 | `/developers/`는 로그인을 켠 빌드에만 들어가며 빌드가 `site/developers/openapi.json`에서 화면을 만듭니다. API의 길, 요청·응답, 오류 값을 바꾸면 이 파일을 함께 고칩니다. `/about/`은 두 빌드 모두에 들어가고 서버·DB 설명은 켠 빌드에만 표시합니다. |
 | 처리방침·약관 | 로그인을 켠 빌드에만 `/privacy/`와 `/terms/`가 들어갑니다. 수집 항목, 보관 기간, 위탁 업체, 로그인 제공자가 달라지면 동의문과 함께 `site/privacy/index.html`의 내용과 시행일을 고칩니다. 문의 이메일은 운영자가 정한 주소로 채웁니다. |
 
