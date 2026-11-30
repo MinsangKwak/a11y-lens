@@ -18,6 +18,8 @@ export const KEYS = {
   baselines: 'baselines.v1',
   // 개선 보드. 보낸 항목의 규칙 · 선택자와 직접 적은 담당자 · 상태가 남는다(board.js)
   board: 'board.v1',
+  // 방문 분석 동의 여부와 고른 날짜(analytics.js)
+  analytics: 'analytics.v1',
 };
 
 export const SESSION_KEYS = { work: 'work.v1', urlStart: 'url-start.v1', urlSalt: 'url-salt.v1', compared: 'compared.v1' };

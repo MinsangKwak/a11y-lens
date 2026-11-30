@@ -1,0 +1,115 @@
+'use strict';
+// 방문 분석(Google Analytics 4). 빌드가 측정 ID를 meta 로 넣은 화면에서만 돈다.
+// 동의하기 전에는 구글 스크립트를 부르지 않는다. 동의는 이 브라우저에만 적어 두고 푸터에서 언제든 바꾼다.
+// 주소의 물음표 · 샵 뒤는 보내지 않는다 — 공유 링크의 값이나 검사에 넣은 주소가 섞여 나가지 않게 한다
+import { read, write, KEYS } from '/lib/store.js';
+
+const id = document.querySelector('meta[name="a11y-lens-ga"]')?.content ?? '';
+const toggle = document.getElementById('analytics-toggle');
+const saved = () => read(KEYS.analytics, null)?.choice ?? null;
+let loaded = false;
+
+// 같은 사이트 안에서 온 길은 경로까지, 밖에서 온 길은 호스트까지만 알린다
+const cameFrom = () => {
+  try {
+    const from = new URL(document.referrer);
+    return from.origin === location.origin ? from.origin + from.pathname : from.origin + '/';
+  } catch { return ''; }
+};
+
+const load = () => {
+  window[`ga-disable-${id}`] = false;
+  if (loaded) return;
+  loaded = true;
+  window.dataLayer = window.dataLayer || [];
+  // gtag.js 는 배열이 아니라 arguments 객체가 쌓이기를 기다린다
+  window.gtag = function gtag() { window.dataLayer.push(arguments); };
+  window.gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+  window.gtag('js', new Date());
+  window.gtag('config', id, {
+    page_location: location.origin + location.pathname,
+    page_referrer: cameFrom(),
+    // 쿠키를 이 호스트에만 둔다. 같은 도메인의 다른 사이트와 섞이지 않는다
+    cookie_domain: location.hostname,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+  document.head.append(script);
+};
+
+// 동의를 거두면 더 보내지 않게 막고 분석 쿠키를 지운다
+const stop = () => {
+  window[`ga-disable-${id}`] = true;
+  for (const pair of document.cookie.split(';')) {
+    const name = pair.split('=')[0].trim();
+    if (name === '_ga' || name.startsWith('_ga_')) document.cookie = `${name}=; Max-Age=0; path=/; domain=${location.hostname}`;
+  }
+};
+
+const element = (tag, props, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+let banner = null;
+const fit = () => { document.body.style.paddingBottom = banner ? `${banner.offsetHeight}px` : ''; };
+const close = (focus) => {
+  if (!banner) return;
+  const inside = banner.contains(document.activeElement);
+  banner.remove();
+  banner = null;
+  fit();
+  if (inside) focus?.focus({ preventScroll: focus !== toggle });
+};
+const choose = (choice, focus) => {
+  write(KEYS.analytics, { choice, at: new Date().toISOString().slice(0, 10) });
+  if (choice === 'granted') load(); else stop();
+  close(focus);
+};
+
+// 처음에는 초점을 빼앗지 않고 화면 아래에 띄운다. 푸터에서 다시 열 때는 창의 제목으로 초점을 옮긴다
+const open = (asked) => {
+  if (banner) { banner.querySelector('h2').focus(); return; }
+  const main = document.getElementById('main') ?? document.querySelector('main');
+  if (main && !main.hasAttribute('tabindex')) main.tabIndex = -1;
+  const back = asked ? toggle : main;
+  const now = saved();
+  const title = element('h2', { id: 'analytics-title', tabIndex: -1 }, '방문 분석 동의');
+  const state = now ? element('p', { className: 'analytics-state' }, now === 'granted' ? '지금은 동의한 상태입니다.' : '지금은 동의하지 않은 상태입니다.') : '';
+  const copy = element('p', {},
+    '어느 화면이 쓰이는지 보려고 Google Analytics를 씁니다. 동의하면 연 화면의 경로와 브라우저 정보가 Google로 전송되고 분석용 쿠키가 저장됩니다. 검사에 넣은 파일과 주소, 검사 결과는 보내지 않습니다. 동의하지 않아도 모든 기능을 쓸 수 있습니다. ',
+    element('a', { href: '/privacy/#analytics' }, '방문 분석 안내 보기'));
+  const no = element('button', { type: 'button', className: 'secondary' }, '동의하지 않음');
+  const yes = element('button', { type: 'button', className: 'secondary' }, '동의');
+  no.addEventListener('click', () => choose('denied', back));
+  yes.addEventListener('click', () => choose('granted', back));
+  banner = element('section', { id: 'analytics-consent', className: 'analytics-consent' },
+    element('div', { className: 'analytics-consent-inner' },
+      element('div', { className: 'analytics-consent-copy' }, title, state, copy),
+      element('div', { className: 'analytics-consent-actions' }, no, yes)));
+  banner.setAttribute('aria-labelledby', 'analytics-title');
+  banner.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && asked) close(toggle);
+  });
+  // 건너뛰기 링크 바로 뒤에 두어 키보드로 먼저 닿게 한다
+  const skip = document.querySelector('.skip');
+  if (skip) skip.after(banner); else document.body.prepend(banner);
+  fit();
+  if (asked) title.focus();
+};
+
+if (/^G-[A-Z0-9]+$/.test(id)) {
+  if (toggle) {
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => open(true));
+  }
+  addEventListener('resize', fit);
+  const choice = saved();
+  if (choice === 'granted') load();
+  // 브라우저가 추적 거부 신호(GPC)를 보내면 묻지 않고 부르지도 않는다. 푸터에서 직접 켤 수는 있다
+  else if (choice === null && navigator.globalPrivacyControl !== true) open(false);
+}
