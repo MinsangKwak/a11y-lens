@@ -13,9 +13,10 @@
     "test": "pnpm -r test",
     "test:ci": "pnpm -r --parallel test:ci",
     "verify": "pnpm build && pnpm typecheck && pnpm test:ci",
-    "dev": "pnpm --filter @a11y-lens/core build && node scripts/serve-site.mjs --build",
+    "dev": "pnpm core:build && node scripts/serve-site.mjs --build",
     "scan": "pnpm --filter @a11y-lens/cli start",
-    "site:build": "pnpm --filter @a11y-lens/core build && node scripts/build-site.mjs",
+    "core:build": "node --disable-warning=ExperimentalWarning scripts/build-core.mjs",
+    "site:build": "pnpm core:build && node scripts/build-site.mjs",
     "site:build:account": "SITE_LOGIN=on SITE_OUT=site-account node scripts/build-site.mjs",
     "site:test": "SITE_LOGIN=off pnpm site:build && pnpm site:build:account && node --test scripts/test/*.test.mjs",
     "site:deploy": "pnpm site:build && npx --yes wrangler@4.156.0 deploy"
