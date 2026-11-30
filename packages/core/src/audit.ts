@@ -23,29 +23,80 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   };
 
-  // 브라우저는 color-mix() 를 `color(srgb .94 .86 .83)` 로 돌려준다 — 0~1 이라 255 로 펴야 한다.
-  // rgb() 처럼 읽으면 어떤 색이든 거의 검정이 되어 멀쩡한 글자가 전부 걸린다
-  const parse = (value: string | null): Color | null => {
+  // 색 표기를 sRGB 로 바꿔 줄 탐침. 합의된 예외 색도 같은 탐침으로 화면 표기로 바꾼다
+  // body 밖에 둔다. body 안에 두면 검사 대상의 형제 순번(nth-of-type)이 달라진다
+  const probe = document.createElement('span');
+  probe.style.display = 'none';
+  document.documentElement.appendChild(probe);
+
+  // 부호와 지수 표기까지 읽는다. 숫자만 긁으면 -0.02 가 0.02 로, 1e-7 이 1 과 7 로 읽힌다
+  const NUM = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
+  const UNREADABLE = 'unreadable' as const;
+  const parsed = new Map<string, Color | null | typeof UNREADABLE>();
+
+  // null 은 색이 없다는 뜻이고 UNREADABLE 은 읽지 못했다는 뜻이다. 읽지 못한 색은 추측하지 않고 사람에게 넘긴다.
+  // rgb() 는 0~255, color(srgb …) 는 0~1 이다. oklch() · lab() · color(display-p3 …) 같은 표기는
+  // 브라우저에게 sRGB 로 바꾸게 한다. 숫자만 읽으면 밝은 oklch 글자가 어두운 색으로 읽혀 미달이 통과로 나온다
+  const parse = (value: string | null): Color | null | typeof UNREADABLE => {
     if (!value || value === 'transparent' || value === 'none') return null;
-    const m = value.match(/[\d.]+/g);
-    if (!m || m.length < 3) return null;
-    const unit = value.startsWith('color(') ? 255 : 1;
-    return { rgb: [+m[0] * unit, +m[1] * unit, +m[2] * unit], a: m[3] === undefined ? 1 : +m[3] };
+    const known = parsed.get(value);
+    if (known !== undefined) return known;
+    let text = value;
+    if (!/^rgba?\(/.test(text) && !text.startsWith('color(srgb ')) {
+      probe.style.color = '';
+      probe.style.color = 'color-mix(in srgb, ' + value + ' 100%, transparent)';
+      text = probe.style.color ? getComputedStyle(probe).color : '';
+    }
+    let color: Color | typeof UNREADABLE = UNREADABLE;
+    const unit = text.startsWith('color(srgb ') ? 255 : /^rgba?\(/.test(text) ? 1 : 0;
+    const m = unit ? text.slice(text.indexOf(unit === 255 ? ' ' : '(') + 1).match(NUM) : null;
+    if (m && m.length >= 3) {
+      const channel = (x: string) => Math.max(0, Math.min(255, +x * unit));
+      color = { rgb: [channel(m[0]), channel(m[1]), channel(m[2])], a: m[3] === undefined ? 1 : Math.max(0, Math.min(1, +m[3])) };
+    }
+    parsed.set(value, color);
+    return color;
   };
 
   // 반투명 색을 아래 색 위에 올린다
   const over = (top: Color, base: number[]): number[] => top.rgb.map((x, i) => x * top.a + base[i] * (1 - top.a));
 
+  // 같은 부모 아래에서 같은 태그끼리의 순번과 개수. 부모마다 한 번만 센다 —
+  // 자리마다 형제를 다시 훑으면 긴 목록에서 요소 수의 제곱만큼 걸린다
+  const kin = new Map<Element, { nth: Map<Element, number>; total: Map<string, number> }>();
+  const kinOf = (parent: Element) => {
+    let k = kin.get(parent);
+    if (!k) {
+      k = { nth: new Map(), total: new Map() };
+      for (const child of parent.children) {
+        const n = (k.total.get(child.tagName) ?? 0) + 1;
+        k.total.set(child.tagName, n);
+        k.nth.set(child, n);
+      }
+      kin.set(parent, k);
+    }
+    return k;
+  };
+
   // 다시 찾을 수 있는 경로를 만든다. 클래스 나열만으론 그 요소를 특정할 수 없어
-  // 외주사에 "어디요?" 를 되묻게 된다 — nth-of-type 으로 유일성을 준다
+  // 외주사에 "어디요?" 를 되묻게 된다 — nth-of-type 으로 유일성을 준다.
+  // id 는 문서에 하나뿐일 때만 뿌리로 삼는다. 겹친 id 를 믿으면 두 자리가 같은 경로가 되어 대조에서 하나가 사라진다
+  let ids: Map<string, number> | null = null;
+  const idCount = (): Map<string, number> => {
+    if (!ids) {
+      ids = new Map();
+      for (const n of document.querySelectorAll('[id]')) ids.set(n.id, (ids.get(n.id) ?? 0) + 1);
+    }
+    return ids;
+  };
   const pathOf = (el: Element): string => {
     const parts: string[] = [];
     let rooted = false;
     for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
-      if (n.id) { parts.unshift('#' + CSS.escape(n.id)); rooted = true; break; }
-      const tag = n.tagName.toLowerCase();
-      const kin = n.parentElement ? [...n.parentElement.children].filter((s) => s.tagName === n.tagName) : [n];
-      parts.unshift(kin.length > 1 ? tag + ':nth-of-type(' + (kin.indexOf(n) + 1) + ')' : tag);
+      if (n.id && idCount().get(n.id) === 1) { parts.unshift('#' + CSS.escape(n.id)); rooted = true; break; }
+      const tag = CSS.escape(n.tagName.toLowerCase());
+      const k = n.parentElement ? kinOf(n.parentElement) : null;
+      parts.unshift(k && (k.total.get(n.tagName) ?? 0) > 1 ? tag + ':nth-of-type(' + k.nth.get(n) + ')' : tag);
     }
     if (!rooted) parts.unshift('body');
     return parts.join(' > ');
@@ -53,22 +104,26 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
 
   // 뒤에 깔린 바탕을 조상까지 거슬러 합성한다.
   // 함께 돌려주는 fade 는 **글자에만** 걸릴 누적 투명도다 — 바탕을 준 조상의 opacity 는
-  // 글자와 바탕을 함께 흐리므로 명암비를 바꾸지 않아 제외한다
-  const backdrop = (el: Element): { rgb: number[] | null; fade: number } => {
-    const layers: Color[] = [];
-    const flatten = () => layers.reduceRight<number[]>((base, l) => over(l, base), [255, 255, 255]);
-    let fade = 1;
-    for (let n: Element | null = el; n; n = n.parentElement) {
-      const cs = getComputedStyle(n);
-      // 그림 · 그라데이션이 깔리면 단일 색으로 환산할 수 없다 — 추측하지 않고 사람에게 넘긴다
-      if (cs.backgroundImage !== 'none') return { rgb: null, fade };
-      const c = parse(cs.backgroundColor);
-      if (c && c.a > 0) layers.push(c);
-      if (c && c.a >= 0.999) return { rgb: flatten(), fade };
-      fade *= Number(cs.opacity) || 0;
+  // 글자와 바탕을 함께 흐리므로 명암비를 바꾸지 않아 제외한다.
+  // 요소의 바탕은 자기 색을 부모의 바탕 위에 올린 것이므로 요소마다 한 번만 계산해 둔다
+  type Backdrop = { rgb: number[] | null; fade: number };
+  const backdrops = new Map<Element, Backdrop>();
+  const backdrop = (el: Element, own?: CSSStyleDeclaration): Backdrop => {
+    const known = backdrops.get(el);
+    if (known) return known;
+    const cs = own ?? getComputedStyle(el);
+    let result: Backdrop;
+    const c = cs.backgroundImage !== 'none' ? UNREADABLE : parse(cs.backgroundColor);
+    // 그림 · 그라데이션이 깔리거나 색을 읽지 못하면 단일 색으로 환산할 수 없다 — 추측하지 않고 사람에게 넘긴다
+    if (c === UNREADABLE) result = { rgb: null, fade: 1 };
+    else if (c && c.a >= 0.999) result = { rgb: over(c, [255, 255, 255]), fade: 1 };
+    else {
+      // 끝까지 불투명한 바탕이 없으면 캔버스(흰색) 위에 올린다
+      const below: Backdrop = el.parentElement ? backdrop(el.parentElement) : { rgb: [255, 255, 255], fade: 1 };
+      result = { rgb: below.rgb && c && c.a > 0 ? over(c, below.rgb) : below.rgb, fade: (Number(cs.opacity) || 0) * below.fade };
     }
-    // 끝까지 불투명한 바탕이 없으면 캔버스(흰색) 위에 올린다
-    return { rgb: flatten(), fade };
+    backdrops.set(el, result);
+    return result;
   };
 
   // WCAG 의 큰 글씨 — 18pt(24px), 굵으면 14pt(18.66px).
@@ -78,9 +133,6 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
   const show = (c: number[]): string => 'rgb(' + c.map((x) => Math.round(x)).join(', ') + ')';
 
   // 합의된 예외 색을 화면에 그려진 표기로 바꿔 둔다 — 브라우저에게 변환을 시킨다
-  const probe = document.createElement('span');
-  probe.style.display = 'none';
-  document.body.appendChild(probe);
   const allowed = new Set<string>();
   for (const raw of o.allowedColors || []) {
     probe.style.color = '';
@@ -88,7 +140,6 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
     const got = getComputedStyle(probe).color;
     if (got) allowed.add(got);
   }
-  probe.remove();
 
   const findings: Finding[] = [];
   let scanned = 0;
@@ -115,14 +166,16 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
     const weight = parseInt(cs.fontWeight, 10) || 400;
     const large = isLarge(px, weight);
     const required = large ? o.minLarge : o.minNormal;
-    const rect = { x: box.x, y: box.y, w: box.width, h: box.height };
-    const font = { px, weight };
-    const base = { required, large, selector: pathOf(el), text: text.slice(0, 60), rect, font };
+    // 경로는 목록에 실을 자리에서만 만든다. 통과한 글자까지 만들면 큰 문서에서 시간의 대부분을 여기서 쓴다
+    const base = () => ({
+      required, large, selector: pathOf(el), text: text.slice(0, 60),
+      rect: { x: box.x, y: box.y, w: box.width, h: box.height }, font: { px, weight },
+    });
 
-    const back = backdrop(el);
-    if (!back.rgb) {
+    const back = backdrop(el, cs);
+    if (fg === UNREADABLE || !back.rgb) {
       // 잴 수 없다. 버리지 않고 "사람이 볼 자리" 로 넘긴다 — 히어로 · 배너가 여기 걸린다
-      findings.push({ ...base, verdict: 'undeterminable', ratio: null, fg: show(fg.rgb), bg: null });
+      findings.push({ ...base(), verdict: 'undeterminable', ratio: null, fg: fg === UNREADABLE ? cs.color : show(fg.rgb), bg: null });
       continue;
     }
 
@@ -136,8 +189,12 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
     if (ratio >= required) continue;
 
     const verdict: Verdict = allowed.has(show(seen)) || allowed.has(show(back.rgb)) ? 'allowed' : 'fail';
-    findings.push({ ...base, verdict, ratio: +ratio.toFixed(2), fg: show(seen), bg: show(back.rgb) });
+    // 반올림한 값이 기준에 닿으면 "4.5 인데 미달" 로 보인다. 그때만 내려서 적는다
+    const rounded = +ratio.toFixed(2);
+    const shown = rounded >= required ? Math.floor(ratio * 100) / 100 : rounded;
+    findings.push({ ...base(), verdict, ratio: shown, fg: show(seen), bg: show(back.rgb) });
   }
 
+  probe.remove();
   return { findings, scanned };
 };
