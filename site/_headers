@@ -5,3 +5,7 @@
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
+
+# 글꼴과 그림은 이름이 그대로인 채 내용이 바뀌는 일이 드물다. 일주일 동안은 다시 묻지 않고 쓴다
+/assets/*
+  Cache-Control: public, max-age=604800
