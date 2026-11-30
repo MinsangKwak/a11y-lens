@@ -255,7 +255,7 @@
     }
     try {
       if (job.scope.axe) {
-        const result = await revive(job.runAxe)(job.rules);
+        const result = await revive(job.runAxe)(job.rules, true);
         addRefreshResult(result, refresh);
         axe = result;
       }
