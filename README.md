@@ -54,6 +54,7 @@ flowchart LR
 - **대상 문서는 실행하지 않습니다.** 출처가 없는 샌드박스 프레임에서 해석하고, 대상의 스크립트와 이벤트 핸들러를 막습니다.
 - **서버는 비밀 키를 갖지 않습니다.** Worker는 공개 키와 이용자의 세션으로만 DB에 접근하고, 계정 간 격리는 RLS 정책과 DB 함수가 맡습니다.
 - **주소 검사는 공개 주소만 엽니다.** 도메인·포트·DNS 응답을 확인하고 리다이렉트마다 다시 확인합니다. 사용량은 문서를 받은 뒤에만 차감합니다.
+- **방문은 개인정보 없이 셉니다.** 화면에 측정 스크립트를 넣지 않고 Worker가 날짜·경로·유입 표시별 횟수만 셉니다. 운영자만 `/admin/`에서 집계를 봅니다.
 - **판정할 수 없는 자리는 추정하지 않습니다.** 단색으로 정할 수 없는 배경은 `undeterminable`로 따로 셉니다.
 
 API의 요청·응답 형식은 [OpenAPI 3.1 문서](site/developers/openapi.json)에 있고, 배포한 사이트의 [API 문서](https://a11y-lens.kmsdevwork.workers.dev/developers/) 화면은 빌드할 때 이 파일에서 만듭니다. 문서의 길·메서드·오류 값이 Worker와 같은지는 `scripts/test/api-docs.test.mjs`가 대조합니다. 설계 판단을 풀어 쓴 글은 [만든 방식](https://a11y-lens.kmsdevwork.workers.dev/about/)에 있습니다.
@@ -77,6 +78,7 @@ API의 요청·응답 형식은 [OpenAPI 3.1 문서](site/developers/openapi.jso
 | 웹 화면 | 로그인을 켠 빌드와 끈 빌드를 각각 만들어 Playwright로 주요 흐름을 조작 (`pnpm site:test`) |
 | DB | 테스트용 PostgreSQL에서 실제 SQL로 한도·보관·계정 간 격리·삭제를 확인 (`db/test/web.test.sql`) |
 | API 문서 | OpenAPI 문서와 Worker의 길·메서드·오류 값·한도를 대조 (`pnpm site:test`) |
+| 방문 집계·운영 현황 | 세는 요청과 세지 않는 요청, 집계에 실리는 값, 운영자 전용 열람을 서버·DB·브라우저에서 확인 |
 | 사이트 자체 | 빌드한 화면을 이 저장소의 CLI로 검사 |
 
 ## 로컬 실행
