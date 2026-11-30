@@ -406,3 +406,23 @@ test('만든 사람: 이름과 연락처가 만든 방식 · 처리방침 · 푸
   assert.equal((await page.goto(on.base + '/author.json')).status(), 404);
   await page.close();
 });
+
+test('머리: 화면을 옮겨도 로고와 메뉴가 같은 자리에 있다', async () => {
+  // 본문 폭이 다른 화면(/try/ 는 넓다)과 현재 메뉴가 굵게 바뀌는 화면을 넓은 창에서 견준다
+  // 글꼴을 다 받은 뒤의 자리를 잰다
+  const spots = (page) => page.evaluate(async () => { await document.fonts.ready; return [document.querySelector('.masthead-inner'), document.querySelector('.masthead-brand'), ...document.querySelectorAll('.masthead-links > li > a, .masthead-links > li > details > summary, .masthead-account > summary')].map((el) => Math.round(el.getBoundingClientRect().left * 100) / 100); });
+  for (const width of [1852, 1100]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    await page.goto(on.base + '/about/');
+    const expected = await spots(page);
+    assert.equal(expected.length, 10);
+    for (const path of ['/', '/try/', '/contrast/', '/history/', '/guide/', '/pricing/', '/account/', '/developers/', '/admin/']) {
+      await page.goto(on.base + path);
+      assert.deepEqual(await spots(page), expected, `${width}px ${path}`);
+    }
+    // 꼬리도 머리와 같은 폭을 쓴다
+    assert.equal(await page.evaluate(() => document.querySelector('.site-footer-inner').getBoundingClientRect().left), expected[0]);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter), 'stable');
+    await page.close();
+  }
+});
