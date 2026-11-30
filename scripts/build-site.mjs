@@ -29,6 +29,15 @@ const origin = (() => {
 // 개선 보드 · 제출용 보고서는 이 브라우저의 작업이고, 공유받은 결과는 주소를 아는 사람만 본다
 const PRIVATE_PAGES = ['/account/', '/history/', '/admin/', '/board/', '/report/', '/shared/'];
 const SHARE_IMAGE = '/assets/share.png';
+// 검색 도구의 소유 확인. 네이버는 첫 화면의 meta, 다음은 robots.txt 의 한 줄로 확인한다. 값이 없으면 싣지 않는다
+const naver = (() => {
+  const value = process.env.NAVER_SITE_VERIFICATION ?? setting('NAVER_SITE_VERIFICATION');
+  return /^[A-Za-z0-9_-]{8,80}$/.test(value) ? value : '';
+})();
+const daum = (() => {
+  const value = (process.env.DAUM_WEBMASTER_PIN ?? setting('DAUM_WEBMASTER_PIN')).replace(/^#?DaumWebMasterTool:/, '');
+  return /^[A-Za-z0-9:+/=_-]{8,200}$/.test(value) ? value : '';
+})();
 
 // <!-- @login --> … <!-- @/login --> 는 켜진 빌드에만, @nologin 은 꺼진 빌드에만 남긴다
 const block = (name) => new RegExp(`[ \\t]*<!-- @${name} -->\\n?([\\s\\S]*?)[ \\t]*<!-- @/${name} -->\\n?`, 'g');
@@ -126,6 +135,7 @@ for (const file of await readdir(out, { recursive: true })) {
     html = html.replace('<!-- @api-version -->', spec.info.version).replace('<!-- @api-index -->', renderApiIndex(spec)).replace('<!-- @api-reference -->', renderApiReference(spec)).replace('<!-- @api-schemas -->', renderSchemas(spec));
   }
   html = shareHtml(authorHtml(gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer))), here);
+  if (here === '/' && naver) html = html.replace('  </head>', `    <meta name="naver-site-verification" content="${naver}" />\n  </head>`);
   if (login) {
     // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
     if (!html.includes('href="/lib/account.css"')) {
@@ -141,7 +151,7 @@ for (const file of await readdir(out, { recursive: true })) {
 if (origin) {
   indexed.sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
   await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n')}\n</urlset>\n`);
-  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${PRIVATE_PAGES.map((path) => `Disallow: ${path}\n`).join('')}\nSitemap: ${origin}/sitemap.xml\n`);
+  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${PRIVATE_PAGES.map((path) => `Disallow: ${path}\n`).join('')}\nSitemap: ${origin}/sitemap.xml\n${daum ? `#DaumWebMasterTool:${daum}\n` : ''}`);
   // API 문서 원본의 서버 주소도 대표 주소로 적는다. 원본 파일에는 같은 출처('/')로 두어 주소를 한 곳에서만 관리한다
   if (login) {
     const specPath = join(out, 'developers', 'openapi.json');
