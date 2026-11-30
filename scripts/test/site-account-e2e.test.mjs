@@ -342,3 +342,67 @@ test('ZIP 검사는 회원만: 비회원이 넣으면 가입을 권하는 창을
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 횟수가 유입 표시별로 잡힌다', async () => {
+  // 로그인하지 않았거나 운영자가 아닌 계정에는 안내만 보인다. 서버의 404 는 예정된 답이다
+  const guest = await open(on.base, '/admin/');
+  await guest.page.locator('#denied').waitFor({ state: 'visible' });
+  assert.equal(await guest.page.locator('#board').isVisible(), false);
+  assert.equal(await guest.page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
+  assert.equal(await guest.page.locator('a[href="/admin/"]').count(), 0);
+  await guest.page.close();
+
+  const before = world.visits.reduce((sum, visit) => sum + visit.hits, 0);
+  const { context, page, errors } = await signIn();
+  await page.goto(on.base + '/admin/');
+  await page.locator('#denied').waitFor({ state: 'visible' });
+
+  world.user('tester@example.com').admin = true;
+  // 시험용 브라우저는 스스로를 자동화 도구라고 밝혀 집계에서 빠진다. 사람의 브라우저처럼 보이게 한 뒤에 센다
+  assert.equal(world.visits.length, 0);
+  await page.setExtraHTTPHeaders({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' });
+  await page.goto(on.base + '/about/?from=resume');
+  await page.click('.site-footer a[href="/guide/#scope"]');
+  await page.waitForURL('**/guide/#scope');
+  await page.goto(on.base + '/admin/');
+  await page.locator('#board').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#state').innerText(), /기준, 최근 91일\(13주\)의 수치입니다/);
+  assert.equal(await page.locator('#summary dt').count(), 9);
+  assert.equal(await page.locator('#weeks tr').count(), 2);
+  assert.match(await page.locator('#weeks tr').first().innerText(), /11\. 30\. 주\s+1\s+2\s/);
+  const sources = await page.locator('#sources').innerText();
+  assert.match(sources, /from=resume\s+1/);
+  assert.match(await page.locator('#paths').innerText(), /\/about\/\s+1/);
+  assert.match(await page.locator('#jobs').innerText(), /web-retention\s+성공/);
+  // 운영 화면 자신은 세지 않는다. 사이트 안 이동은 유입에서 빠진다
+  assert.equal(world.visits.some((visit) => visit.path === '/admin/'), false);
+  assert.ok(world.visits.some((visit) => visit.path === '/guide/' && visit.source === 'internal'));
+  assert.ok(world.visits.reduce((sum, visit) => sum + visit.hits, 0) > before);
+  // 화면에는 집계만 나온다
+  assert.equal((await page.locator('main').innerText()).includes('tester@example.com'), false);
+  // 키보드로 표의 가로 넘김 영역까지 갈 수 있다
+  assert.equal(await page.locator('#board [role="region"][tabindex="0"]').count(), 2);
+  assert.deepEqual(errors.filter((e) => !e.includes('404')), []);
+  await context.close();
+});
+
+test('만든 사람: 이름과 연락처가 만든 방식 · 처리방침 · 푸터에 같은 값으로 나온다', async () => {
+  const author = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../../site/author.json', import.meta.url), 'utf8'));
+  for (const base of [on.base, off.base]) {
+    const { page, errors } = await open(base, '/');
+    await page.click('.site-footer-by a');
+    await page.waitForURL('**/about/#author');
+    const section = page.locator('section[aria-labelledby="author"]');
+    assert.match(await section.innerText(), new RegExp(author.name));
+    assert.equal(await section.locator(`a[href="mailto:${author.email}"]`).count(), 1);
+    assert.equal(await section.locator(`a[href="${author.portfolio}"]`).count(), 1);
+    assert.equal(await section.locator(`a[href="${author.github}"]`).count(), 1);
+    assert.equal(/\{[a-z]+\}|<!-- @/.test(await page.content()), false);
+    assert.deepEqual(errors.filter((e) => !e.includes('404')), []);
+    await page.close();
+  }
+  const { page } = await open(on.base, '/privacy/');
+  assert.equal(await page.locator(`#contact-line a[href="mailto:${author.email}"]`).count(), 1);
+  assert.equal((await page.goto(on.base + '/author.json')).status(), 404);
+  await page.close();
+});

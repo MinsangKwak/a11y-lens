@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="a11y-lens-api" content="on" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
+    <meta name="description" content="A11y Lens 운영자가 방문과 검사 수치를 확인하는 화면" />
+    <title>운영 현황 · A11y Lens</title>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/lib/tools.css" />
+    <link rel="stylesheet" href="/admin/admin.css" />
+    <script type="module" src="/admin/admin.js"></script>
+  </head>
+  <body class="shell tool-page">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+<!-- @nav -->
+
+    <main id="main">
+      <header class="tool-heading" aria-labelledby="title">
+        <h1 id="title">운영 현황</h1>
+        <p class="lead">방문과 검사 수치를 집계로만 보여 줍니다. 이메일, 검사한 주소, 원본은 이 화면에 나오지 않습니다.</p>
+        <p id="state" class="status" role="status" aria-live="polite">운영 수치를 불러오는 중입니다…</p>
+      </header>
+
+      <section id="denied" aria-labelledby="denied-title" hidden>
+        <h2 id="denied-title">볼 수 없는 화면입니다</h2>
+        <p>운영자 계정으로 로그인했을 때만 열립니다. <a href="/account/">내 계정</a>에서 로그인 상태를 확인하세요.</p>
+      </section>
+
+      <div id="board" hidden>
+        <section aria-labelledby="summary-title">
+          <h2 id="summary-title">요약</h2>
+          <dl id="summary" class="admin-figures"></dl>
+          <p class="dim" id="summary-note"></p>
+        </section>
+
+        <section aria-labelledby="weeks-title">
+          <h2 id="weeks-title">주별 추이</h2>
+          <p class="dim">조회는 화면을 연 횟수이고, 유입은 사이트 안에서 이동한 경우를 뺀 횟수입니다. 한 주는 월요일에 시작하고 날짜는 한국 시간 기준입니다. 가입 비율은 유입 대비 새 가입입니다.</p>
+          <div class="scroll" role="region" aria-labelledby="weeks-title" tabindex="0">
+            <table class="table admin-table admin-weeks">
+              <thead><tr><th scope="col">주</th><th scope="col">유입</th><th scope="col">조회</th><th scope="col">가입</th><th scope="col">가입 비율</th><th scope="col">검사</th><th scope="col"><span class="visually-hidden">유입 수 막대</span></th></tr></thead>
+              <tbody id="weeks"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="days-title">
+          <h2 id="days-title">최근 14일 화면 조회</h2>
+          <div class="scroll" role="region" aria-labelledby="days-title" tabindex="0">
+            <table class="table admin-table">
+              <thead><tr><th scope="col">날짜</th><th scope="col">조회</th><th scope="col">유입</th><th scope="col"><span class="visually-hidden">조회 수 막대</span></th></tr></thead>
+              <tbody id="days"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="admin-pair">
+          <section aria-labelledby="sources-title">
+            <h2 id="sources-title">유입 경로</h2>
+            <p class="dim">주소 끝에 <code>?from=resume</code>처럼 표시를 붙여 보내면 그 이름으로 셉니다.</p>
+            <table class="table admin-table">
+              <thead><tr><th scope="col">유입</th><th scope="col">횟수</th></tr></thead>
+              <tbody id="sources"></tbody>
+            </table>
+          </section>
+          <section aria-labelledby="paths-title">
+            <h2 id="paths-title">화면별 조회</h2>
+            <p class="dim">사이트 안 이동을 포함한 횟수입니다.</p>
+            <table class="table admin-table">
+              <thead><tr><th scope="col">화면</th><th scope="col">횟수</th></tr></thead>
+              <tbody id="paths"></tbody>
+            </table>
+          </section>
+        </div>
+
+        <section aria-labelledby="jobs-title">
+          <h2 id="jobs-title">보관 작업</h2>
+          <p class="dim">보관 기간이 지난 기록을 지우는 예약 작업의 마지막 실행 결과입니다.</p>
+          <table class="table admin-table">
+            <thead><tr><th scope="col">작업</th><th scope="col">상태</th><th scope="col">마지막 실행</th></tr></thead>
+            <tbody id="jobs"></tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+
+<!-- @footer -->
+  </body>
+</html>

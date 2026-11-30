@@ -1,5 +1,5 @@
 // 체험판을 Cloudflare Workers 로 올린다. 페이지는 정적 자산이고, /api/ 만 Worker 스크립트(worker/index.js)가 받는다.
-// 정적 자산 요청은 무료 플랜에서도 횟수 제한 없이 무료다. Worker 호출(하루 10만 건 무료)은 /api/ 와 없는 주소에서만 생긴다.
+// 정적 자산 요청은 무료 플랜에서도 횟수 제한 없이 무료다. Worker 호출(하루 10만 건 무료)은 /api/ 와 화면 주소(방문 집계)에서 생긴다.
 // 배포는 Cloudflare Workers Builds 가 main 에 반영될 때 한다. 대시보드의 Worker 이름이 아래 name 과 같아야 빌드가 된다. 설정 방법은 docs/DEPLOY.md 에 있다.
 {
   "name": "a11y-lens",
@@ -14,7 +14,9 @@
     // /api/ 는 자산을 찾아보기 전에 Worker 가 먼저 받는다. 이 줄이 없으면 주소창으로 여는 요청(로그인 시작,
     // 로그인 뒤 돌아오는 callback)은 자산 쪽이 먼저 받아 404 안내 페이지로 답한다 — fetch 로 부르는 /api/me 는
     // 되는데 로그인만 안 되는 꼴이 된다. 2026-11-23 첫 배포에서 그렇게 깨졌다
-    "run_worker_first": ["/api/*"]
+    // 화면 주소도 Worker 가 먼저 받아 방문을 한 번 세고 자산으로 넘긴다(worker/lib/visits.js 의 PAGES 와 같은 목록).
+    // 스크립트 · 스타일 · 글꼴 같은 나머지 자산은 Worker 를 거치지 않는다
+    "run_worker_first": ["/api/*", "/", "/try/", "/contrast/", "/checklist/", "/reference/", "/first-click/", "/history/", "/guide/", "/about/", "/pricing/", "/account/", "/privacy/", "/terms/", "/developers/"]
   },
   // 로그인 · 주소 검사 · 사용량은 아래 두 값이 모두 있을 때만 켜진다. 비어 있으면 빌드가 그 화면과 문구를 뺀다.
   // 둘 다 공개해도 되는 값이다(격리는 RLS 가 한다). service_role · secret 키는 여기에도 어디에도 넣지 않는다(지침 5장)

@@ -24,6 +24,8 @@ export const createWorld = () => {
     // 바깥으로 나간 요청의 기록
     calls: [],
     dnsDown: false,
+    // 센 방문. 경로 · 유입 표시별 횟수
+    visits: [],
     scans: () => [...users.values()].flatMap((u) => u.scans),
     user: (email) => users.get(email),
   };
@@ -127,6 +129,23 @@ export const createWorld = () => {
       u.files = u.files.filter((f) => a.p_id && f.id !== a.p_id);
       return before - u.files.length;
     },
+    // 운영자가 아니면 null 이다(db/web-admin.sql 의 web_admin_stats)
+    web_admin_stats: (u, a) => {
+      if (!u.admin) return null;
+      const sum = (rows) => rows.reduce((n, v) => n + v.hits, 0);
+      const group = (key, rows) => [...rows.reduce((m, v) => m.set(v[key], (m.get(v[key]) ?? 0) + v.hits), new Map())].map(([name, hits]) => ({ [key]: name, hits })).sort((x, y) => y.hits - x.hits);
+      const outside = world.visits.filter((v) => v.source !== 'internal');
+      return {
+        today: '2026-11-30', days: a.p_days, accounts: users.size, accountsNew: users.size,
+        urlScans: world.scans().length, fileScans: [...users.values()].reduce((n, x) => n + x.files.length, 0), scansWeek: [...users.values()].reduce((n, x) => n + x.used, 0), storedBytes: 0,
+        views: sum(world.visits), entries: sum(outside),
+        byDay: [{ day: '2026-11-29', views: 0, entries: 0 }, { day: '2026-11-30', views: sum(world.visits), entries: sum(outside) }],
+        scans: world.scans().length, files: 0,
+        byWeek: [{ week: '2026-11-23', views: 0, entries: 0, signups: 0, scans: 0, files: 0 }, { week: '2026-11-30', views: sum(world.visits), entries: sum(outside), signups: users.size, scans: world.scans().length, files: 0 }],
+        bySource: group('source', outside), byPath: group('path', world.visits),
+        jobs: [{ name: 'web-retention', active: true, last: '2026-11-29T18:17:00Z', status: 'succeeded' }],
+      };
+    },
     web_delete_account: (u) => {
       users.delete(u.email);
       for (const [t, e] of tokens) if (e === u.email) tokens.delete(t);
@@ -147,6 +166,16 @@ export const createWorld = () => {
       }
     }
     const bearer = init.headers.authorization.replace('Bearer ', '');
+    // 방문 집계는 로그인 없이 공개 키로 부른다. DB 함수와 같은 꼴만 받아 센다
+    if (url.pathname === '/rest/v1/rpc/web_count_visit') {
+      if (bearer !== ENV.SUPABASE_PUBLISHABLE_KEY) return reply({ message: 'anon only' }, 400);
+      if (/^\/([a-z0-9-]{1,24}\/)?$/.test(body.p_path ?? '') && /^[a-z0-9.:-]{1,80}$/.test(body.p_source ?? '')) {
+        const row = world.visits.find((v) => v.path === body.p_path && v.source === body.p_source);
+        if (row) row.hits += 1;
+        else world.visits.push({ path: body.p_path, source: body.p_source, hits: 1 });
+      }
+      return new Response(null, { status: 204 });
+    }
     const email = tokens.get(bearer);
     const user = email && users.get(email);
     if (url.pathname === '/auth/v1/logout') {
@@ -180,7 +209,8 @@ export const createWorld = () => {
 
   world.fetch = async (input, init = {}) => {
     const url = new URL(input);
-    world.calls.push({ url: url.href, headers: init.headers ?? {} });
+    // 방문 집계는 화면을 열 때마다 나간다. 다른 시험이 세는 바깥 요청 기록에는 섞지 않는다
+    if (url.pathname !== '/rest/v1/rpc/web_count_visit') world.calls.push({ url: url.href, headers: init.headers ?? {} });
     if (url.origin === SUPABASE) return supabase(url, init);
     if (url.hostname === 'cloudflare-dns.com') {
       if (world.dnsDown) return new Response('', { status: 500 });

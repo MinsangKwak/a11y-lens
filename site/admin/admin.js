@@ -1,0 +1,71 @@
+'use strict';
+// 운영 현황. 서버가 준 집계 수치를 표로 그린다. 운영자가 아니면 서버가 없는 길처럼 답하고 화면은 안내만 보여 준다
+import { $, el } from '/lib/dom.js';
+import { adminView } from '/lib/admin-view.js';
+
+const row = (cells) => {
+  const tr = el('tr');
+  cells.forEach((cell, index) => {
+    const node = el(index === 0 ? 'th' : 'td');
+    if (index === 0) node.scope = 'row';
+    if (cell instanceof Node) node.append(cell);
+    else node.textContent = cell;
+    tr.append(node);
+  });
+  return tr;
+};
+
+// 막대는 글자를 거드는 장식이다. 값은 항상 글자로 읽힌다
+const bar = (share) => {
+  const track = el('span', 'bar');
+  track.setAttribute('aria-hidden', 'true');
+  const fill = el('span');
+  fill.style.width = `${Math.round(share * 100)}%`;
+  track.append(fill);
+  return track;
+};
+
+const fill = (id, rows, columns, empty) => {
+  const body = $(id);
+  body.replaceChildren(...(rows.length ? rows : [row([empty, ...Array(columns - 1).fill('')])]));
+};
+
+const draw = (view) => {
+  const figures = view.figures.map(([label, value]) => {
+    const box = el('div');
+    box.append(el('dt', '', label), el('dd', '', value));
+    return box;
+  });
+  $('summary').replaceChildren(...figures);
+  $('summary-note').textContent = view.note;
+  fill('weeks', view.weeks.map((week) => row([week.label, week.entries, week.views, week.signups, week.rate, week.scans, bar(week.share)])), 7, '기록이 없습니다.');
+  fill('days', view.days.map((day) => row([day.label, day.views, day.entries, bar(day.share)])), 4, '기록이 없습니다.');
+  fill('sources', view.sources.map((item) => row([item.label, item.hits])), 2, '아직 유입이 없습니다.');
+  fill('paths', view.paths.map((item) => row([item.label, item.hits])), 2, '아직 조회가 없습니다.');
+  fill('jobs', view.jobs.map((job) => row([job.name, job.status, job.last])), 3, '등록된 보관 작업이 없습니다.');
+};
+
+const start = async () => {
+  const state = $('state');
+  let response = null;
+  try {
+    response = await fetch('/api/admin/stats');
+  } catch {
+    response = null;
+  }
+  if (response?.status === 404) {
+    state.textContent = '';
+    $('denied').hidden = false;
+    return;
+  }
+  const stats = response?.ok ? (await response.json().catch(() => null))?.stats : null;
+  if (!stats) {
+    state.textContent = '운영 수치를 불러오지 못했습니다. 잠시 뒤 새로고침하세요.';
+    return;
+  }
+  draw(adminView(stats));
+  $('board').hidden = false;
+  state.textContent = `${stats.today} 기준, 최근 ${stats.days}일(${Math.round(stats.days / 7)}주)의 수치입니다.`;
+};
+
+start();
