@@ -14,6 +14,8 @@ export const KEYS = {
   account: 'account.v1',
   recent: 'recent.v1',
   motion: 'motion.v1',
+  // 고른 화면 색(light · dark). 시스템 설정을 따를 때는 두지 않는다(theme.js 가 같은 이름으로 읽는다)
+  theme: 'theme.v1',
   // 주소별 지난 검사의 지문과 점수. 선택자와 글귀는 두지 않는다(baseline.js)
   baselines: 'baselines.v1',
   // 개선 보드. 보낸 항목의 규칙 · 선택자와 직접 적은 담당자 · 상태가 남는다(board.js)
@@ -36,6 +38,16 @@ export const read = (key, fallback) => {
 export const write = (key, value) => {
   try {
     localStorage.setItem(storageKey(key), JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// 한 기록만 지운다. 고른 설정을 시스템 값으로 되돌릴 때 쓴다
+export const remove = (key) => {
+  try {
+    localStorage.removeItem(storageKey(key));
     return true;
   } catch {
     return false;
