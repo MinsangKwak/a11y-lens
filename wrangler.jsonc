@@ -24,6 +24,9 @@
     // 사이트의 대표 주소. 빌드가 canonical · 링크 미리보기 · sitemap · robots 에 쓰고, Worker 는 workers.dev 로 온 요청을 이 주소로 옮긴다.
     // 도메인을 바꾸면 이 줄과 Supabase 의 Site URL · Redirect URLs 를 함께 고친다(docs/DEPLOY.md)
     "SITE_ORIGIN": "https://a11y-lens.minsangkwak.com",
+    // 검색 도구의 소유 확인 값. 네이버 서치어드바이저의 meta content 값과 다음 웹마스터도구가 주는 robots.txt 줄의 값을 적는다. 비우면 싣지 않는다
+    "NAVER_SITE_VERIFICATION": "47e3a9dea88cf8342e289031075ca7b1b6cd1fa2",
+    "DAUM_WEBMASTER_PIN": "",
     "SUPABASE_URL": "https://mhdwrryywwunrppzknxo.supabase.co",
     // 공개해도 되는 키다. 격리는 이 키를 숨겨서가 아니라 RLS 가 한다. service_role · sb_secret_ 키는 여기 넣지 않는다
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Q40d3Aya7OnoNmUYEvTUqA__V2KY6NT",

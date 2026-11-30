@@ -51,6 +51,7 @@ Workers Builds의 루트는 저장소 루트, Worker 이름은 `wrangler.jsonc`�
 | 변경 기록 | `/changelog/`는 빌드가 `site/changelog/changes.json`에서 만듭니다. 판정·점수·수집 범위가 달라지면 `packages/core/package.json`의 버전을 올리고 맨 위에 기록을 더합니다. 두 버전이 다르면 빌드가 멈춥니다. |
 | 계정 정리 | `/account/`에서 기록별 삭제, 저장한 원본 내려받기·삭제, 계정 삭제가 가능합니다. 계정별 기록에는 사용자의 ID와 현재 세션을 확인하는 DB 정책을 적용합니다. |
 | 방문 집계 | Worker가 화면 요청을 날짜·화면 경로·유입 표시(`direct`, `internal`, `ref:호스트`, 주소의 `from` 값)별 횟수로만 셉니다. 화면에 측정 스크립트를 넣지 않으며 IP·쿠키·브라우저 정보·계정은 보내지 않습니다. 검색 로봇과 링크 미리보기는 제외합니다. 검사 기록이 생길 때마다 날짜별 건수도 따로 올려, 기록이 30일 뒤 지워져도 추이가 남습니다. 두 집계는 400일 뒤 삭제합니다. `wrangler.jsonc`의 `run_worker_first`와 `worker/lib/visits.js`의 `PAGES`는 같은 목록을 유지합니다. |
+| 검색 도구 소유 확인 | `wrangler.jsonc`의 `NAVER_SITE_VERIFICATION`은 첫 화면의 `naver-site-verification` meta로, `DAUM_WEBMASTER_PIN`은 `robots.txt`의 `#DaumWebMasterTool:` 줄로 나갑니다. 비우면 싣지 않습니다. |
 | 운영 현황 | `/admin/`은 `web_admins`에 등록한 계정에만 최근 13주의 주별 추이(유입, 조회, 가입, 유입 대비 가입 비율, 검사)와 유입 경로를 보여 줍니다. 그 밖의 요청에는 API가 없는 길과 같은 404로 답합니다. 운영자는 SQL 편집기에서 `insert into public.web_admins (owner) select id from auth.users where email = '...'`로 지정합니다. 메뉴에는 링크를 두지 않습니다. |
 | 만든 사람·문의 | `site/author.json`의 이름·소개·이메일·포트폴리오·GitHub 주소를 빌드가 `/about/`, 푸터, 처리방침의 문의 이메일에 넣습니다. 비운 값은 해당 문장을 싣지 않습니다. |
 | API 문서·만든 방식 | `/developers/`는 로그인을 켠 빌드에만 들어가며 빌드가 `site/developers/openapi.json`에서 화면을 만듭니다. API의 길, 요청·응답, 오류 값을 바꾸면 이 파일을 함께 고칩니다. `/about/`은 두 빌드 모두에 들어가고 서버·DB 설명은 켠 빌드에만 표시합니다. |

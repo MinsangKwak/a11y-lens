@@ -62,6 +62,20 @@ test('링크 미리보기 그림은 1200×630 PNG 로 두 빌드에 있다', asy
   }
 });
 
+test('검색 도구의 소유 확인 값은 설정에 적은 것만 첫 화면과 robots 에 싣는다', async () => {
+  const setting = async (name) => new RegExp(`"${name}"\\s*:\\s*"([^"]*)"`).exec(await read('wrangler.jsonc'))[1];
+  const naver = await setting('NAVER_SITE_VERIFICATION');
+  const daum = (await setting('DAUM_WEBMASTER_PIN')).replace(/^#?DaumWebMasterTool:/, '');
+  for (const build of ['site', 'site-account']) {
+    const home = await read(`dist/${build}/index.html`);
+    assert.equal(home.includes(`<meta name="naver-site-verification" content="${naver}" />`), Boolean(naver), build);
+    assert.equal((await read(`dist/${build}/guide/index.html`)).includes('naver-site-verification'), false, build);
+    const robots = await read(`dist/${build}/robots.txt`);
+    assert.equal(robots.includes('#DaumWebMasterTool:'), Boolean(daum), build);
+    if (daum) assert.ok(robots.includes(`#DaumWebMasterTool:${daum}\n`), build);
+  }
+});
+
 test('배포하는 API 문서 원본은 서버 주소를 대표 주소로 적는다', async () => {
   assert.deepEqual(JSON.parse(await read('dist/site-account/developers/openapi.json')).servers.map((server) => server.url), [origin]);
   assert.deepEqual(JSON.parse(await read('site/developers/openapi.json')).servers.map((server) => server.url), ['/']);
