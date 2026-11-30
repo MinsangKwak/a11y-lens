@@ -1,0 +1,88 @@
+'use strict';
+// site-address.test.mjs — 사이트의 대표 주소(wrangler.jsonc 의 SITE_ORIGIN)가 한 곳에서 나와
+// 화면의 canonical · 링크 미리보기, sitemap, robots, API 문서, 예전 주소의 이동에 같은 값으로 쓰이는지 본다
+
+import { strict as assert } from 'node:assert';
+import test from 'node:test';
+import { readFile, stat } from 'node:fs/promises';
+import { handle } from '../../worker/index.js';
+import { PAGES } from '../../worker/lib/visits.js';
+import { createWorld, ENV } from './fake-supabase.mjs';
+
+const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
+const origin = /"SITE_ORIGIN"\s*:\s*"([^"]*)"/.exec(await read('wrangler.jsonc'))[1];
+const PRIVATE = ['/account/', '/history/'];
+const fileOf = (path) => `dist/site-account${path}index.html`;
+
+test('대표 주소는 https 이고 끝에 빗금이 없다', () => {
+  assert.match(origin, /^https:\/\/[a-z0-9.-]+$/);
+});
+
+test('검색에 싣는 화면은 자기 주소를 canonical 과 링크 미리보기에 적는다', async () => {
+  for (const path of PAGES.filter((page) => !PRIVATE.includes(page))) {
+    const html = await read(fileOf(path));
+    assert.ok(html.includes(`<link rel="canonical" href="${origin}${path}" />`), path);
+    assert.ok(html.includes(`<meta property="og:url" content="${origin}${path}" />`), path);
+    assert.ok(html.includes(`<meta property="og:image" content="${origin}/assets/share.png" />`), path);
+    const title = /<title>([^<]*)<\/title>/.exec(html)[1];
+    assert.ok(html.includes(`<meta property="og:title" content="${title}" />`), path);
+    assert.match(html, /<meta property="og:description" content="[^"]+" \/>/, path);
+    assert.equal(html.includes('name="robots"'), false, path);
+  }
+});
+
+test('본인 전용 화면과 운영 현황은 검색에 싣지 않는다', async () => {
+  for (const path of [...PRIVATE, '/admin/']) {
+    const html = await read(fileOf(path));
+    assert.match(html, /<meta name="robots" content="noindex, nofollow" \/>/, path);
+    assert.equal(html.includes('rel="canonical"'), false, path);
+    assert.equal(html.includes('og:url'), false, path);
+  }
+});
+
+test('sitemap 은 검색에 싣는 화면만, robots 는 서버 길과 본인 전용 화면을 막는다', async () => {
+  const sitemap = await read('dist/site-account/sitemap.xml');
+  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  assert.deepEqual([...listed].sort(), PAGES.filter((page) => !PRIVATE.includes(page)).map((page) => origin + page).sort());
+  assert.equal(listed[0], origin + '/');
+  const robots = await read('dist/site-account/robots.txt');
+  for (const line of ['Disallow: /api/', 'Disallow: /account/', 'Disallow: /history/', 'Disallow: /admin/', `Sitemap: ${origin}/sitemap.xml`]) assert.ok(robots.split('\n').includes(line), line);
+  // 끈 빌드의 sitemap 에는 그 빌드에 없는 화면이 나오지 않는다
+  const off = await read('dist/site/sitemap.xml');
+  assert.equal(/\/pricing\/|\/developers\/|\/privacy\/|\/terms\//.test(off), false);
+  assert.ok(off.includes(`<loc>${origin}/try/</loc>`));
+});
+
+test('링크 미리보기 그림은 1200×630 PNG 로 두 빌드에 있다', async () => {
+  for (const build of ['site', 'site-account']) {
+    const bytes = await readFile(new URL(`../../dist/${build}/assets/share.png`, import.meta.url));
+    assert.equal(bytes.subarray(1, 4).toString('latin1'), 'PNG');
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
+    assert.ok((await stat(new URL(`../../dist/${build}/assets/share.png`, import.meta.url))).size < 300_000);
+  }
+});
+
+test('배포하는 API 문서 원본은 서버 주소를 대표 주소로 적는다', async () => {
+  assert.deepEqual(JSON.parse(await read('dist/site-account/developers/openapi.json')).servers.map((server) => server.url), [origin]);
+  assert.deepEqual(JSON.parse(await read('site/developers/openapi.json')).servers.map((server) => server.url), ['/']);
+});
+
+test('예전 주소(workers.dev)로 온 읽기 요청은 대표 주소의 같은 길로 옮긴다', async () => {
+  const env = { ...ENV, SITE_ORIGIN: origin };
+  const world = createWorld();
+  const ask = (address, init) => handle(new Request(address, { redirect: 'manual', ...init }), env, { fetch: world.fetch });
+  for (const path of ['/', '/try/?kind=sample&from=resume', '/api/auth/start?provider=github', '/api/me']) {
+    const response = await ask('https://a11y-lens.someone.workers.dev' + path);
+    assert.equal(response.status, 301, path);
+    assert.equal(response.headers.get('location'), origin + path, path);
+  }
+  // 옮긴 요청은 방문으로 세지 않는다. 대표 주소에서 한 번만 센다
+  assert.equal(world.visits.length, 0);
+  // 상태를 바꾸는 요청은 옮기지 않는다. 출처가 달라 원래대로 거절된다
+  assert.notEqual((await ask('https://a11y-lens.someone.workers.dev/api/auth/logout', { method: 'POST', headers: { origin: 'https://a11y-lens.someone.workers.dev' } })).status, 301);
+  // 대표 주소와 다른 도메인(로컬 실행 등)은 그대로 둔다
+  assert.notEqual((await ask(origin + '/api/me')).status, 301);
+  assert.notEqual((await ask('http://127.0.0.1:8787/api/me')).status, 301);
+  // 대표 주소를 정하지 않았으면 옮기지 않는다
+  assert.notEqual((await handle(new Request('https://a11y-lens.someone.workers.dev/api/me'), ENV, { fetch: world.fetch })).status, 301);
+});

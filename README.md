@@ -4,7 +4,7 @@ A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 수정 요청
 
 ## 검사해 보기
 
-[웹 검사 시작](https://a11y-lens.kmsdevwork.workers.dev/try/) · [문서 구조 검토 예제](https://a11y-lens.kmsdevwork.workers.dev/try/?kind=sample&view=structure)
+[웹 검사 시작](https://a11y-lens.minsangkwak.com/try/) · [문서 구조 검토 예제](https://a11y-lens.minsangkwak.com/try/?kind=sample&view=structure)
 
 1. **검사 시작**에서 명암비와 접근성 규칙 중 확인할 항목을 고릅니다.
 2. **사이트 주소**에 검사할 공개 URL을 입력합니다. 로그인과 동의 후, React 등의 스크립트로 본문을 만드는 페이지는 서버의 격리된 브라우저에서 먼저 엽니다. 해시로 화면을 고르는 주소는 `#home`까지 입력하세요. 예제나 HTML 붙여넣기로도 검사할 수 있습니다.
@@ -23,7 +23,7 @@ A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 수정 요청
 
 ## 파일과 검사 결과
 
-주소 검사는 처음 받은 HTML 또는 Cloudflare Browser Run이 렌더링한 HTML과 적용 가능한 스타일시트를 사용합니다. 판정은 방문자의 브라우저에서 수행합니다. 대상 서비스의 로그인 정보는 전달하지 않습니다. 메뉴를 누르거나 대화상자를 연 상태를 검사하려면 [렌더링된 화면 가져오기](https://a11y-lens.kmsdevwork.workers.dev/try/?source=rendered)를 사용할 수 있습니다. HTML·ZIP의 기본 검사는 방문자의 브라우저 안에서 실행됩니다.
+주소 검사는 처음 받은 HTML 또는 Cloudflare Browser Run이 렌더링한 HTML과 적용 가능한 스타일시트를 사용합니다. 판정은 방문자의 브라우저에서 수행합니다. 대상 서비스의 로그인 정보는 전달하지 않습니다. 메뉴를 누르거나 대화상자를 연 상태를 검사하려면 [렌더링된 화면 가져오기](https://a11y-lens.minsangkwak.com/try/?source=rendered)를 사용할 수 있습니다. HTML·ZIP의 기본 검사는 방문자의 브라우저 안에서 실행됩니다.
 
 주소 검사 기록에는 호스트·경로와 집계 수치를 저장합니다. 파일 검사에서 로그인한 이용자가 원본 저장에 따로 동의한 경우에는 파일도 계정에 보관합니다. 계정에 남은 기록과 이 브라우저의 작업 기록은 각각 삭제할 수 있습니다. [보관 한도와 삭제 절차](docs/DEPLOY.md)
 
@@ -57,7 +57,7 @@ flowchart LR
 - **방문은 개인정보 없이 셉니다.** 화면에 측정 스크립트를 넣지 않고 Worker가 날짜·경로·유입 표시별 횟수만 셉니다. 운영자만 `/admin/`에서 집계를 봅니다.
 - **판정할 수 없는 자리는 추정하지 않습니다.** 단색으로 정할 수 없는 배경은 `undeterminable`로 따로 셉니다.
 
-API의 요청·응답 형식은 [OpenAPI 3.1 문서](site/developers/openapi.json)에 있고, 배포한 사이트의 [API 문서](https://a11y-lens.kmsdevwork.workers.dev/developers/) 화면은 빌드할 때 이 파일에서 만듭니다. 문서의 길·메서드·오류 값이 Worker와 같은지는 `scripts/test/api-docs.test.mjs`가 대조합니다. 설계 판단을 풀어 쓴 글은 [만든 방식](https://a11y-lens.kmsdevwork.workers.dev/about/)에 있습니다.
+API의 요청·응답 형식은 [OpenAPI 3.1 문서](site/developers/openapi.json)에 있고, 배포한 사이트의 [API 문서](https://a11y-lens.minsangkwak.com/developers/) 화면은 빌드할 때 이 파일에서 만듭니다. 문서의 길·메서드·오류 값이 Worker와 같은지는 `scripts/test/api-docs.test.mjs`가 대조합니다. 설계 판단을 풀어 쓴 글은 [만든 방식](https://a11y-lens.minsangkwak.com/about/)에 있습니다.
 
 ## 프로젝트 구조
 
