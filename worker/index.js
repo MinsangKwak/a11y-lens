@@ -10,7 +10,7 @@ import { fetchPublic } from './lib/fetcher.js';
 import { needsBrowser, renderPublicPage } from './lib/render-page.js';
 import { decode, sniffCharset } from '../site/lib/remote.js';
 import { badgeSvg } from '../site/lib/badge.js';
-import { SHARE_MAX_BYTES, SHARE_MAX_ITEMS, slimReport } from '../site/lib/share-shape.js';
+import { SHARE_MAX_BYTES, SHARE_MAX_ITEMS, slimReport, storedLength } from '../site/lib/share-shape.js';
 import { contrastRatio } from '../packages/core/dist/suggest.js';
 import { AA } from '../packages/core/dist/thresholds.js';
 import { gradeOf } from '../packages/core/dist/score.js';
@@ -331,7 +331,7 @@ const publicRpc = async (env, deps, name, args) => {
 const createShare = async (body, session, env, deps) => {
   const report = slimReport(body.report);
   if (!report || !SHARE.days.includes(body.days)) return json({ error: 'invalid' }, 400);
-  if (JSON.stringify(report).length > SHARE_MAX_BYTES) return json({ error: 'size' }, 413);
+  if (storedLength(report) > SHARE_MAX_BYTES) return json({ error: 'size' }, 413);
   const token = randomToken();
   const made = await rpcJson(session, env, deps, 'web_share_create', {
     p_hash: await sha256(token), p_title: report.source, p_score: scoreOf(body.score), p_report: report, p_days: body.days, p_consent: SHARE_CONSENT_VERSION,
