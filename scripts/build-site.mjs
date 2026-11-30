@@ -5,6 +5,7 @@ import { cp, mkdir, rm, readdir, stat, readFile, writeFile } from 'node:fs/promi
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { renderApiIndex, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -41,7 +42,7 @@ const nav = await readFile(join(root, 'site', '_partials', 'nav.html'), 'utf8');
 const footer = await readFile(join(root, 'site', '_partials', 'footer.html'), 'utf8');
 await rm(join(out, '_partials'), { recursive: true, force: true });
 if (!login) {
-  for (const dir of ['account', 'pricing', 'privacy', 'terms']) await rm(join(out, dir), { recursive: true, force: true });
+  for (const dir of ['account', 'pricing', 'privacy', 'terms', 'developers']) await rm(join(out, dir), { recursive: true, force: true });
 }
 for (const file of await readdir(out, { recursive: true })) {
   if (!file.endsWith('.html')) continue;
@@ -52,6 +53,11 @@ for (const file of await readdir(out, { recursive: true })) {
   const here = name === 'index.html' ? '/' : name.endsWith('/index.html') ? '/' + name.slice(0, -'index.html'.length) : null;
   const marked = here ? nav.replace(`href="${here}">`, `href="${here}" aria-current="page">`) : nav;
   if (name === 'try/index.html') html = html.replace('<!-- @rule-count -->', String(AXE_RULES.length));
+  // API 문서는 OpenAPI 원본 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다
+  if (name === 'developers/index.html') {
+    const spec = JSON.parse(await readFile(join(root, 'site', 'developers', 'openapi.json'), 'utf8'));
+    html = html.replace('<!-- @api-version -->', spec.info.version).replace('<!-- @api-index -->', renderApiIndex(spec)).replace('<!-- @api-reference -->', renderApiReference(spec)).replace('<!-- @api-schemas -->', renderSchemas(spec));
+  }
   html = gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
   if (login) {
     // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
