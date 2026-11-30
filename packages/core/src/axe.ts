@@ -135,7 +135,7 @@ export interface AxeOptions {
  * 페이지 안에서 돌 함수. **AUDIT 과 같은 제약을 받는다 — 바깥 스코프의 값을 쓸 수 없다.**
  * 셸이 axe-core 소스를 먼저 넣어 window.axe 를 만들어 둔 뒤에 부른다.
  */
-export const RUN_AXE = async (ids: string[]): Promise<unknown> => {
+export const RUN_AXE = async (ids: string[], sealed = false): Promise<unknown> => {
   const axe = (globalThis as unknown as { axe?: Record<string, Function> }).axe;
   if (!axe) throw new Error('axe-core 가 주입되지 않았다 — 셸이 axe.source 를 먼저 넣어야 한다');
   return await axe.run(document, {
@@ -147,6 +147,9 @@ export const RUN_AXE = async (ids: string[]): Promise<unknown> => {
     ancestry: false,
     xpath: false,
     performanceTimer: false,
+    // sealed 는 대상 문서가 바깥을 부르지 못하는 검사 프레임이라는 뜻이다(웹의 붙여넣기 · 파일 · 주소 검사).
+    // 거기서는 프레임과 미디어가 끝내 열리지 않는다. 기다려도 판정은 같고 프레임 0.5초, 미디어 10초를 그냥 쓴다
+    ...(sealed ? { iframes: false, preload: false } : {}),
   });
 };
 
@@ -169,7 +172,8 @@ type RawNode = { target?: unknown; html?: unknown; failureSummary?: unknown; imp
 type RawRule = { id?: unknown; help?: unknown; helpUrl?: unknown; impact?: unknown; nodes?: unknown };
 type RawResult = { violations?: unknown; incomplete?: unknown; passes?: unknown; inapplicable?: unknown };
 
-const list = (v: unknown): RawRule[] => (Array.isArray(v) ? (v as RawRule[]) : []);
+// 객체가 아닌 칸은 버린다. 검사 대상 문서 안에서 만들어진 값이라 null 이나 글자가 섞여 올 수 있다
+const list = <T = RawRule>(v: unknown): T[] => (Array.isArray(v) ? (v.filter((x) => x !== null && typeof x === 'object') as T[]) : []);
 
 /**
  * 날것의 axe 결과를 보고서 모양으로 바꾼다.
@@ -186,7 +190,7 @@ export function toIssues(raw: unknown, opts: AxeOptions = {}): AxeResult {
     const out: Issue[] = [];
     for (const rule of rules) {
       const id = String(rule.id ?? '');
-      const nodes = Array.isArray(rule.nodes) ? (rule.nodes as RawNode[]) : [];
+      const nodes = list<RawNode>(rule.nodes);
       for (const n of nodes) {
         out.push({
           rule: id,
