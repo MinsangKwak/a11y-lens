@@ -43,7 +43,7 @@ const call = (method, path, { cookie, body } = {}) => {
 };
 
 test('문서의 길과 서버가 받는 길이 같다', () => {
-  const served = new Set(source.match(/'\/api\/[a-z/-]+'/g).map((quoted) => quoted.slice(1, -1)));
+  const served = new Set(source.match(/'\/api\/[a-z0-9/-]+'/g).map((quoted) => quoted.slice(1, -1)));
   assert.deepEqual([...served].sort(), Object.keys(spec.paths).sort());
 });
 
@@ -77,17 +77,24 @@ test('로그인이 필요하다고 적은 길은 로그인 없이 401 로 답한
     '/api/files/seal': { id: '00000000-0000-4000-8000-000000000000' },
     '/api/files/delete': {},
     '/api/history/delete': {},
+    '/api/sitemap': { url: 'https://site.example.com/' },
+    '/api/shares/create': { report: { findings: [], scannedAt: '2026-11-30T00:00:00.000Z' }, days: 7 },
+    '/api/keys/create': { name: '시험' },
+    '/api/keys/revoke': { id: '00000000-0000-4000-8000-000000000000' },
+    '/api/watches/add': { host: 'site.example.com', path: '/' },
   };
   const query = '?id=00000000-0000-4000-8000-000000000000&seq=0';
   for (const { path, method, op } of operations) {
     const needsLogin = (op.security ?? spec.security).length > 0;
     // 운영 수치는 운영자가 아닌 모든 요청에 404 로 답한다(scripts/test/visits.test.mjs 가 본다)
     if (path === '/api/auth/link' || path === '/api/admin/stats') continue;
+    // 색을 먼저 확인하는 길은 바른 색을 준다
+    const ask = path === '/api/v1/contrast' ? '?fg=%23000&bg=%23fff' : '';
     let response;
     if (path === '/api/files/chunk' && method === 'post') {
       response = await handle(new Request(ORIGIN + path + query, { method: 'POST', headers: { origin: ORIGIN }, body: 'QUJD' }), ENV, { fetch: createWorld().fetch });
     } else {
-      response = await call(method, path + (path === '/api/files/chunk' ? query : ''), method === 'post' ? { body: JSON.stringify(bodies[path] ?? {}) } : {});
+      response = await call(method, path + (path === '/api/files/chunk' ? query : ask), method === 'post' ? { body: JSON.stringify(bodies[path] ?? {}) } : {});
     }
     if (needsLogin) {
       assert.equal(response.status, 401, `${method} ${path}`);

@@ -11,7 +11,7 @@ import { createWorld, ENV } from './fake-supabase.mjs';
 
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
 const origin = /"SITE_ORIGIN"\s*:\s*"([^"]*)"/.exec(await read('wrangler.jsonc'))[1];
-const PRIVATE = ['/account/', '/history/'];
+const PRIVATE = ['/account/', '/history/', '/board/', '/report/', '/shared/'];
 const fileOf = (path) => `dist/site-account${path}index.html`;
 
 test('대표 주소는 https 이고 끝에 빗금이 없다', () => {

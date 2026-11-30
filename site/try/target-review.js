@@ -1,6 +1,8 @@
 // 검사 프레임에서 단독으로 실행한다. 기본 미리보기의 조작 영역만 측정한다.
-export function collectSmallTargets(doc) {
-  const section = { title: '작은 조작 대상 후보', total: 0, items: [] };
+// minimum 은 한 변의 최소 CSS px 이다. 24(WCAG 2.2 AA 2.5.8)가 기본이고, 터치 화면 점검은 44(WCAG 2.5.5)를 넘긴다
+export function collectSmallTargets(doc, minimum) {
+  const min = minimum === 44 ? 44 : 24;
+  const section = { title: min === 44 ? '44px 보다 작은 터치 대상 후보' : '작은 조작 대상 후보', total: 0, items: [] };
   const win = doc.defaultView;
   if (!win || !doc.body) return section;
   const roles = new Set(['button', 'link', 'tab', 'checkbox', 'radio', 'switch', 'option', 'combobox', 'listbox', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'treeitem']);
@@ -43,7 +45,7 @@ export function collectSmallTargets(doc) {
   };
   const size = (n) => {
     const rounded = Math.round(n * 1000) / 1000;
-    return n < 24 && rounded === 24 ? '24 미만' : String(rounded);
+    return n < min && rounded === min ? min + ' 미만' : String(rounded);
   };
   const measure = (rect) => size(rect.width) + ' × ' + size(rect.height) + ' CSS px';
   const folded = (element) => {
@@ -63,7 +65,7 @@ export function collectSmallTargets(doc) {
     if (style.visibility !== 'visible' || style.pointerEvents === 'none' || folded(element)) continue;
     if (element.checkVisibility && !element.checkVisibility()) continue;
     const rects = Array.from(element.getClientRects()).filter((box) => box.width > 0 && box.height > 0);
-    if (!rects.length || rects.some((box) => box.width >= 24 && box.height >= 24)) continue;
+    if (!rects.length || rects.some((box) => box.width >= min && box.height >= min)) continue;
     section.total += 1;
     if (section.items.length >= 80) continue;
     const details = [measure(element.getBoundingClientRect())];
