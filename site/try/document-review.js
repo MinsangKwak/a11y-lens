@@ -2,7 +2,20 @@ import { $, el } from '/lib/dom.js';
 
 const outlines = ['headings', 'landmarks', 'images'];
 const PAGE_SIZE = 10;
+// 같은 수집 함수에 다른 기준을 넘기는 항목. 터치 대상은 작은 조작 대상과 같은 측정에 44px 을 쓴다
+const ARGS = { touch: 44 };
+const HELP = {
+  targets: '너비 또는 높이가 24 CSS px보다 작은 요소를 표시합니다. 주변 대상과의 간격, 문장 속 링크인지, 같은 기능을 하는 다른 대상이 있는지 확인하세요.',
+  touch: '너비 또는 높이가 44 CSS px보다 작은 요소를 표시합니다. 미리보기 위의 "화면 폭 320px"을 켜면 좁은 화면의 배치로 다시 잽니다. 44px은 WCAG 2.5.5(AAA)의 권장 크기이고, AA 기준은 "작은 클릭·터치 대상"의 24px입니다.',
+  tables: '표의 이름과 제목 셀 연결을 살펴보세요. 데이터 셀을 스크린리더로 이동하며 올바른 머리글이 함께 읽히는지도 확인하세요.',
+  focus: 'Tab 키로 이동하는 순서를 문서에서 읽어 번호를 붙입니다. "미리보기에 번호 표시"를 켜면 화면 위에서 흐름을 볼 수 있습니다. 스크립트가 바꾸는 초점 이동은 원래 화면에서 확인하세요.',
+  reading: '스크린리더가 처음부터 읽을 때 만나는 순서를 역할과 이름으로 옮겼습니다. 실제 발화 문구는 스크린리더마다 다르고, CSS로 바꾼 시각 순서는 반영되지 않습니다.',
+  'alt-quality': '대체 텍스트가 있지만 "image", "사진1", 파일 이름처럼 뜻을 전하지 못할 가능성이 큰 값을 고릅니다. 여기에 없다고 문구가 적절하다는 뜻은 아닙니다. 내용이 이미지에 맞는지는 사람이 확인합니다.',
+};
 async function collector(kind) {
+  if (kind === 'reading') return (await import('./reading-order.js')).collectReadingOrder;
+  if (kind === 'alt-quality') return (await import('./alt-quality.js')).collectAltQuality;
+  if (kind === 'touch') return (await import('./target-review.js')).collectSmallTargets;
   if (kind === 'tables') return (await import('./table-review.js')).collectTables;
   if (kind === 'targets') return (await import('./target-review.js')).collectSmallTargets;
   if (kind === 'forms') return (await import('./form-review.js')).collectForms;
@@ -21,6 +34,22 @@ export function createDocumentReview(getFrame) {
   let section = null;
   let page = 0;
   let timer;
+  const marks = $('review-marks');
+  let marked = false;
+  const sendMarks = () => {
+    marks.setAttribute('aria-pressed', String(marked));
+    const frame = getFrame();
+    if (documentId === null || !frame?.contentWindow) return;
+    const first = page * PAGE_SIZE;
+    // 번호는 목록에 보이는 번호와 같아야 한다. 지금 쪽의 항목만 그 번호로 그린다
+    const selectors = marked && section ? section.items.map((item, index) => (index >= first && index < first + PAGE_SIZE ? item.selector : '')) : [];
+    frame.contentWindow.postMessage({ type: 'review-mark', id: documentId, revision, selectors }, '*');
+  };
+  marks.addEventListener('click', () => {
+    marked = !marked;
+    if (!marked) $('review-location').textContent = '미리보기의 번호를 지웠습니다.';
+    sendMarks();
+  });
 
   const draw = () => {
     list.replaceChildren();
@@ -47,9 +76,16 @@ export function createDocumentReview(getFrame) {
     $('review-pages').hidden = section.items.length <= PAGE_SIZE;
     $('review-prev').disabled = page === 0;
     $('review-next').disabled = first + PAGE_SIZE >= section.items.length;
+    marks.hidden = !section.items.some((item) => item.selector);
+    if (marked) sendMarks();
   };
 
   const clear = () => {
+    if (marked) {
+      marked = false;
+      sendMarks();
+    }
+    marks.hidden = true;
     revision++;
     clearTimeout(timer);
     pending = null;
@@ -66,9 +102,7 @@ export function createDocumentReview(getFrame) {
     if (!panel.open || documentId === null) return;
     const ticket = revision;
     const selected = kind.value;
-    $('review-help').textContent = selected === 'targets'
-      ? '너비 또는 높이가 24 CSS px보다 작은 요소를 표시합니다. 주변 대상과의 간격, 문장 속 링크인지, 같은 기능을 하는 다른 대상이 있는지 확인하세요.'
-      : selected === 'tables' ? '표의 이름과 제목 셀 연결을 살펴보세요. 데이터 셀을 스크린리더로 이동하며 올바른 머리글이 함께 읽히는지도 확인하세요.' : '';
+    $('review-help').textContent = HELP[selected] ?? '';
     status.textContent = '현재 화면에서 목록을 읽고 있습니다.';
     try {
       const read = await collector(selected);
@@ -79,7 +113,7 @@ export function createDocumentReview(getFrame) {
         pending = null;
         status.textContent = '목록을 읽는 시간이 초과되었습니다. 접었다가 다시 열어 주세요.';
       }, 8000);
-      getFrame().contentWindow.postMessage({ type: 'review-read', id: documentId, revision: ticket, read: read.toString(), sectionIndex: outlines.indexOf(selected) }, '*');
+      getFrame().contentWindow.postMessage({ type: 'review-read', id: documentId, revision: ticket, read: read.toString(), arg: ARGS[selected], sectionIndex: outlines.indexOf(selected) }, '*');
     } catch {
       if (revision === ticket) status.textContent = '검토 도구를 불러오지 못했습니다. 접었다가 다시 열어 주세요.';
     }
@@ -104,6 +138,10 @@ export function createDocumentReview(getFrame) {
       return;
     }
     if (data?.id !== documentId || data.revision !== revision) return;
+    if (data.type === 'review-marked') {
+      if (marked) $('review-location').textContent = data.count ? `미리보기에 번호 ${data.count}개를 표시했습니다. 목록의 번호와 같습니다.` : '이 쪽의 항목은 미리보기에서 위치를 찾을 수 없습니다.';
+      return;
+    }
     if (data.type === 'review-located') {
       $('review-location').textContent = data.found ? '미리보기에 해당 위치를 표시했습니다.' : '현재 미리보기에서 위치를 찾을 수 없습니다.';
       return;

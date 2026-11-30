@@ -1,0 +1,48 @@
+'use strict';
+// 제출용 보고서. 같은 탭에 남은 상세 결과를 읽어 표지와 본문을 그리고, 브라우저의 인쇄로 PDF 를 만든다.
+// 서버를 부르지 않는다. 표지에 적은 내용도 어디에도 저장하지 않는다
+import { $, el } from '/lib/dom.js';
+import { currentWork } from '/lib/work.js';
+import { readSession, SESSION_KEYS } from '/lib/store.js';
+import { reportModel, renderReportInto } from '/try/report-export.js';
+
+const work = currentWork();
+if (!work) {
+  $('report-empty').hidden = false;
+} else {
+  const report = work.report;
+  // 대조한 줄은 검사 화면이 넘긴다. 다른 검사의 것이 남아 있으면 쓰지 않는다
+  const handed = readSession(SESSION_KEYS.compared, null);
+  const comparison = work.before && handed?.scannedAt === report.scannedAt && Array.isArray(handed.rows) ? { before: work.before, rows: handed.rows } : null;
+  const model = reportModel(report, comparison);
+  $('cover-source').textContent = model.source;
+  $('cover-date').textContent = model.date;
+  $('cover-status').textContent = model.status;
+  for (const line of model.summary) $('cover-summary').append(el('p', '', line));
+  $('report-foot').textContent = model.footer;
+  renderReportInto($('report-body'), model);
+  const bind = (input, output, row) => {
+    const apply = () => {
+      const value = $(input).value.trim();
+      $(output).textContent = value;
+      if (row) $(row).hidden = !value;
+    };
+    $(input).addEventListener('input', apply);
+    apply();
+  };
+  bind('in-title', 'cover-title');
+  bind('in-to', 'cover-to', 'row-to');
+  bind('in-by', 'cover-by', 'row-by');
+  bind('in-no', 'cover-no', 'row-no');
+  $('in-title').addEventListener('input', () => {
+    // 인쇄한 파일의 이름은 문서 제목에서 온다
+    document.title = `${$('in-title').value.trim() || '웹 접근성 자동 검사 보고서'} · ${model.source}`;
+  });
+  document.title = `${$('in-title').value} · ${model.source}`;
+  $('print').addEventListener('click', () => {
+    $('print-status').textContent = '인쇄 창을 열었습니다. 대상에서 PDF로 저장을 고르세요.';
+    window.print();
+  });
+  $('cover-form').hidden = false;
+  $('paper').hidden = false;
+}
