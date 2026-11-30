@@ -14,9 +14,13 @@ export const KEYS = {
   account: 'account.v1',
   recent: 'recent.v1',
   motion: 'motion.v1',
+  // 주소별 지난 검사의 지문과 점수. 선택자와 글귀는 두지 않는다(baseline.js)
+  baselines: 'baselines.v1',
+  // 개선 보드. 보낸 항목의 규칙 · 선택자와 직접 적은 담당자 · 상태가 남는다(board.js)
+  board: 'board.v1',
 };
 
-export const SESSION_KEYS = { work: 'work.v1', urlStart: 'url-start.v1', urlSalt: 'url-salt.v1' };
+export const SESSION_KEYS = { work: 'work.v1', urlStart: 'url-start.v1', urlSalt: 'url-salt.v1', compared: 'compared.v1' };
 
 export const read = (key, fallback) => {
   try {
@@ -62,10 +66,14 @@ export const takeSession = (key) => {
 
 export const clearWork = () => {
   let ok = true;
-  try { localStorage.removeItem(storageKey(KEYS.recent)); } catch { ok = false; }
+  try {
+    localStorage.removeItem(storageKey(KEYS.recent));
+    localStorage.removeItem(storageKey(KEYS.baselines));
+  } catch { ok = false; }
   try {
     sessionStorage.removeItem(storageKey(SESSION_KEYS.work));
     sessionStorage.removeItem(storageKey(SESSION_KEYS.urlSalt));
+    sessionStorage.removeItem(storageKey(SESSION_KEYS.compared));
   } catch { ok = false; }
   return ok;
 };

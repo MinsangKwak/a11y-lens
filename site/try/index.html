@@ -138,6 +138,21 @@
           </form>
           <p id="url-note" class="hint">검사할 화면의 전체 주소를 넣으세요. React 등 스크립트로 본문을 그리는 사이트는 로그인하지 않은 클라우드 브라우저에서 엽니다. 검사한 사이트·경로와 결과 수치는 계정에 남습니다.</p>
           <p id="url-status" class="status" role="status" aria-live="polite"></p>
+          <details id="sitemap" class="disclose" hidden>
+            <summary>사이트맵으로 여러 페이지 검사</summary>
+            <p class="hint">위 칸에 사이트 주소나 sitemap.xml 주소를 넣고 목록을 읽으세요. 같은 사이트의 페이지만 고를 수 있고, 페이지 하나가 오늘의 주소 검사 한 번을 씁니다. 한 번에 <span id="sitemap-max">5</span>개까지 검사합니다.</p>
+            <button id="sitemap-read" type="button" class="secondary">사이트맵 읽기</button>
+            <fieldset id="sitemap-box" class="choices" hidden>
+              <legend>검사할 페이지</legend>
+              <div id="sitemap-list"></div>
+            </fieldset>
+            <button id="sitemap-run" type="button" hidden>고른 페이지 검사하기</button>
+            <p id="sitemap-status" class="status" role="status" aria-live="polite"></p>
+          </details>
+          <div id="watch-due" class="pending-box" hidden>
+            <p class="drop-title">다시 검사할 때가 된 주소</p>
+            <ul id="watch-due-list" class="plain"></ul>
+          </div>
 <!-- @/login -->
           <p class="source-alternative">특정 조작 후의 화면을 검사하려면 <button id="url-rendered-import" type="button" class="secondary">렌더링된 화면 가져오기</button></p>
         </div>
@@ -209,7 +224,27 @@
           <button id="copy-request" type="button" class="secondary" disabled>수정 요청서 복사</button>
           <button id="download-html" type="button" class="secondary" disabled>HTML 보고서 받기</button>
           <button id="download" type="button" class="secondary" disabled>JSON 보고서 받기</button>
+          <button id="open-report" type="button" class="secondary" disabled>PDF 리포트 만들기</button>
+          <button id="to-board" type="button" class="secondary" disabled>개선 보드로 보내기</button>
+          <button id="download-badge" type="button" class="secondary" disabled>점수 배지 받기</button>
+<!-- @login -->
+          <button id="share-open" type="button" class="secondary" disabled hidden>공유 링크 만들기</button>
+<!-- @/login -->
         </div>
+<!-- @login -->
+        <div id="share-result" class="share-result" hidden>
+          <p id="share-status" class="status" role="status" aria-live="polite"></p>
+          <div class="field">
+            <label for="share-link">읽기 전용 공유 주소</label>
+            <input id="share-link" type="text" readonly />
+          </div>
+          <div class="field">
+            <label for="share-badge">README 에 붙일 배지(Markdown)</label>
+            <input id="share-badge" type="text" readonly />
+          </div>
+          <button id="share-copy" type="button" class="secondary small">공유 주소 복사</button>
+        </div>
+<!-- @/login -->
         <p id="status" class="status" role="status" aria-live="polite"></p>
         <p id="work-save-note" class="hint"></p>
         <div id="scan-working" class="scan-working" role="status" aria-live="polite" aria-atomic="true" hidden>
@@ -242,10 +277,13 @@
             <option value="headings">제목 순서와 수준</option>
             <option value="landmarks">랜드마크 영역</option>
             <option value="images">이미지 대체 텍스트</option>
+            <option value="alt-quality">대체 텍스트 품질 후보</option>
             <option value="focus">예상 Tab 순서</option>
+            <option value="reading">읽기 순서 미리보기</option>
             <option value="forms">입력 서식의 이름과 설명</option>
             <option value="tables">데이터 표 구조</option>
             <option value="targets">작은 클릭·터치 대상</option>
+            <option value="touch">44px 보다 작은 터치 대상</option>
           </select>
           <p id="review-help" class="hint"></p>
           <p id="review-status" role="status"></p>
@@ -254,6 +292,7 @@
             <button id="review-prev" class="secondary small" type="button">이전 항목</button>
             <button id="review-next" class="secondary small" type="button">다음 항목</button>
           </div>
+          <button id="review-marks" class="secondary small" type="button" aria-pressed="false" hidden>미리보기에 번호 표시</button>
           <p id="review-location" class="hint" role="status"></p>
         </details>
 
@@ -270,6 +309,23 @@
               <button type="button" data-filter="allowed" aria-pressed="false">합의된 예외</button>
             </div>
             <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
+            <div id="baseline" class="compare" hidden>
+              <h4>지난 검사와 비교</h4>
+              <p id="baseline-note" class="hint"></p>
+              <div id="baseline-counts" class="summary"></div>
+              <ul id="baseline-list" class="list changes"></ul>
+            </div>
+            <details id="kwcag" class="disclose kwcag">
+              <summary>KWCAG 2.2 항목별 결과</summary>
+              <p id="kwcag-note" class="hint"></p>
+              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="kwcag-caption">
+                <table class="table">
+                  <caption id="kwcag-caption">KWCAG 2.2 검사항목별 자동 검사 결과</caption>
+                  <thead><tr><th scope="col">번호</th><th scope="col">원칙</th><th scope="col">검사항목</th><th scope="col">결과</th></tr></thead>
+                  <tbody id="kwcag-rows"></tbody>
+                </table>
+              </div>
+            </details>
             <div id="compare" class="compare" hidden>
               <h4>재검수 비교 · 직전 검사와 대조</h4>
               <p id="compare-note" class="hint"></p>
@@ -291,6 +347,23 @@
             <h3 id="preview-title" tabindex="-1">검사 대상 화면</h3>
             <a class="jump-preview" href="#result-title">발견한 항목으로 돌아가기</a>
             <div id="viewport-review" hidden></div>
+            <div class="vision field">
+              <label for="vision">색각 시뮬레이션</label>
+              <select id="vision" aria-describedby="vision-note">
+                <option value="">끔</option>
+                <option value="protan">적색맹(제1색각 이상)</option>
+                <option value="deutan">녹색맹(제2색각 이상)</option>
+                <option value="tritan">청황색맹(제3색각 이상)</option>
+                <option value="achroma">전색맹</option>
+              </select>
+              <p id="vision-note" class="hint">미리보기에만 색 변환을 입힙니다. 근삿값이라 실제 보이는 색과 다를 수 있고, 검사 수치는 바뀌지 않습니다. 색만으로 구분한 정보가 사라지는지 확인하세요.</p>
+            </div>
+            <svg class="vision-filters" width="0" height="0" aria-hidden="true" focusable="false">
+              <filter id="vision-protan" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0" /></filter>
+              <filter id="vision-deutan" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0" /></filter>
+              <filter id="vision-tritan" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0" /></filter>
+              <filter id="vision-achroma" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 1 0" /></filter>
+            </svg>
             <div id="preview-empty" class="preview-empty" hidden><h4>원본은 보관하지 않았습니다.</h4><p>이 탭에 남은 상세 결과를 보고 있습니다. 원본 화면을 다시 보거나 수정본을 비교하려면 같은 대상의 파일을 다시 넣어주세요.</p></div>
             <iframe id="target" title="검사 대상 화면 미리보기" sandbox="allow-scripts"></iframe>
           </div>
@@ -318,9 +391,9 @@
           <dt>서버로 가는 것</dt>
           <dd>입력한 전체 주소를 서버로 보냅니다. 동적 화면은 Cloudflare의 격리된 브라우저에서 해당 주소로 이동해 같은 출처의 스크립트를 실행합니다. 검사할 사이트에 내 로그인 정보는 보내지 않습니다.</dd>
           <dt>서버에 남는 것</dt>
-          <dd>검사한 주소의 호스트와 경로(질의 문자열과 해시 경로는 제외), 검사 시각, 결과 수치(검사한 글자 수 · 명암비 미달 · 판단 불가 · 규칙 위반 건수 · 반영한 스타일시트 수)가 계정에 남습니다.</dd>
+          <dd>검사한 주소의 호스트와 경로(질의 문자열과 해시 경로는 제외), 검사 시각, 결과 수치(검사한 글자 수 · 명암비 미달 · 판단 불가 · 규칙 위반 건수 · 반영한 스타일시트 수 · 자동 검사 점수)가 계정에 남습니다.</dd>
           <dt>남지 않는 것</dt>
-          <dd>받아 온 문서와 스타일, 화면 캡처, 걸린 자리의 선택자와 글귀는 서버에 저장하지 않습니다.</dd>
+          <dd>받아 온 문서와 스타일, 화면 캡처, 걸린 자리의 선택자와 글귀는 서버에 저장하지 않습니다. 공유 링크를 직접 만들 때만 선택자가 서버에 남고, 그때 따로 묻습니다.</dd>
           <dt>보관과 삭제</dt>
           <dd>기록은 최근 <span id="consent-stored">30</span>건까지, <span id="consent-days">30</span>일 동안 두고 넘으면 오래된 것부터 지웁니다. <a href="/account/">내 계정</a>에서 한 건씩 또는 전부, 계정째로도 언제든 지울 수 있습니다.</dd>
           <dt>동의하지 않으면</dt>
@@ -329,6 +402,35 @@
         <div class="row-actions">
           <button id="consent-yes" type="button">동의하고 검사하기</button>
           <button id="consent-no" type="button" class="secondary">동의하지 않음</button>
+        </div>
+      </dialog>
+
+      <dialog id="share-consent" class="consent" aria-labelledby="share-consent-title">
+        <h2 id="share-consent-title" tabindex="-1">공유 링크를 만들기 전에 확인해 주세요</h2>
+        <p>공유 링크를 만들면 이 검사 결과의 일부가 서버에 남고, 주소를 아는 사람은 로그인 없이 볼 수 있습니다.</p>
+        <dl>
+          <dt>서버에 남는 것</dt>
+          <dd>검사 대상의 이름(호스트와 경로 또는 파일 이름), 검사 시각, 점수와 건수, 걸린 자리의 선택자 · 규칙 이름 · 측정한 명암비 · 글자색과 바탕색입니다. 한 번에 자리 <span id="share-max">200</span>개까지 싣습니다.</dd>
+          <dt>남지 않는 것</dt>
+          <dd>화면의 글귀, 마크업, 선택자 안의 속성값, 주소의 질의 문자열, 넣은 원본은 싣지 않습니다.</dd>
+          <dt>누가 볼 수 있나</dt>
+          <dd>공유 주소를 아는 누구나 볼 수 있습니다. 주소는 추측하기 어려운 값이지만 비밀번호는 없습니다. 내보내면 안 되는 화면의 결과는 공유하지 마세요.</dd>
+          <dt>보관과 삭제</dt>
+          <dd>고른 기간(1일 · 7일 · 30일)이 지나면 열리지 않고 지워집니다. 계정마다 <span id="share-limit">5</span>개까지 둘 수 있고, <a href="/account/">내 계정</a>에서 언제든 지울 수 있습니다.</dd>
+          <dt>동의하지 않으면</dt>
+          <dd>공유 링크만 만들지 않습니다. 보고서 파일 받기와 나머지 기능은 그대로 쓸 수 있습니다.</dd>
+        </dl>
+        <div class="field">
+          <label for="share-days">공유 기간</label>
+          <select id="share-days">
+            <option value="1">1일</option>
+            <option value="7" selected>7일</option>
+            <option value="30">30일</option>
+          </select>
+        </div>
+        <div class="row-actions">
+          <button id="share-yes" type="button">동의하고 링크 만들기</button>
+          <button id="share-no" type="button" class="secondary">만들지 않음</button>
         </div>
       </dialog>
 

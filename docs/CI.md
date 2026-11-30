@@ -17,6 +17,7 @@ pnpm site:test
 | `pnpm verify` | 패키지 빌드, TypeScript 타입 검사, 같은 빌드 산출물을 사용하는 엔진·CLI 회귀 테스트 |
 | `pnpm site:test` | 계정 기능을 끈 빌드와 켠 빌드, 분석 도구, 주소 검사·저장 API, API 문서와 Worker의 일치, 브라우저에서 수행하는 주요 사용자 흐름 |
 | `psql -d webtest -f db/test/web.test.sql` | 빈 테스트용 PostgreSQL에서 실제 웹 SQL의 사용량 한도, 보관, 계정 간 격리와 삭제 동작 |
+| `psql -d webextras -f db/test/web-extras.test.sql` | 새 DB에서 공유 링크·API 키·재검사 목록의 한도, 만료, 격리와 삭제 동작 |
 
 브라우저 테스트는 로컬 서버를 열고 모의 인증 서버와 검사 대상을 사용합니다. 배포 환경의 OAuth 콜백과 보관 작업은 [운영 확인 절차](DEPLOY.md)로 확인합니다.
 

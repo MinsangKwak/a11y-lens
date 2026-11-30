@@ -1,10 +1,11 @@
 'use strict';
 // 주소 검사에서는 공개 문서 또는 클라우드 브라우저의 렌더링 결과를 검사 프레임으로 전달한다.
 // 여기는 받아 온 바이트를 글자로 풀어 프레임에 넘기고, 프레임이 알려 준 스타일시트를 마저 받아 온다
-import { $ } from '/lib/dom.js';
+import { $, el } from '/lib/dom.js';
 import { readSession, writeSession, SESSION_KEYS } from '/lib/store.js';
 import { watchUrlLogin } from './url-login.js';
-import { agree, fetchMe, fetchPage, fetchStyle, finishScan, rememberStatus } from '/lib/api.js';
+import { agree, fetchMe, fetchPage, fetchStyle, finishScan, readSitemap, rememberStatus, watches } from '/lib/api.js';
+import { countsOf } from './report-export.js';
 import { decode, failureText, sniffCharset } from '/lib/remote.js';
 
 const MAX_STYLES = 12;
@@ -85,37 +86,44 @@ const cancel = () => {
   say('주소 검사를 중단했습니다.');
 };
 
-const scan = async (signal) => {
-  const input = $('url').value.trim();
-  if (!input) {
-    say('검사할 주소를 넣어 주세요.');
-    $('url').focus();
-    return;
-  }
+// 로그인과 동의를 확인한다. 검사해도 되면 true
+const allowed = async (signal) => {
   if (!me?.status) {
     say('로그인 후 주소 검사를 이용해 주세요.');
-    return;
+    return false;
   }
   if (!me.status.consent) {
     if (!(await askConsent())) {
       say('동의하지 않아 주소 검사를 하지 않았습니다. ZIP · HTML 검사는 그대로 쓸 수 있습니다.');
       $('url').focus();
-      return;
+      return false;
     }
     signal.throwIfAborted();
     if (!(await agree(me.consentVersion))) {
       say('동의를 남기지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
-      return;
+      return false;
     }
     me.status.consent = true;
   }
+  return true;
+};
+
+// 주소 하나를 검사한다. 마치면 { doc, report } 를, 못 마치면 { failed: 이유 } 를 돌려준다
+const scan = async (signal, given) => {
+  const input = (given ?? $('url').value).trim();
+  if (!input) {
+    say('검사할 주소를 넣어 주세요.');
+    $('url').focus();
+    return { failed: '주소 없음' };
+  }
+  if (!(await allowed(signal))) return { failed: '동의하지 않음' };
   signal.throwIfAborted();
   say('검사 엔진을 준비하고 있습니다…');
   const ready = await tools.prepareRunner();
   signal.throwIfAborted();
   if (!ready) {
     say('검사 엔진을 불러오지 못했습니다. 다시 검사해 주세요.');
-    return;
+    return { failed: '검사 엔진을 불러오지 못함' };
   }
   say('공개 주소를 여는 중입니다…');
   const progress = setTimeout(() => {
@@ -133,9 +141,10 @@ const scan = async (signal) => {
   }
   signal.throwIfAborted();
   if (!page.ok) {
-    say(failureText(page.status, page.body));
+    const why = failureText(page.status, page.body);
+    say(why);
     if (page.status === 401) await refresh();
-    return;
+    return { failed: why, stop: page.status === 401 || page.status === 429 && page.body?.error === 'quota' };
   }
   const scanId = page.headers.get('x-scan-id');
   const finalUrl = new URL(page.headers.get('x-final-url'));
@@ -160,28 +169,118 @@ const scan = async (signal) => {
     if (!started) resolve(null);
   });
   signal.throwIfAborted();
+  // 표에서 다시 열 때 서버를 거치지 않게 받아 둔 문서를 함께 돌려준다. 이 탭의 메모리에만 둔다
+  const doc = { html, source, styles, fetch: info, key: `url:${key}` };
   if (!report) {
     say('검사 결과를 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
-    return;
+    return { doc, failed: '검사 결과를 받지 못함' };
   }
   if (report.status !== 'complete') {
     say('검사 범위를 모두 확인할 수 없어 계정에 완료 결과를 남기지 않았습니다.');
-    return;
+    return { doc, report };
   }
   say(`${source} 검사를 마쳤습니다.`);
-  const count = (verdict) => report.findings.filter((finding) => finding.verdict === verdict).length;
+  const counts = countsOf(report);
   finishScan(scanId, {
+    score: counts.score.score,
     scanned: report.scanned,
-    fail: count('fail'),
-    undeterminable: count('undeterminable'),
-    issues: report.axe?.issues.filter((item) => item.verdict === 'fail').length ?? 0,
+    fail: counts.fail,
+    undeterminable: counts.undeterminable,
+    issues: counts.issues,
     stylesFound: info.stylesFound,
     stylesApplied: info.stylesApplied,
   }).then((saved) => {
-    if (!saved?.ok && !signal.aborted && !$('step-result').hidden && $('status').textContent === `${source} 검사를 마쳤습니다.`) {
-      $('work-save-note').textContent = '검사는 마쳤지만 결과 수치를 계정에 저장하지 못했습니다.';
+    if (signal.aborted || $('step-result').hidden || $('status').textContent !== `${source} 검사를 마쳤습니다.`) return;
+    if (!saved.ok) $('work-save-note').textContent = '검사는 마쳤지만 결과 수치를 계정에 저장하지 못했습니다.';
+    // 재검사 목록의 주소였으면 지난 점수와 견줘 알린다
+    const w = saved.watch;
+    if (w && Number.isInteger(w.previous) && Number.isInteger(w.score)) {
+      $('work-save-note').textContent = w.score < w.previous ? `재검사 목록의 주소입니다. 점수가 ${w.previous}점에서 ${w.score}점으로 내려갔습니다. 새로 생긴 자리를 확인하세요.`
+        : `재검사 목록의 주소입니다. 지난 점수 ${w.previous}점, 이번 점수 ${w.score}점입니다.`;
     }
   });
+  return { doc, report };
+};
+
+// ── 사이트맵으로 여러 페이지 ─────────────────────────────────────────────────
+const mapStatus = (text) => { $('sitemap-status').textContent = text; };
+let mapMax = 5;
+
+const readMap = async (signal) => {
+  const input = $('url').value.trim();
+  if (!input) {
+    mapStatus('위 칸에 사이트 주소나 sitemap.xml 주소를 넣어 주세요.');
+    $('url').focus();
+    return;
+  }
+  if (!(await allowed(signal))) return;
+  mapStatus('사이트맵을 읽는 중입니다…');
+  const got = await readSitemap(input, signal);
+  if (!got.ok) {
+    mapStatus(failureText(got.status, got.body));
+    return;
+  }
+  mapMax = Math.min(got.body.max, got.body.left);
+  const list = $('sitemap-list');
+  list.replaceChildren();
+  got.body.pages.forEach((href, index) => {
+    const label = el('label');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.value = href;
+    box.checked = index < mapMax;
+    label.append(box, el('span', '', href));
+    list.append(label);
+  });
+  $('sitemap-box').hidden = false;
+  $('sitemap-run').hidden = false;
+  mapStatus(`같은 사이트의 페이지 ${got.body.total}개 중 ${got.body.pages.length}개를 보여 줍니다. 오늘 남은 횟수에 맞춰 ${mapMax}개까지 고를 수 있습니다.`);
+  list.querySelector('input')?.focus();
+};
+
+const runMap = async (signal) => {
+  const picked = [...$('sitemap-list').querySelectorAll('input:checked')].map((box) => box.value);
+  if (!picked.length) {
+    mapStatus('검사할 페이지를 하나 이상 골라 주세요.');
+    return;
+  }
+  if (picked.length > mapMax) {
+    mapStatus(`한 번에 ${mapMax}개까지 검사합니다. 지금 ${picked.length}개를 골랐습니다.`);
+    return;
+  }
+  const entries = [];
+  for (const [index, href] of picked.entries()) {
+    signal.throwIfAborted();
+    mapStatus(`${picked.length}개 중 ${index + 1}번째 페이지를 검사하는 중입니다…`);
+    const result = await scan(signal, href);
+    entries.push({ doc: result.doc ?? { source: href }, report: result.report ?? null, failed: result.failed });
+    // 로그인이 끝났거나 횟수를 다 썼으면 남은 페이지를 더 보내지 않는다
+    if (result.stop) break;
+  }
+  const done = entries.filter((entry) => entry.report).length;
+  if (done) tools.listScanned(`사이트맵에서 고른 ${picked.length}개 중 ${done}개를 검사했습니다. 화면 이름을 누르면 받아 둔 문서로 상세 결과를 다시 엽니다(횟수를 쓰지 않습니다).`, entries);
+  mapStatus(`${picked.length}개 중 ${done}개를 검사했습니다.`);
+};
+
+// 재검사 목록에서 일주일이 지난 주소를 알린다. 서버가 대신 검사하지 않고, 누르면 주소 칸에 채운다
+const showDue = async () => {
+  const got = await watches().catch(() => null);
+  const every = (me?.watches?.everyDays ?? 7) * 86400000;
+  const due = (got?.body?.watches ?? []).filter((w) => !w.last_at || Date.now() - Date.parse(w.last_at) >= every);
+  $('watch-due').hidden = due.length === 0;
+  const list = $('watch-due-list');
+  list.replaceChildren();
+  for (const w of due) {
+    const item = el('li');
+    const fill = el('button', 'small secondary', `${w.host}${w.path} 주소 넣기`);
+    fill.type = 'button';
+    fill.addEventListener('click', () => {
+      $('url').value = `https://${w.host}${w.path}`;
+      $('url').focus();
+    });
+    item.append(fill, el('span', 'hint', w.last_at ? ` 마지막 검사 ${new Date(w.last_at).toLocaleDateString('ko-KR')}${Number.isInteger(w.last_score) ? ` · ${w.last_score}점` : ''}` : ' 아직 검사하지 않음'));
+    list.append(item);
+  }
 };
 
 const refresh = async (account = fetchMe()) => {
@@ -189,6 +288,13 @@ const refresh = async (account = fetchMe()) => {
   const signedIn = Boolean(me?.configured && me.user);
   $('url-gate').hidden = signedIn;
   $('url-form').hidden = !signedIn;
+  $('sitemap').hidden = !signedIn;
+  if (signedIn) {
+    $('sitemap-max').textContent = me.sitemap?.pages ?? 5;
+    showDue();
+  } else {
+    $('watch-due').hidden = true;
+  }
   return signedIn;
 };
 
@@ -210,6 +316,23 @@ export const init = async (given, account, homeAddress) => {
       if (!controller.signal.aborted) say('문서나 스타일시트를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
     }).finally(release);
   });
+  // 사이트맵 읽기와 여러 페이지 검사도 주소 검사와 같은 자리를 쓴다. 한 번에 하나만 돈다
+  const guarded = (button, run) => button.addEventListener('click', () => {
+    if (active) return;
+    const controller = new AbortController();
+    active = controller;
+    for (const id of ['run-url', 'sitemap-read', 'sitemap-run']) $(id).disabled = true;
+    const release = () => {
+      if (controller === active) active = null;
+      for (const id of ['run-url', 'sitemap-read', 'sitemap-run']) $(id).disabled = false;
+    };
+    controller.signal.addEventListener('abort', release, { once: true });
+    run(controller.signal).catch(() => {
+      if (!controller.signal.aborted) mapStatus('사이트맵 검사를 마치지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+    }).finally(release);
+  });
+  guarded($('sitemap-read'), readMap);
+  guarded($('sitemap-run'), runMap);
   $('back-scope').addEventListener('click', cancel);
   $('url').addEventListener('input', cancel);
   for (const radio of document.querySelectorAll('input[name="kind"]')) {

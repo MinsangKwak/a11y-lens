@@ -2,7 +2,7 @@
 // 시험용 가짜 바깥 세상 — Supabase, DNS, 검사 대상 사이트. Worker 가 내보내는 요청을 전부 여기서 받는다.
 // 한도 · 격리의 진짜 판단은 db/web.sql 에 있고 db/test/web.test.sql 이 본다. 여기는 그 함수들의 응답 모양만 흉내 낸다
 
-import { FILES, FREE } from '../../worker/lib/plans.js';
+import { API, FILES, FREE, SHARE, WATCHES } from '../../worker/lib/plans.js';
 
 export const SUPABASE = 'https://fake.supabase.co';
 export const ENV = { SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', AUTH_PROVIDERS: 'github,google,kakao' };
@@ -27,6 +27,8 @@ export const createWorld = () => {
     // 센 방문. 경로 · 유입 표시별 횟수
     visits: [],
     scans: () => [...users.values()].flatMap((u) => u.scans),
+    // 공유 링크의 만료를 시험하려고 시계를 바꿀 수 있게 한다
+    now: () => Date.now(),
     user: (email) => users.get(email),
   };
 
@@ -34,7 +36,7 @@ export const createWorld = () => {
   const sidOf = new Map();
   const issue = (email, sid) => {
     serial += 1;
-    if (!users.has(email)) users.set(email, { email, consents: new Set(), used: 0, bonus: 0, scans: [], files: [], gone: false, providers: ['github'], current: null });
+    if (!users.has(email)) users.set(email, { email, consents: new Set(), used: 0, bonus: 0, scans: [], files: [], shares: [], keys: [], watches: [], gone: false, providers: ['github'], current: null });
     const session = sid ?? serial;
     const access = `h.${b64({ email, sub: email, n: serial, session_id: session, app_metadata: { providers: users.get(email).providers } })}.s`;
     const refresh = `rt-${serial}`;
@@ -146,10 +148,82 @@ export const createWorld = () => {
         jobs: [{ name: 'web-retention', active: true, last: '2026-11-29T18:17:00Z', status: 'succeeded' }],
       };
     },
+    web_share_create: (u, a) => {
+      if (!u.consents.has(a.p_consent)) return { ok: false, reason: 'consent' };
+      if (!/^[0-9a-f]{64}$/.test(a.p_hash) || !SHARE.days.includes(a.p_days) || JSON.stringify(a.p_report).length > 60000) return { ok: false, reason: 'invalid' };
+      u.shares = u.shares.filter((x) => Date.parse(x.expires_at) > world.now());
+      if (u.shares.length >= SHARE.active) return { ok: false, reason: 'limit' };
+      serial += 1;
+      const share = { id: `00000000-0000-4000-a000-${String(serial).padStart(12, '0')}`, token_hash: a.p_hash, title: a.p_title, score: a.p_score, report: a.p_report, created_at: new Date(world.now()).toISOString(), expires_at: new Date(world.now() + a.p_days * 86400000).toISOString() };
+      u.shares.unshift(share);
+      return { ok: true, id: share.id, expiresAt: share.expires_at };
+    },
+    web_share_delete: (u, a) => {
+      const before = u.shares.length;
+      u.shares = u.shares.filter((x) => a.p_id && x.id !== a.p_id);
+      return before - u.shares.length;
+    },
+    web_keys: (u) => ({ daily: API.dailyCalls, keys: u.keys.map(({ key_hash, calls, ...k }) => ({ ...k, today: calls })) }),
+    web_key_create: (u, a) => {
+      if (u.keys.filter((k) => !k.revoked).length >= API.keys) return { ok: false, reason: 'limit' };
+      serial += 1;
+      const key = { id: `00000000-0000-4000-b000-${String(serial).padStart(12, '0')}`, name: a.p_name, prefix: a.p_prefix, key_hash: a.p_hash, createdAt: new Date().toISOString(), lastUsedAt: null, revoked: false, calls: 0 };
+      u.keys.unshift(key);
+      return { ok: true, id: key.id };
+    },
+    web_key_revoke: (u, a) => {
+      const key = u.keys.find((k) => k.id === a.p_id && !k.revoked);
+      if (key) key.revoked = true;
+      return Boolean(key);
+    },
+    web_watch_add: (u, a) => {
+      const same = u.watches.find((w) => w.host === a.p_host && w.path === a.p_path);
+      if (same) return { ok: true, id: same.id };
+      if (u.watches.length >= WATCHES.max) return { ok: false, reason: 'limit' };
+      serial += 1;
+      const last = u.scans.find((x) => x.host === a.p_host && x.path === a.p_path && x.summary);
+      const watch = { id: `00000000-0000-4000-c000-${String(serial).padStart(12, '0')}`, host: a.p_host, path: a.p_path, created_at: new Date().toISOString(), last_at: last?.at ?? null, last_score: last?.summary.score ?? null, prev_score: null };
+      u.watches.unshift(watch);
+      return { ok: true, id: watch.id };
+    },
+    web_watch_remove: (u, a) => {
+      const before = u.watches.length;
+      u.watches = u.watches.filter((w) => a.p_id && w.id !== a.p_id);
+      return before - u.watches.length;
+    },
+    web_watch_record: (u, a) => {
+      const scan = u.scans.find((x) => x.id === a.p_scan && x.summary);
+      const watch = scan && u.watches.find((w) => w.host === scan.host && w.path === scan.path);
+      if (!watch || watch.last_at === scan.at) return null;
+      const previous = watch.last_score;
+      Object.assign(watch, { prev_score: previous, last_score: scan.summary.score ?? null, last_at: scan.at });
+      return { previous, score: watch.last_score };
+    },
     web_delete_account: (u) => {
       users.delete(u.email);
       for (const [t, e] of tokens) if (e === u.email) tokens.delete(t);
       return true;
+    },
+  };
+
+  // 로그인 없이 부르는 함수. 링크와 키는 지문으로만 찾는다
+  const open = {
+    web_shared: (a) => {
+      const share = [...users.values()].flatMap((u) => u.shares).find((x) => x.token_hash === a.p_hash && Date.parse(x.expires_at) > world.now());
+      return share ? { title: share.title, score: share.score, report: share.report, createdAt: share.created_at, expiresAt: share.expires_at } : null;
+    },
+    web_share_score: (a) => {
+      const share = [...users.values()].flatMap((u) => u.shares).find((x) => x.id === a.p_id && Date.parse(x.expires_at) > world.now());
+      return share ? { score: share.score } : null;
+    },
+    web_key_call: (a) => {
+      const owner = [...users.values()].find((u) => u.keys.some((k) => k.key_hash === a.p_hash && !k.revoked));
+      const key = owner?.keys.find((k) => k.key_hash === a.p_hash);
+      if (!key) return { ok: false, reason: 'key' };
+      if (key.calls >= API.dailyCalls) return { ok: false, reason: 'quota', daily: API.dailyCalls };
+      key.calls += 1;
+      key.lastUsedAt = new Date().toISOString();
+      return { ok: true, used: key.calls, daily: API.dailyCalls, ...(a.p_what === 'scans' ? { scans: owner.scans.filter((x) => x.summary).map(({ host, path, at, summary }) => ({ host, path, at, summary })) } : {}) };
     },
   };
 
@@ -175,6 +249,10 @@ export const createWorld = () => {
         else world.visits.push({ path: body.p_path, source: body.p_source, hits: 1 });
       }
       return new Response(null, { status: 204 });
+    }
+    if (bearer === ENV.SUPABASE_PUBLISHABLE_KEY && url.pathname.startsWith('/rest/v1/rpc/')) {
+      const fn = open[url.pathname.split('/').pop()];
+      return fn ? reply(fn(body)) : reply({ message: 'permission denied' }, 403);
     }
     const email = tokens.get(bearer);
     const user = email && users.get(email);
@@ -203,6 +281,8 @@ export const createWorld = () => {
       return fn ? reply(fn(user, body)) : reply({ message: 'no function' }, 404);
     }
     if (url.pathname === '/rest/v1/web_url_scans') return reply(user.current !== sidOf.get(bearer) ? [] : user.scans.map(({ id, host, path, at, summary }) => ({ id, host, path, at, summary })));
+    if (url.pathname === '/rest/v1/web_shares') return reply(user.current !== sidOf.get(bearer) ? [] : user.shares.map(({ token_hash, report, ...row }) => row));
+    if (url.pathname === '/rest/v1/web_watches') return reply(user.current !== sidOf.get(bearer) ? [] : user.watches);
     if (url.pathname === '/rest/v1/web_file_scans') return reply(user.current !== sidOf.get(bearer) ? [] : user.files.map(({ source, chunks, ...row }) => row));
     return reply({ message: 'not found' }, 404);
   };
