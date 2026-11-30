@@ -49,6 +49,8 @@ test('문서의 길과 서버가 받는 길이 같다', () => {
 
 test('문서의 모든 길과 메서드를 서버가 받는다', async () => {
   for (const { path, method } of operations) {
+    // 운영 수치는 운영자가 아니면 일부러 없는 길처럼 답한다. 받는지는 scripts/test/visits.test.mjs 가 운영자 계정으로 본다
+    if (path === '/api/admin/stats') continue;
     const response = await call(method, path, method === 'post' ? { body: '{}' } : {});
     const error = response.headers.get('content-type')?.startsWith('application/json') ? (await response.json()).error : null;
     assert.notEqual(error, 'not_found', `${method} ${path}`);
@@ -79,7 +81,8 @@ test('로그인이 필요하다고 적은 길은 로그인 없이 401 로 답한
   const query = '?id=00000000-0000-4000-8000-000000000000&seq=0';
   for (const { path, method, op } of operations) {
     const needsLogin = (op.security ?? spec.security).length > 0;
-    if (path === '/api/auth/link') continue;
+    // 운영 수치는 운영자가 아닌 모든 요청에 404 로 답한다(scripts/test/visits.test.mjs 가 본다)
+    if (path === '/api/auth/link' || path === '/api/admin/stats') continue;
     let response;
     if (path === '/api/files/chunk' && method === 'post') {
       response = await handle(new Request(ORIGIN + path + query, { method: 'POST', headers: { origin: ORIGIN }, body: 'QUJD' }), ENV, { fetch: createWorld().fetch });
