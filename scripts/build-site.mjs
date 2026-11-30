@@ -5,6 +5,7 @@ import { cp, mkdir, rm, readdir, stat, readFile, writeFile } from 'node:fs/promi
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { renderApiIndex, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
 import { renderChanges } from './lib/changelog.mjs';
 
@@ -127,7 +128,31 @@ const shareHtml = (html, here) => {
     '<meta property="og:image:alt" content="A11y Lens, 웹 접근성 검사" />',
     '<meta name="twitter:card" content="summary_large_image" />',
   ].filter(Boolean);
+  // 첫 화면에는 검색 엔진이 읽는 구조화 데이터(schema.org)를 넣는다. 실행되지 않는 자료 블록이라 화면의 보안 정책과 부딪치지 않는다
+  if (here === '/') {
+    const data = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'WebSite', '@id': `${origin}/#site`, url: `${origin}/`, name: 'A11y Lens', inLanguage: 'ko' },
+        {
+          '@type': 'WebApplication', '@id': `${origin}/#app`, url: `${origin}/`, name: 'A11y Lens', alternateName: '웹 접근성 검사',
+          description, inLanguage: 'ko', applicationCategory: 'DeveloperApplication', operatingSystem: 'Web', browserRequirements: 'JavaScript 필요',
+          image: `${origin}${SHARE_IMAGE}`, isAccessibleForFree: true,
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+          ...(author.name?.trim() ? { author: { '@type': 'Person', name: author.name.trim() } } : {}),
+        },
+      ],
+    };
+    lines.push(`<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`);
+  }
   return html.replace('  </head>', lines.map((line) => `    ${line}\n`).join('') + '  </head>');
+};
+// 화면을 마지막으로 고친 날. 저장소 기록에서 읽고, 기록이 없는 환경에서는 적지 않는다
+const changedOn = (here) => {
+  try {
+    const day = execFileSync('git', ['log', '-1', '--format=%cs', '--', `site${here}`.replace(/\/$/, here === '/' ? '/index.html' : '')], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '';
+  } catch { return ''; }
 };
 if (!login) {
   for (const dir of ['account', 'pricing', 'privacy', 'terms', 'developers', 'admin', 'shared']) await rm(join(out, dir), { recursive: true, force: true });
@@ -170,7 +195,7 @@ for (const file of await readdir(out, { recursive: true })) {
 // 검색 로봇에게 주는 안내. 대표 주소가 있을 때만 만든다. 서버 길과 본인 전용 화면은 훑지 않게 한다
 if (origin) {
   indexed.sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
-  await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n')}\n</urlset>\n`);
+  await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((path) => { const day = changedOn(path); return `  <url><loc>${origin}${path}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`; }).join('\n')}\n</urlset>\n`);
   await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${PRIVATE_PAGES.map((path) => `Disallow: ${path}\n`).join('')}\nSitemap: ${origin}/sitemap.xml\n${daum ? `#DaumWebMasterTool:${daum}\n` : ''}`);
   // API 문서 원본의 서버 주소도 대표 주소로 적는다. 원본 파일에는 같은 출처('/')로 두어 주소를 한 곳에서만 관리한다
   if (login) {
