@@ -4,31 +4,19 @@
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { join, extname, normalize } from 'node:path';
+import { join } from 'node:path';
 import { makeZip } from './make-zip.mjs';
+import { serve } from '../serve-site.mjs';
 
 const root = fileURLToPath(new URL('../../dist/site/', import.meta.url));
 if (!(await stat(join(root, 'index.html')).catch(() => null))) {
   throw new Error('dist/site 가 없습니다. node scripts/build-site.mjs 를 먼저 실행하세요.');
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff': 'font/woff' };
-const server = createServer(async (req, res) => {
-  let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-  if (path.endsWith('/')) path += 'index.html';
-  try {
-    const body = await readFile(join(root, path));
-    res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' });
-    res.end(body);
-  } catch {
-    res.writeHead(404).end();
-  }
-});
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const base = `http://127.0.0.1:${server.address().port}`;
+// 다른 브라우저 시험과 같은 서버를 쓴다. 로그인은 꺼진 채다
+const { server, base } = await serve({ root });
 
 // 작업 공간이 설치한 playwright 를 이름으로 부른다 — 특정 기기의 경로를 적지 않는다(지침 6장)
 const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
