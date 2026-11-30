@@ -11,6 +11,8 @@ Cloudflare Worker 하나가 웹 화면과 API를 제공합니다. `site/`와 빌
 | 운영 배포 | Cloudflare Workers Builds에서 저장소의 `main`을 연결하고 빌드 명령을 `pnpm site:build`, 배포 명령을 `npx --yes wrangler@4.156.0 deploy`로 설정합니다. |
 | 예비 배포 | GitHub Actions에서 `deploy-site.yml`을 `main`으로 직접 실행합니다. 로컬에서 배포하려면 Wrangler에 로그인한 뒤 `pnpm site:deploy`를 실행합니다. |
 
+`pnpm site:build`는 엔진의 타입 표기만 지워 JS 를 만듭니다(`scripts/build-core.mjs`). 타입 검사는 배포 빌드가 아니라 `pnpm verify`에서 합니다. 빌드는 화면마다 필요한 모듈을 `modulepreload`로 알리고, `/assets/`의 글꼴과 그림은 일주일 동안 캐시합니다. 글꼴 파일을 바꿀 때는 파일 이름도 함께 바꿉니다.
+
 Workers Builds의 루트는 저장소 루트, Worker 이름은 `wrangler.jsonc`의 `name`입니다. 브랜치 미리보기 빌드는 끄고 기능 브랜치와 통합 브랜치에서 [검증 절차](CI.md)를 수행합니다. GitHub의 검사·배포 워크플로는 수동 실행으로 설정합니다. 예비 배포에는 저장소 Actions 시크릿 `CLOUDFLARE_ACCOUNT_ID`와 대상 계정으로 제한한 `CLOUDFLARE_API_TOKEN`이 필요합니다.
 
 ## 주소 검사와 로그인
