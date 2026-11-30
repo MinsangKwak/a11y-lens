@@ -156,6 +156,33 @@ const changedOn = (here) => {
 if (!login) {
   for (const dir of ['account', 'pricing', 'privacy', 'terms', 'developers', 'admin', 'shared']) await rm(join(out, dir), { recursive: true, force: true });
 }
+// 화면이 부르는 모듈을 머리에서 미리 알린다. 모듈은 받아서 읽어야 다음 import 가 보이므로,
+// 알리지 않으면 import 깊이만큼 왕복이 이어진다. 빌드가 import 를 끝까지 따라가 한 번에 받게 한다.
+// 누를 때 부르는 import() 는 넣지 않는다. 쓰지 않을 수도 있는 코드까지 미리 받지 않는다
+const importsOf = new Map();
+const staticImports = async (file) => {
+  if (!importsOf.has(file)) {
+    const source = await readFile(join(out, file), 'utf8').catch(() => '');
+    const found = [...source.matchAll(/^\s*(?:import\s+(?:[\w*{}\s,$]+\s+from\s+)?|export\s+(?:\*|\{[^}]*\})\s+from\s+)['"]([^'"]+)['"]/gm)].map(([, spec]) => new URL(spec, `https://site.invalid${file}`).pathname);
+    importsOf.set(file, found);
+  }
+  return importsOf.get(file);
+};
+const preloadHtml = async (html) => {
+  const entries = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(([, src]) => src);
+  const seen = new Set(entries);
+  const queue = [...entries];
+  const deps = [];
+  while (queue.length) {
+    for (const dep of await staticImports(queue.shift())) {
+      if (seen.has(dep)) continue;
+      seen.add(dep);
+      deps.push(dep);
+      queue.push(dep);
+    }
+  }
+  return html.replace('  </head>', deps.map((dep) => `    <link rel="modulepreload" href="${dep}" />\n`).join('') + '  </head>');
+};
 for (const file of await readdir(out, { recursive: true })) {
   if (!file.endsWith('.html')) continue;
   const path = join(out, file);
@@ -187,7 +214,7 @@ for (const file of await readdir(out, { recursive: true })) {
     // 서버를 부르는 페이지만 같은 출처로의 연결을 연다. 나머지는 'none' 그대로라 고른 파일이 서버로 갈 길이 없다
     if (html.includes('name="a11y-lens-api"')) html = html.replace("connect-src 'none'", "connect-src 'self'");
   }
-  html = analyticsHtml(html, here);
+  html = await preloadHtml(analyticsHtml(html, here));
   await writeFile(path, html);
 }
 

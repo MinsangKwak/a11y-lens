@@ -78,6 +78,7 @@ API의 요청·응답 형식은 [OpenAPI 3.1 문서](site/developers/openapi.jso
 | 대상 | 방법 |
 | --- | --- |
 | 판정 엔진·CLI | 기준 경계 바로 위·아래 사례를 쌍으로 둔 단위 테스트 (`pnpm verify`) |
+| 불변 조건 | 엔진·서버·화면이 기대는 성질을 무작위 입력과 전수 확인으로 검증하는 속성 테스트. 찾은 반례와 측정값은 [불변 조건 문서](docs/INVARIANTS.md)에 있습니다. |
 | Worker API | 내부 주소 차단, 한도, 동시 요청, 렌더링 실패 시 사용량을 모의 서버로 확인 (`pnpm site:test`) |
 | 웹 화면 | 로그인을 켠 빌드와 끈 빌드를 각각 만들어 Playwright로 주요 흐름을 조작 (`pnpm site:test`) |
 | DB | 테스트용 PostgreSQL에서 실제 SQL로 한도·보관·계정 간 격리·삭제를 확인 (`db/test/web.test.sql`, `db/test/web-extras.test.sql`) |
@@ -103,4 +104,4 @@ pnpm exec playwright install --only-shell chromium
 node packages/cli/dist/index.js https://example.com --json report.json
 ```
 
-[화면 설계](docs/WEB_DESIGN.md) · [검증 방법](docs/CI.md) · [웹 배포와 계정 설정](docs/DEPLOY.md) · [기여 지침](CLAUDE.md) · [MIT 라이선스](LICENSE)
+[화면 설계](docs/WEB_DESIGN.md) · [검증 방법](docs/CI.md) · [불변 조건](docs/INVARIANTS.md) · [웹 배포와 계정 설정](docs/DEPLOY.md) · [기여 지침](CLAUDE.md) · [MIT 라이선스](LICENSE)
