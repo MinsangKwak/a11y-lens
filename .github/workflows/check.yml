@@ -58,4 +58,4 @@ jobs:
           python3 -m http.server 8789 --bind 127.0.0.1 --directory dist/site-account >/dev/null 2>&1 &
           sleep 1
           node packages/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/ http://127.0.0.1:8788/404.html http://127.0.0.1:8788/first-click/ http://127.0.0.1:8788/reference/ http://127.0.0.1:8788/guide/ http://127.0.0.1:8788/contrast/ http://127.0.0.1:8788/checklist/ http://127.0.0.1:8788/about/
-          node packages/cli/dist/index.js http://127.0.0.1:8789/ http://127.0.0.1:8789/try/ http://127.0.0.1:8789/guide/ http://127.0.0.1:8789/pricing/ http://127.0.0.1:8789/account/ http://127.0.0.1:8789/about/ http://127.0.0.1:8789/developers/
+          node packages/cli/dist/index.js http://127.0.0.1:8789/ http://127.0.0.1:8789/try/ http://127.0.0.1:8789/guide/ http://127.0.0.1:8789/pricing/ http://127.0.0.1:8789/account/ http://127.0.0.1:8789/about/ http://127.0.0.1:8789/developers/ http://127.0.0.1:8789/admin/
