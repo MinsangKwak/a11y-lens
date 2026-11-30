@@ -386,8 +386,21 @@ const api = async (request, url, env, deps) => {
   return json({ error: 'not_found' }, 404);
 };
 
+// 예전 주소(workers.dev)로 온 요청은 대표 주소의 같은 길로 옮긴다. 주소가 둘이면 검색과 방문 집계가 갈리고,
+// 로그인 쿠키도 주소마다 따로라 한쪽에서만 로그인된 것처럼 보인다. 읽는 요청만 옮긴다
+const movedTo = (request, url, env) => {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  if (!url.hostname.endsWith('.workers.dev')) return null;
+  let target;
+  try { target = new URL(env.SITE_ORIGIN); } catch { return null; }
+  if (target.protocol !== 'https:' || target.hostname === url.hostname) return null;
+  return target.origin + url.pathname + url.search;
+};
+
 export const handle = async (request, env, deps = { fetch: (...args) => fetch(...args) }) => {
   const url = new URL(request.url);
+  const moved = movedTo(request, url, env);
+  if (moved) return new Response(null, { status: 301, headers: { location: moved, 'cache-control': 'public, max-age=3600' } });
   if (url.pathname.startsWith('/api/')) {
     try {
       return await api(request, url, env, deps);
