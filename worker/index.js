@@ -9,6 +9,7 @@ import { fetchPublic } from './lib/fetcher.js';
 import { needsBrowser, renderPublicPage } from './lib/render-page.js';
 import { decode, sniffCharset } from '../site/lib/remote.js';
 import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
+import { visitOf } from './lib/visits.js';
 import { authorizeUrl, configured, exchangeCode, identityOf, linkUrl, rpc, select, signOut, signOutOthers } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -54,6 +55,9 @@ const rpcJson = async (session, env, deps, name, args) => {
   }
   return { login: true, data: await res.json().catch(() => null) };
 };
+
+// 운영 수치의 기간. 13주다 — 석 달 추이를 주 단위로 한 화면에서 본다
+const ADMIN_DAYS = 91;
 
 const count = (value) => (Number.isInteger(value) && value >= 0 && value <= 1000000 ? value : 0);
 
@@ -316,6 +320,12 @@ const api = async (request, url, env, deps) => {
     if (path === '/api/me') return me(session, env, deps);
     if (path === '/api/files') return files(session, env, deps);
     if (path === '/api/files/chunk') return getChunk(url, session, env, deps);
+    if (path === '/api/admin/stats') {
+      // 운영자가 아니면 DB 가 null 을 준다. 로그인하지 않은 요청과 구별하지 않고 없는 길처럼 답한다 — 이 길이 있는지도 알리지 않는다
+      const stats = await rpcJson(session, env, deps, 'web_admin_stats', { p_days: ADMIN_DAYS });
+      if (!stats.login || !stats.data) return json({ error: 'not_found' }, 404, session.set);
+      return json({ stats: stats.data }, 200, session.set);
+    }
     if (path === '/api/history') {
       const res = await session.call((token) => select(env, deps, token, 'web_url_scans?select=id,host,path,at,summary&order=at.desc&limit=100'));
       if (res === null) return json({ error: 'login' }, 401, session.set);
@@ -386,7 +396,13 @@ export const handle = async (request, env, deps = { fetch: (...args) => fetch(..
       return json({ error: 'server' }, 500);
     }
   }
+  // 화면 요청은 그대로 자산이 답한다. 집계는 응답을 기다리게 하지 않고, 실패해도 화면에는 영향이 없다
+  const visit = configured(env) ? visitOf(request, url) : null;
+  if (visit) {
+    const counted = Promise.resolve().then(() => rpc(env, deps, undefined, 'web_count_visit', { p_path: visit.path, p_source: visit.source })).catch(() => null);
+    if (deps.waitUntil) deps.waitUntil(counted);
+  }
   return env.ASSETS.fetch(request);
 };
 
-export default { fetch: (request, env) => handle(request, env) };
+export default { fetch: (request, env, ctx) => handle(request, env, { fetch: (...args) => fetch(...args), waitUntil: (promise) => ctx.waitUntil(promise) }) };

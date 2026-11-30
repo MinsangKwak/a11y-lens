@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
+    <meta name="description" content="A11y Lens의 주소 검사, 로그인, 검사 기록, 파일 저장 API의 요청과 응답 형식" />
+    <title>API 문서 · A11y Lens</title>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/lib/tools.css" />
+    <link rel="stylesheet" href="/developers/developers.css" />
+  </head>
+  <body class="shell tool-page">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+<!-- @nav -->
+
+    <main id="main">
+      <header class="tool-heading" aria-labelledby="title">
+        <h1 id="title">API 문서</h1>
+        <p class="lead">화면이 서버와 주고받는 요청과 응답의 형식입니다.</p>
+        <p class="dim">문서 판 <!-- @api-version --> · <a href="/developers/openapi.json">OpenAPI 3.1 원본(JSON)</a></p>
+      </header>
+
+      <div class="guide-layout">
+        <nav class="guide-index" aria-label="API 문서 목차">
+          <a href="#rules">공통 규칙</a><!-- @api-index -->
+          <a href="#schemas">응답 형식</a>
+        </nav>
+        <div class="guide-copy">
+          <section aria-labelledby="rules">
+            <h2 id="rules">공통 규칙</h2>
+            <ul class="plain">
+              <li>이 API는 화면과 같은 출처에서만 부릅니다. 외부 서비스에 공개한 API가 아니며 별도의 키를 발급하지 않습니다.</li>
+              <li>로그인은 서버가 심는 <code>HttpOnly</code> 쿠키로 확인합니다. 한 계정은 한 로그인만 쓰며, 새로 로그인하면 앞선 로그인의 요청은 <code>401</code>로 거절됩니다.</li>
+              <li><code>POST</code> 요청은 <code>Origin</code> 헤더가 이 사이트와 같아야 합니다. 다르면 <code>403</code>, <code>error: "origin"</code>으로 답합니다.</li>
+              <li>오류는 <code>{ "error": "이유" }</code> 형식의 JSON입니다. 실패한 내부 사정은 응답에 싣지 않습니다.</li>
+              <li>접근성 판정은 서버가 하지 않습니다. 서버는 검사할 문서를 바이트로 전달하고, 브라우저가 판정한 뒤 집계 수치만 서버에 남깁니다.</li>
+              <li>모든 응답은 <code>Cache-Control: no-store</code>입니다.</li>
+            </ul>
+          </section>
+<!-- @api-reference -->
+
+          <section aria-labelledby="schemas">
+            <h2 id="schemas">응답 형식</h2>
+            <p>여러 길이 함께 쓰는 JSON 형식입니다.</p><!-- @api-schemas -->
+          </section>
+        </div>
+      </div>
+    </main>
+
+<!-- @footer -->
+  </body>
+</html>

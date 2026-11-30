@@ -4,7 +4,7 @@
 \set ON_ERROR_STOP on
 
 create schema auth;
-create table auth.users (id uuid primary key);
+create table auth.users (id uuid primary key, created_at timestamptz not null default now());
 create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, created_at timestamptz not null default now());
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('session_id', nullif(current_setting('request.jwt.claim.session_id', true), '')) $$;
@@ -15,6 +15,7 @@ alter default privileges in schema public grant all on tables to anon, authentic
 
 \ir ../web.sql
 \ir ../web-files.sql
+\ir ../web-admin.sql
 
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
 -- a 계정의 로그인 둘(a1 이 먼저, a2 가 나중)과 b 계정의 로그인 하나
@@ -221,5 +222,117 @@ reset role;
 select pg_temp.expect('지운 계정의 파일 기록과 원본이 남지 않는다', (select count(*) from public.web_file_scans where owner = '00000000-0000-0000-0000-00000000000b'), 0::bigint);
 select pg_temp.expect('지운 계정의 기록이 남지 않는다', (select count(*) from public.web_url_scans where owner = '00000000-0000-0000-0000-00000000000b'), 0::bigint);
 select pg_temp.expect('다른 계정의 기록은 그대로다', (select count(*) from public.web_url_scans where owner = '00000000-0000-0000-0000-00000000000a'), 1::bigint);
+
+-- ── 방문 집계와 운영 수치(web-admin.sql) ────────────────────────────────────
+-- 로그인하지 않은 방문도 센다. 받는 값의 꼴이 맞을 때만 센다
+set role anon;
+reset request.jwt.claim.sub;
+reset request.jwt.claim.session_id;
+select public.web_count_visit('/', 'direct');
+select public.web_count_visit('/', 'direct');
+select public.web_count_visit('/try/', 'resume');
+select public.web_count_visit('/about/', 'internal');
+select public.web_count_visit('/try/', 'ref:www.example.com');
+-- 경로: 한 단계 화면 주소만. 24자까지는 받고 25자는 받지 않는다
+select public.web_count_visit('/' || repeat('a', 24) || '/', 'direct');
+select public.web_count_visit('/' || repeat('a', 25) || '/', 'direct');
+select public.web_count_visit('/try/deep/', 'direct');
+select public.web_count_visit('/try', 'direct');
+select public.web_count_visit('/try/?q=1', 'direct');
+select public.web_count_visit('https://evil.example.com/', 'direct');
+-- 유입 표시: 80자까지는 받고 81자는 받지 않는다. 대문자 · 빈칸 · 기호는 받지 않는다
+select public.web_count_visit('/guide/', repeat('b', 80));
+select public.web_count_visit('/guide/', repeat('b', 81));
+select public.web_count_visit('/guide/', 'Resume');
+select public.web_count_visit('/guide/', 'a b');
+select public.web_count_visit('/guide/', '<script>');
+select public.web_count_visit(null, 'direct');
+select public.web_count_visit('/', null);
+-- 표는 함수로만 다룬다. 직접 읽거나 쓰지 못하고, 운영 수치도 받지 못한다
+do $$
+begin
+  begin
+    perform 1 from public.web_visits;
+    raise exception '실패: 로그인하지 않은 사람이 방문 집계를 읽었다';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.web_visits (day, path, source, hits) values (current_date, '/', 'forged', 1000);
+    raise exception '실패: 로그인하지 않은 사람이 방문 집계를 직접 썼다';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.web_admin_stats(30);
+    raise exception '실패: 로그인하지 않은 사람이 운영 수치 함수를 불렀다';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+select pg_temp.expect('꼴이 맞는 방문만 센다', (select sum(hits) from public.web_visits), 7::bigint);
+select pg_temp.expect('같은 날 · 경로 · 유입은 한 줄에 더한다', (select hits from public.web_visits where path = '/' and source = 'direct'), 2);
+select pg_temp.expect('방문 집계의 줄 수', (select count(*) from public.web_visits), 6::bigint);
+
+-- 하루에 생기는 줄은 400개까지다. 이미 있는 줄은 그 뒤에도 계속 센다
+insert into public.web_visits (day, path, source, hits) select public.web_today(), '/', 'fill-' || g, 1 from generate_series(1, 393) g;
+select pg_temp.expect('한도 바로 아래의 줄 수', (select count(*) from public.web_visits where day = public.web_today()), 399::bigint);
+set role anon;
+select public.web_count_visit('/', 'row-400');
+select public.web_count_visit('/', 'row-401');
+select public.web_count_visit('/', 'direct');
+reset role;
+select pg_temp.expect('400번째 줄은 생긴다', (select count(*) from public.web_visits where source = 'row-400'), 1::bigint);
+select pg_temp.expect('401번째 줄은 생기지 않는다', (select count(*) from public.web_visits where source = 'row-401'), 0::bigint);
+select pg_temp.expect('한도에 닿아도 있던 줄은 센다', (select hits from public.web_visits where day = public.web_today() and path = '/' and source = 'direct'), 3);
+delete from public.web_visits where source like 'fill-%' or source like 'row-%';
+-- 기간 밖의 방문은 수치에 넣지 않는다. 30일 창의 첫날은 넣고 그 전날은 뺀다
+insert into public.web_visits (day, path, source, hits) values (public.web_today() - 29, '/', 'edge-in', 10), (public.web_today() - 30, '/', 'edge-out', 100);
+
+-- 운영자가 아닌 계정은 로그인해도 수치를 받지 못한다
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a2';
+select pg_temp.expect('운영자가 아니면 수치가 없다', public.web_admin_stats(30), null::jsonb);
+do $$
+begin
+  begin
+    insert into public.web_admins (owner) values ('00000000-0000-0000-0000-00000000000a');
+    raise exception '실패: 스스로 운영자가 됐다';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+insert into public.web_admins (owner) values ('00000000-0000-0000-0000-00000000000a');
+set role authenticated;
+select pg_temp.expect('운영자는 조회 수를 받는다', (public.web_admin_stats(30)->>'views')::integer, 18);
+select pg_temp.expect('유입은 사이트 안 이동을 뺀다', (public.web_admin_stats(30)->>'entries')::integer, 17);
+select pg_temp.expect('날짜별 줄은 기간의 날 수만큼이다', jsonb_array_length(public.web_admin_stats(30)->'byDay'), 30);
+select pg_temp.expect('오늘의 조회 수', (public.web_admin_stats(30)->'byDay'->29->>'views')::integer, 8);
+select pg_temp.expect('가장 많은 유입이 먼저 온다', public.web_admin_stats(30)->'bySource'->0->>'source', 'edge-in');
+select pg_temp.expect('기간은 1일부터 400일까지로 맞춘다', (public.web_admin_stats(1000)->>'days')::integer, 400);
+select pg_temp.expect('기간의 아래 끝은 1일이다', (public.web_admin_stats(0)->>'days')::integer, 1);
+select pg_temp.expect('90일 창에는 앞선 방문도 든다', (public.web_admin_stats(90)->>'views')::integer, 118);
+-- 주별 추이. 주의 합이 기간의 합과 같고, 마지막 주가 이번 주다
+select pg_temp.expect('주별 조회의 합은 기간의 조회 수와 같다', (select sum((w->>'views')::integer) from jsonb_array_elements(public.web_admin_stats(30)->'byWeek') w), 18::bigint);
+select pg_temp.expect('주별 유입의 합은 기간의 유입 수와 같다', (select sum((w->>'entries')::integer) from jsonb_array_elements(public.web_admin_stats(30)->'byWeek') w), 17::bigint);
+select pg_temp.expect('마지막 주는 이번 주 월요일에 시작한다', (public.web_admin_stats(30)->'byWeek'->-1->>'week')::date, date_trunc('week', public.web_today()::timestamp)::date);
+select pg_temp.expect('주별 가입의 합은 기간 안의 가입 수와 같다', (select sum((w->>'signups')::integer) from jsonb_array_elements(public.web_admin_stats(30)->'byWeek') w), 1::bigint);
+-- 검사 건수는 기록이 지워져도 남는다. 앞의 시험에서 만든 주소 검사 · 파일 검사가 건수로 잡혀 있다
+select pg_temp.expect('검사 건수는 기록 삭제와 무관하게 남는다', (public.web_admin_stats(30)->>'scans')::integer >= (public.web_admin_stats(30)->>'urlScans')::integer and (public.web_admin_stats(30)->>'scans')::integer > 0, true);
+select pg_temp.expect('파일 검사 건수도 남는다', (public.web_admin_stats(30)->>'files')::integer > 0, true);
+select pg_temp.expect('주별 검사의 합은 기간의 검사 건수와 같다', (select sum((w->>'scans')::integer) from jsonb_array_elements(public.web_admin_stats(30)->'byWeek') w), (public.web_admin_stats(30)->>'scans')::bigint);
+do $$
+begin
+  begin
+    perform 1 from public.web_daily_counts;
+    raise exception '실패: 운영 함수 밖에서 날짜별 검사 건수를 읽었다';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select pg_temp.expect('가입 계정 수', (public.web_admin_stats(30)->>'accounts')::integer, 1);
+select pg_temp.expect('수치에 이메일 · 주소가 섞이지 않는다', public.web_admin_stats(30)::text ~ 'site\.example|@', false);
+-- 밀려난 로그인으로는 운영자도 받지 못한다
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.expect('밀려난 로그인은 수치가 없다', public.web_admin_stats(30), null::jsonb);
+reset role;
 
 select 'web.sql 확인 통과' as result;
