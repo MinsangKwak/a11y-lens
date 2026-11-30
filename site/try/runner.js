@@ -135,11 +135,41 @@
   let mountedId = null;
   let viewportProbe;
   let highlight;
+  let marks = null;
+
+  // 목록의 순서를 미리보기 위에 번호로 그린다. 번호는 body 밖에 두어 다른 검토 목록에 잡히지 않게 한다
+  const drawMarks = (selectors) => {
+    marks?.remove();
+    marks = null;
+    if (!selectors.length) return 0;
+    const layer = document.createElement('div');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483647';
+    let drawn = 0;
+    selectors.slice(0, 80).forEach((selector, index) => {
+      let node = null;
+      try { node = document.querySelector(selector); } catch { node = null; }
+      const box = node?.getClientRects()[0];
+      if (!box) return;
+      const badge = document.createElement('span');
+      badge.textContent = String(index + 1);
+      badge.style.cssText = 'position:absolute;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#0b3d91;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff';
+      badge.style.left = Math.max(0, box.left + window.scrollX - 6) + 'px';
+      badge.style.top = Math.max(0, box.top + window.scrollY - 6) + 'px';
+      layer.append(badge);
+      drawn += 1;
+    });
+    document.documentElement.append(layer);
+    marks = layer;
+    return drawn;
+  };
 
   window.addEventListener('message', async (event) => {
     if (event.source !== window.parent) return;
     const job = event.data;
     if (job?.type === 'viewport-review' && mountedId !== null) {
+      // 폭이나 간격이 바뀌면 번호의 자리가 어긋난다. 지우고 다시 그리게 한다
+      drawMarks([]);
       try {
         viewportProbe ??= revive(job.probe)();
         reply({ type: 'viewport-reviewed', id: job.id, values: viewportProbe(job.spacing === true) });
@@ -151,10 +181,14 @@
     if (job?.type === 'review-read' && mountedId !== null && job.id === mountedId) {
       let section = null;
       try {
-        const result = revive(job.read)(document);
+        const result = revive(job.read)(document, job.arg);
         section = job.sectionIndex < 0 ? result : result.sections[job.sectionIndex];
       } catch { section = null; }
       reply({ type: 'review-result', id: mountedId, revision: job.revision, section });
+      return;
+    }
+    if (job?.type === 'review-mark' && mountedId !== null && job.id === mountedId) {
+      reply({ type: 'review-marked', id: mountedId, revision: job.revision, count: drawMarks(Array.isArray(job.selectors) ? job.selectors : []) });
       return;
     }
     if (job?.type === 'review-locate' && mountedId !== null && job.id === mountedId) {
@@ -189,6 +223,7 @@
     viewportProbe = null;
     highlight?.cancel();
     highlight = null;
+    marks = null;
     try {
       refresh = mount(job.html, job.styles, job.scope.axe && job.rules.includes('meta-refresh'));
       mountedId = job.id;

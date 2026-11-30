@@ -328,10 +328,13 @@ test('첫 화면: 잣대를 한 단계 옅게 옮기면 본문 기준에서 미�
 });
 
 test('메뉴: 모든 페이지에 같은 메뉴가 있고 현재 위치를 알린다', async () => {
-  for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/history/', '/guide/']) {
+  for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/history/', '/guide/', '/board/', '/report/', '/demo/', '/changelog/']) {
     const { page } = await open(path);
-    assert.equal(await page.locator('.side nav a').count(), 8, path);
-    assert.equal(await page.locator('.side nav a[aria-current="page"]').getAttribute('href'), path, path);
+    assert.equal(await page.locator('.side nav a').count(), 9, path);
+    // 메뉴에 없는 페이지(보고서 · 데모 · 변경 기록)는 현재 위치 표시가 없다
+    const here = page.locator('.side nav a[aria-current="page"]');
+    if (['/report/', '/demo/', '/changelog/'].includes(path)) assert.equal(await here.count(), 0, path);
+    else assert.equal(await here.getAttribute('href'), path, path);
     await page.close();
   }
 });

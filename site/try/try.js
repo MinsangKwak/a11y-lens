@@ -2,14 +2,17 @@
 // 검사 흐름(범위 → 대상 → 결과). 판정·추천색·대조는 packages/core 의 빌드 산출물을 그대로 가져다 쓴다 — 잣대를 한 벌로 유지한다(지침 2장)
 import {
   AUDIT, RUN_AXE, AXE_RULES, AXE_SKIPPED, toIssues, diff, diffIssues, recheck,
-  suggestColor, suggestBacking, AA, VISIBLE_ONLY,
+  suggestColor, suggestBacking, AA, VISIBLE_ONLY, fixExample,
 } from '/engine/index.js';
 import { $, el, swatch, copyText, download } from '/lib/dom.js';
 import { LIMITS, sizeText } from '/lib/limits.js';
 import { listZip, readEntry, ZipError } from '/lib/zip.js';
 import { pagesOf, baseOf, findSheet } from '/lib/zip-site.js';
 import { fetchNotes } from '/lib/remote.js';
-import { SESSION_KEYS, takeSession } from '/lib/store.js';
+import { SESSION_KEYS, takeSession, writeSession } from '/lib/store.js';
+import { againstBaseline } from '/lib/baseline.js';
+import { badgeSvg } from '/lib/badge.js';
+import { countsOf, kwcagRows } from './report-export.js';
 import { currentWork, rememberWork } from '/lib/work.js';
 import { createDocumentReview } from './document-review.js';
 
@@ -173,6 +176,10 @@ const setBusy = (on, label = '검사를 진행하고 있습니다.') => {
   $('download').disabled = on || !latest;
   $('download-html').disabled = on || !latest;
   $('copy-request').disabled = on || !latest;
+  for (const id of ['open-report', 'to-board', 'download-badge', 'share-open']) {
+    const button = document.getElementById(id);
+    if (button) button.disabled = on || !latest;
+  }
 };
 
 let resultRows = [];
@@ -286,6 +293,30 @@ const renderContrast = (result) => {
   }
 };
 
+// 규칙 위반에 수정 전후 예시를 붙인다. 예시의 문구는 자리 표시이고 내용은 사람이 정한다
+const renderExample = (item, issue) => {
+  if (issue.verdict !== 'fail') return;
+  const fix = fixExample(issue.rule, issue.html);
+  if (!fix) return;
+  const box = el('div', 'fix');
+  box.append(el('p', 'detail', fix.note));
+  if (fix.after) {
+    const code = el('div', 'fix-code');
+    for (const [label, text] of [['수정 전', fix.before], ['수정 후 예시', fix.after]]) {
+      if (!text) continue;
+      const figure = el('figure');
+      figure.append(el('figcaption', '', label), el('pre', 'snippet', text));
+      code.append(figure);
+    }
+    box.append(code);
+    const button = el('button', 'small secondary', '수정 예시 복사');
+    button.type = 'button';
+    button.addEventListener('click', () => copyText(fix.after, status, '수정 예시를 복사했습니다.'));
+    box.append(button);
+  }
+  item.append(box);
+};
+
 const renderIssues = (list, items, none) => {
   list.replaceChildren();
   if (!items) return empty(list, '접근성 규칙 검사를 실행하지 못했습니다.');
@@ -298,6 +329,7 @@ const renderIssues = (list, items, none) => {
     item.append(head);
     if (i.reason) item.append(el('p', 'detail', i.reason));
     item.append(el('code', 'sel', i.selector));
+    renderExample(item, i);
     if (i.html) {
       const evidence = el('details', 'finding-evidence');
       evidence.append(el('summary', 'evidence-summary', '해당 요소의 마크업 보기'));
@@ -308,10 +340,12 @@ const renderIssues = (list, items, none) => {
   }
 };
 
-const renderSummary = (contrast, axe, errors, info, initialOnly) => {
+const renderSummary = (contrast, axe, errors, info, initialOnly, score) => {
   const box = $('summary');
   box.replaceChildren();
   const chip = (cls, text) => box.append(el('span', 'chip ' + cls, text));
+  // 점수는 자동 검사가 본 범위의 통과율이다. 일부만 검사한 결과에는 붙이지 않는다
+  if (score && score.score !== null) chip(score.grade === 'poor' ? 'fail' : score.grade === 'fair' ? 'unknown' : '', `자동 검사 점수 ${score.score}점`);
   // 스타일을 다 입히지 못한 화면의 "미달 0" 은 통과가 아니다. 수치보다 먼저 보이게 한다(지침 1장)
   if (info && info.stylesFound > info.stylesApplied) chip('unknown', `스타일시트 ${info.stylesFound - info.stylesApplied}개 미반영 · 수치가 실제와 다를 수 있음`);
   if (info?.mode === 'rendered') chip('', info.hashRoute ? '렌더링된 화면 검사 · 해시 경로 반영' : '렌더링된 화면 검사');
@@ -485,7 +519,10 @@ const requestText = () => {
       const fix = fixOf(f);
       items.push(`[${VERDICT[f.verdict]}] 명암비 · ${f.selector}\n   “${f.text}” ${ratioText(f)} (기준 ${f.required})${fix?.note ? `\n   ${fix.note}` : ''}${fix?.css ? `\n${fix.css}` : ''}`);
     }
-    for (const i of latest.axe?.issues ?? []) items.push(`[기준 미달] ${i.rule} · ${i.selector}\n   ${i.what}${i.reason ? `\n   ${i.reason}` : ''}`);
+    for (const i of latest.axe?.issues ?? []) {
+      const fix = i.verdict === 'fail' ? fixExample(i.rule, i.html) : null;
+      items.push(`[기준 미달] ${i.rule} · ${i.selector}\n   ${i.what}${i.reason ? `\n   ${i.reason}` : ''}${fix ? `\n   고치는 방법 · ${fix.note}` : ''}`);
+    }
   }
   if (items.length) lines.push(...items.map((t, n) => `${n + 1}. ${t}`));
   else if (latest.status === 'complete') lines.push('검사한 범위에서 남은 자동 검사 항목이 없습니다.');
@@ -626,13 +663,52 @@ const showNotes = (report) => {
   for (const n of report.fetch ? fetchNotes(report.fetch) : []) list.append(el('li', n.warn ? 'warn' : '', n.text));
 };
 
+const renderKwcag = (report) => {
+  const { mapped, rows } = kwcagRows(report);
+  const body = $('kwcag-rows');
+  body.replaceChildren();
+  for (const r of rows) {
+    const row = el('tr');
+    row.append(el('td', 'num', r.id), el('td', '', r.principle), el('td', '', r.title), el('td', r.state === 'fail' ? 'fail' : '', r.text));
+    body.append(row);
+  }
+  $('kwcag-note').textContent = `자동 검사 결과를 검사항목 33개에 대응시켰습니다. 기준 미달 ${mapped.summary.fail}개 항목, 사람이 확인할 항목 ${mapped.summary.manual}개. 대응은 이 도구의 해석이며 인증 심사의 판정이 아닙니다.${mapped.outside ? ` 지침에 직접 대응하는 항목이 없는 규칙의 위반 ${mapped.outside}건은 아래 목록에만 있습니다.` : ''}`;
+};
+
+// 지난 방문의 같은 주소 검사와 견준 결과. 지난 기록에는 지문만 있어 고친 자리는 건수만 보여 준다
+const renderBaseline = (found, score) => {
+  const box = $('baseline');
+  box.hidden = !found;
+  if (!found) return;
+  const when = new Date(found.at).toLocaleString('ko-KR');
+  const counts = $('baseline-counts');
+  const list = $('baseline-list');
+  counts.replaceChildren();
+  list.replaceChildren();
+  if (!found.sameScope) {
+    $('baseline-note').textContent = `${when} 검사와 검사 범위가 달라 견주지 않았습니다. 같은 범위로 다시 검사하면 비교합니다.`;
+    return;
+  }
+  const moved = found.score !== null && score !== null ? ` 점수 ${found.score}점 → ${score}점.` : '';
+  $('baseline-note').textContent = `${when} 에 이 브라우저에서 검사한 같은 주소와 견줬습니다.${moved} 지난 기록에는 자리의 지문만 남겨 고친 자리는 건수로만 보여 줍니다.`;
+  counts.append(el('span', 'chip', `고친 자리 ${found.fixed}`), el('span', 'chip unknown', `남은 자리 ${found.remaining.length}`), el('span', 'chip fail', `새로 생긴 자리 ${found.added.length}`));
+  for (const mark of found.added.slice(0, 50)) {
+    const item = el('li', 'fail');
+    item.append(el('span', 'kind', '신규 발견'), el('span', 'area', mark.area), el('code', 'sel', mark.selector));
+    list.append(item);
+  }
+  if (!found.added.length) empty(list, '새로 생긴 자리가 없습니다.');
+};
+
 const paintReport = (report, before, probe) => {
   const contrast = report.checks.contrast ? { findings: report.findings, scanned: report.scanned } : null;
   $('preview-title').textContent = `검사 대상 화면 · ${report.source}`;
   $('sec-contrast').hidden = !report.scope.contrast;
   $('sec-axe').hidden = !report.scope.axe;
   const initialOnly = report.coverage === 'initial-document-only';
-  renderSummary(contrast, report.axe, report.errors, report.fetch, initialOnly);
+  renderSummary(contrast, report.axe, report.errors, report.fetch, initialOnly, countsOf(report).score);
+  renderKwcag(report);
+  $('baseline').hidden = true;
   showNotes(report);
   if (report.scope.contrast) renderContrast(contrast);
   if (report.scope.axe) {
@@ -668,6 +744,12 @@ const show = async (doc) => {
     enableReviews(data.id);
   }
   history.set(doc.key, { report, generation, before });
+  // 주소 검사는 다른 날의 검사와도 견준다. 질의 문자열이 있는 주소의 열쇠는 탭마다 달라 남기지 않는다
+  if (doc.key.startsWith('url:') && report.status === 'complete' && !/\/[0-9a-f]{64}$/.test(doc.key)) {
+    const score = countsOf(report).score.score;
+    const found = await againstBaseline(doc.key, report, score).catch(() => null);
+    if (latest === report && !before) renderBaseline(found, score);
+  }
   const recordKey = `${generation}:${doc.key}`;
   if (!recordIds.has(recordKey)) recordIds.set(recordKey, `${runId}:${recordIds.size}`);
   const kept = rememberWork({ id: recordIds.get(recordKey), kind: doc.sample ? 'sample' : doc.key.startsWith('zip:') ? 'zip' : doc.key.startsWith('url:') ? 'url' : 'html', key: doc.key, report, before, probe: data.probe });
@@ -946,6 +1028,47 @@ const runZip = async () => {
   saver?.({ kind: 'zip', name: zip.name, bytes: zip.bytes, reports: docs.map((d) => d.report) });
 };
 
+// 주소 여러 개를 이어 검사한 결과를 ZIP 과 같은 표로 보여 준다. 화면 이름을 누르면 받아 둔 문서로 상세를 다시 연다
+const listScanned = (note, entries) => {
+  const body = $('pages').tBodies[0];
+  body.replaceChildren();
+  $('pages-box').hidden = false;
+  $('pages-note').textContent = note;
+  for (const { doc, report, failed } of entries) {
+    const row = el('tr');
+    const head = el('th');
+    head.scope = 'row';
+    row.append(head);
+    body.append(row);
+    if (!report) {
+      head.textContent = doc.source;
+      const cell = el('td', 'warn', failed || '이 화면을 검사하지 못했습니다.');
+      cell.colSpan = 5;
+      row.append(cell);
+      continue;
+    }
+    const open = el('button', 'small secondary', doc.source);
+    open.type = 'button';
+    open.addEventListener('click', async () => {
+      if (busy) return;
+      for (const b of body.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === open));
+      setBusy(true, '선택한 화면의 상세 결과를 확인하고 있습니다.');
+      try { await show(doc); } finally { setBusy(false); }
+    });
+    head.append(open);
+    const cell = (text, cls) => row.append(el('td', cls || '', text));
+    cell(report.scope.contrast ? report.checks.contrast ? String(report.scanned) : '실행 실패' : '–');
+    cell(report.scope.contrast && report.checks.contrast ? String(count(report, 'fail')) : '–');
+    cell(report.scope.contrast && report.checks.contrast ? String(count(report, 'undeterminable')) : '–');
+    cell(report.scope.axe ? report.axe ? String(report.axe.issues.filter((x) => x.verdict === 'fail').length) : '실행 실패' : '–');
+    const missed = doc.fetch.stylesFound - doc.fetch.stylesApplied;
+    cell(doc.fetch.stylesFound ? `${doc.fetch.stylesApplied} / ${doc.fetch.stylesFound}개 반영${missed ? ' · 수치 주의' : ''}` : '바깥 스타일시트 없음', missed ? 'warn' : '');
+  }
+  // 지금 결과 칸에 보이는 것은 마지막으로 검사한 화면이다
+  const opens = body.querySelectorAll('button');
+  opens[opens.length - 1]?.setAttribute('aria-pressed', 'true');
+};
+
 // 검사 한 건의 공통 진입점. 주소 검사(url-scan.js)도 받아 온 문서를 이 함수로 넘긴다
 // remote: { styles: 받아 온 바깥 스타일시트, fetch: 받아 온 범위, done: 결과를 받은 뒤 부를 함수 }
 // 저장을 켠 검사의 결과를 계정에 남기는 길. 서버가 켜진 빌드에서 로그인했을 때만 생긴다(save.js)
@@ -1031,12 +1154,40 @@ $('download-html').addEventListener('click', async () => {
 });
 $('copy-request').addEventListener('click', () => copyText(requestText(), status, '수정 요청서를 복사했습니다.'));
 
+// 인쇄용 보고서와 개선 보드는 같은 탭의 상세 결과를 읽는다. 대조한 줄은 따로 넘긴다(선택자 · 규칙만)
+const handOver = () => {
+  const rows = changes ? changes.rows.map((r) => ({ kind: r.kind, area: r.area, selector: r.selector })) : null;
+  return writeSession(SESSION_KEYS.compared, latest ? { scannedAt: latest.scannedAt, beforeAt: changes?.before.scannedAt ?? null, rows } : null);
+};
+for (const [id, path] of [['open-report', '/report/'], ['to-board', '/board/?import=1']]) {
+  $(id).addEventListener('click', () => {
+    if (!latest) return;
+    if (!handOver()) {
+      status.textContent = '브라우저 저장 공간이 막혀 있어 결과를 넘기지 못했습니다. HTML 보고서를 받아 주세요.';
+      return;
+    }
+    location.href = path;
+  });
+}
+$('download-badge').addEventListener('click', () => {
+  if (!latest) return;
+  const { score } = countsOf(latest);
+  download('a11y-lens-badge.svg', badgeSvg(score.score, score.grade), 'image/svg+xml');
+  status.textContent = score.score === null ? '검사를 모두 마치지 못해 점수 없는 배지를 받았습니다.' : `자동 검사 점수 ${score.score}점 배지를 받았습니다. 점수는 통과율이며 준수 인증이 아닙니다.`;
+});
+
+// 색각 시뮬레이션은 미리보기 프레임 바깥에서 입힌다. 검사한 문서와 측정값은 건드리지 않는다
+$('vision').addEventListener('change', () => {
+  frame.style.filter = $('vision').value ? `url(#vision-${$('vision').value})` : '';
+});
+
 showKind();
 // 주소 검사는 서버가 켜진 빌드에만 있다. 그 빌드는 이 표시를 달고, #kind-url 안에 입력 칸과 동의 창을 넣는다
 let homeAddress = '';
 if (document.querySelector('meta[name="a11y-lens-api"]')) {
   const account = import('/lib/api.js').then((api) => api.fetchMe()).catch(() => null);
-  import('/try/url-scan.js').then((m) => m.init({ start, inspect, prepareRunner }, account, homeAddress));
+  import('/try/url-scan.js').then((m) => m.init({ start, inspect, prepareRunner, listScanned }, account, homeAddress));
+  import('/try/share.js').then((m) => m.init(account, () => latest)).catch(() => {});
   import('/try/save.js').then((m) => m.init(account)).then((save) => { saver = save; });
   // 문이 준비되기 전에 넣은 ZIP 이 그냥 지나가지 않게, 모듈을 기다리는 문을 먼저 걸어 둔다
   const gate = import('/try/member.js').then((m) => m.init(account));
@@ -1054,6 +1205,17 @@ if (query.get('resume') !== '1' && KINDS.includes(requestedKind)) {
   if (requestedKind === 'sample' && query.get('view') === 'structure') {
     openSampleReview = true;
     runButton.click();
+  }
+  if (requestedKind === 'sample' && query.get('view') === 'compare') {
+    // 수정 전을 먼저 검사하고 이어서 수정 후를 검사해 네 갈래 대조까지 보여 준다
+    $('sample').value = 'before';
+    runButton.click();
+    const next = setInterval(() => {
+      if (busy || !latest) return;
+      clearInterval(next);
+      $('sample').value = 'after';
+      runButton.click();
+    }, 200);
   }
   const address = transfer.get('url');
   if (requestedKind === 'url' && address && document.getElementById('url')) {
