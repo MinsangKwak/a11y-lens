@@ -76,6 +76,32 @@ test('검색 도구의 소유 확인 값은 설정에 적은 것만 첫 화면�
   }
 });
 
+test('첫 화면은 구조화 데이터를 싣고, 사이트맵은 화면을 고친 날을 적는다', async () => {
+  const home = await read('dist/site-account/index.html');
+  const data = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(home)[1]);
+  const app = data['@graph'].find((item) => item['@type'] === 'WebApplication');
+  assert.equal(app.url, origin + '/');
+  assert.equal(app.description, /<meta name="description" content="([^"]*)"/.exec(home)[1]);
+  assert.deepEqual(app.offers, { '@type': 'Offer', price: '0', priceCurrency: 'KRW' });
+  assert.equal((await read('dist/site-account/guide/index.html')).includes('application/ld+json'), false);
+  const days = [...(await read('dist/site-account/sitemap.xml')).matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map((match) => match[1]);
+  for (const day of days) assert.match(day, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('검색에 싣는 화면의 제목과 설명은 화면마다 다르고 길이가 검색 결과에 맞는다', async () => {
+  const seen = new Map();
+  for (const path of PAGES.filter((page) => !PRIVATE.includes(page))) {
+    const html = await read(fileOf(path));
+    const title = /<title>([^<]*)<\/title>/.exec(html)[1];
+    const description = /<meta name="description" content="([^"]*)"/.exec(html)[1];
+    assert.ok(title.endsWith('A11y Lens'), path);
+    assert.ok(title.length <= 45, `${path} ${title.length}`);
+    assert.ok(description.length >= 20 && description.length <= 110, `${path} ${description.length}`);
+    assert.equal(seen.has(title), false, path);
+    seen.set(title, path);
+  }
+});
+
 test('배포하는 API 문서 원본은 서버 주소를 대표 주소로 적는다', async () => {
   assert.deepEqual(JSON.parse(await read('dist/site-account/developers/openapi.json')).servers.map((server) => server.url), [origin]);
   assert.deepEqual(JSON.parse(await read('site/developers/openapi.json')).servers.map((server) => server.url), ['/']);
