@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/lib/tools.css" />
+    <link rel="stylesheet" href="/lib/pages.css" />
+    <meta name="a11y-lens-api" content="on" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <script type="module" src="/shared/shared.js"></script>
+    <meta name="description" content="공유받은 웹 접근성 자동 검사 결과" />
+    <title>공유받은 검사 결과 · A11y Lens</title>
+  </head>
+  <body class="shell tool-page">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+<!-- @nav -->
+    <main id="main">
+      <header class="tool-heading" aria-labelledby="title">
+        <h1 id="title">공유받은 검사 결과</h1>
+        <p class="lead">다른 사람이 공유한 자동 검사 결과입니다. 읽기 전용이며 정해진 기간이 지나면 열리지 않습니다.</p>
+      </header>
+      <p id="shared-status" class="status" role="status" aria-live="polite">결과를 불러오는 중입니다…</p>
+      <div id="shared-empty" class="empty-state" hidden>
+        <h2>이 링크로는 결과를 볼 수 없습니다.</h2>
+        <p>주소가 잘렸거나, 기간이 지났거나, 만든 사람이 링크를 지웠습니다. 링크를 보낸 사람에게 새 링크를 요청해 주세요.</p>
+        <a class="cta" href="/try/">직접 검사해 보기</a>
+      </div>
+      <article id="paper" class="paper" aria-labelledby="shared-source" hidden>
+        <section class="cover">
+          <p class="cover-brand">검사한 화면</p>
+          <h2 id="shared-source" class="cover-title"></h2>
+          <dl class="cover-facts">
+            <div><dt>검사 시각</dt><dd id="shared-date"></dd></div>
+            <div><dt>검사 상태</dt><dd id="shared-state"></dd></div>
+            <div><dt>링크 만료</dt><dd id="shared-expires"></dd></div>
+          </dl>
+          <div id="shared-summary" class="cover-summary"></div>
+          <p class="cover-scope">공유된 결과에는 걸린 자리의 선택자 · 규칙 · 측정값만 있습니다. 화면의 글귀와 마크업은 들어 있지 않습니다. 키보드 조작, 스크린리더 안내, 대체 텍스트 내용의 적절성은 사람이 따로 확인해야 하며, 점수와 항목별 결과는 접근성 인증 심사의 판정이 아닙니다.</p>
+          <p id="shared-cut" class="cover-scope" hidden></p>
+        </section>
+        <div id="report-body" class="report-body"></div>
+        <footer class="report-foot"><p id="report-foot"></p></footer>
+      </article>
+    </main>
+<!-- @footer -->
+  </body>
+</html>

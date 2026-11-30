@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { renderApiIndex, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
+import { renderChanges } from './lib/changelog.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -100,7 +101,7 @@ const shareHtml = (html, here) => {
   return html.replace('  </head>', lines.map((line) => `    ${line}\n`).join('') + '  </head>');
 };
 if (!login) {
-  for (const dir of ['account', 'pricing', 'privacy', 'terms', 'developers', 'admin']) await rm(join(out, dir), { recursive: true, force: true });
+  for (const dir of ['account', 'pricing', 'privacy', 'terms', 'developers', 'admin', 'shared']) await rm(join(out, dir), { recursive: true, force: true });
 }
 for (const file of await readdir(out, { recursive: true })) {
   if (!file.endsWith('.html')) continue;
@@ -111,6 +112,13 @@ for (const file of await readdir(out, { recursive: true })) {
   const here = name === 'index.html' ? '/' : name.endsWith('/index.html') ? '/' + name.slice(0, -'index.html'.length) : null;
   const marked = here ? nav.replace(`href="${here}">`, `href="${here}" aria-current="page">`) : nav;
   if (name === 'try/index.html') html = html.replace('<!-- @rule-count -->', String(AXE_RULES.length));
+  // 변경 기록은 changes.json 한 벌에서 만들고, 지금 엔진의 버전은 core 의 package.json 에서 읽는다
+  if (name === 'changelog/index.html') {
+    const changes = JSON.parse(await readFile(join(root, 'site', 'changelog', 'changes.json'), 'utf8'));
+    const core = JSON.parse(await readFile(join(root, 'packages', 'core', 'package.json'), 'utf8'));
+    if (changes[0].version !== core.version) throw new Error(`변경 기록의 맨 위 버전(${changes[0].version})이 엔진 버전(${core.version})과 다릅니다.`);
+    html = html.replace('<!-- @engine-version -->', core.version).replace('<!-- @changes -->', renderChanges(changes));
+  }
   // API 문서는 OpenAPI 원본 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다
   if (name === 'developers/index.html') {
     const spec = JSON.parse(await readFile(join(root, 'site', 'developers', 'openapi.json'), 'utf8'));

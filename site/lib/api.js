@@ -101,7 +101,32 @@ export const fetchSource = async (id, bytes, chunkBytes) => {
 
 export const deleteFiles = async (id) => (await post('/api/files/delete', id ? { id } : {})).ok;
 
-export const finishScan = (scan, summary) => post('/api/scan-finish', { scan, summary }).catch(() => null);
+// 결과 수치를 남긴다. 재검사 목록에 있는 주소였으면 응답에 앞 점수와 이번 점수(watch)가 함께 온다
+export const finishScan = async (scan, summary) => {
+  try {
+    const res = await post('/api/scan-finish', { scan, summary });
+    const body = await jsonOf(res);
+    return { ok: res.ok && body?.result === true, watch: body?.watch ?? null };
+  } catch {
+    return { ok: false, watch: null };
+  }
+};
+
+// ── 사이트맵 · 공유 링크 · API 키 · 재검사 목록 ─────────────────────────────
+const answer = async (res) => ({ ok: res.ok, status: res.status, body: await jsonOf(res) });
+const getJson = async (path) => answer(await fetch(path));
+
+export const readSitemap = async (url, signal) => answer(await post('/api/sitemap', { url }, signal));
+export const shares = () => getJson('/api/shares');
+export const createShare = async (report, score, days) => answer(await post('/api/shares/create', { report, score, days }));
+export const deleteShares = async (id) => (await post('/api/shares/delete', id ? { id } : {})).ok;
+export const readShare = (token) => getJson(`/api/share?t=${encodeURIComponent(token)}`);
+export const keys = () => getJson('/api/keys');
+export const createKey = async (name) => answer(await post('/api/keys/create', { name }));
+export const revokeKey = async (id) => (await post('/api/keys/revoke', { id })).ok;
+export const watches = () => getJson('/api/watches');
+export const addWatch = async (host, path) => answer(await post('/api/watches/add', { host, path }));
+export const removeWatches = async (id) => (await post('/api/watches/remove', id ? { id } : {})).ok;
 
 // 문서나 스타일시트를 바이트로 받는다. 실패하면 { ok: false, status, body }
 const bytesFrom = async (path, payload, signal) => {

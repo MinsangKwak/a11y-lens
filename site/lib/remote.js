@@ -53,6 +53,9 @@ const FETCH = {
   'render-unavailable': '현재 클라우드 브라우저를 사용할 수 없습니다. 잠시 뒤 같은 주소로 다시 시도해 주세요.',
   'render-incomplete': '클라우드 브라우저에서 검사할 본문을 확인하지 못했습니다. 공개된 화면의 주소인지 확인해 주세요.',
   invalid: '사이트가 넘겨준 주소를 읽지 못했습니다.',
+  'sitemap-type': '사이트맵(XML)을 찾지 못했습니다. sitemap.xml 의 전체 주소를 넣어 주세요.',
+  'sitemap-index': '여러 사이트맵을 묶은 색인입니다. 그 안의 사이트맵 주소 하나를 직접 넣어 주세요.',
+  'sitemap-empty': '사이트맵에서 같은 사이트의 페이지 주소를 찾지 못했습니다.',
 };
 
 // 실패를 고칠 수 있는 말로 바꾼다. 서버는 이유의 이름만 주고 문장은 여기서 정한다
@@ -99,4 +102,21 @@ export const fetchNotes = (info) => {
   if (info.mode !== 'rendered' && info.scripts > 0) notes.push({ warn: false, text: `스크립트 ${info.scripts}개는 실행하지 않았습니다. 스크립트가 그리는 화면은 검사에 들어가지 않습니다.` });
   if (info.frames > 0) notes.push({ warn: false, text: `프레임 ${info.frames}개의 안쪽은 불러오지 않았습니다.` });
   return notes;
+};
+
+// 같은 주소의 앞 검사와 이번 검사의 수치를 견줘 한 줄로 말한다. 앞 기록이 없으면 그렇게 말한다.
+// 서버에는 수치만 있어 어느 자리가 달라졌는지는 알 수 없다 — 자리는 검사 화면의 비교에서 본다
+export const changeText = (before, after) => {
+  if (!after) return '–';
+  if (!before) return '앞선 기록 없음';
+  const parts = [];
+  const moved = (label, was, now) => {
+    if (!Number.isInteger(was) || !Number.isInteger(now) || was === now) return;
+    parts.push(`${label} ${was} → ${now}`);
+  };
+  moved('점수', before.score, after.score);
+  moved('명암비 미달', before.fail, after.fail);
+  moved('판단 불가', before.undeterminable, after.undeterminable);
+  moved('규칙 위반', before.issues, after.issues);
+  return parts.length ? parts.join(' · ') : '달라진 수치 없음';
 };

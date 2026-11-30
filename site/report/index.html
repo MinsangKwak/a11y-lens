@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/lib/tools.css" />
+    <link rel="stylesheet" href="/lib/pages.css" />
+    <script type="module" src="/report/report.js"></script>
+    <meta name="description" content="방금 마친 검사 결과를 표지가 있는 제출용 보고서로 만들어 PDF로 저장합니다" />
+    <title>제출용 보고서 · A11y Lens</title>
+  </head>
+  <body class="shell tool-page">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+<!-- @nav -->
+    <main id="main">
+      <header class="tool-heading no-print" aria-labelledby="title">
+        <h1 id="title">제출용 보고서</h1>
+        <p class="lead">방금 마친 검사 결과에 표지를 붙여 PDF로 저장하세요. 보고서는 이 브라우저에서 만들고 서버로 보내지 않습니다.</p>
+      </header>
+      <div id="report-empty" class="empty-state" hidden>
+        <h2>이 탭에 검사 결과가 없습니다.</h2>
+        <p>검사를 마친 뒤 결과 화면의 "PDF 리포트 만들기"를 누르면 여기에 나타납니다. 상세 결과는 같은 탭에만 남습니다.</p>
+        <a class="cta" href="/try/">검사 시작</a>
+      </div>
+      <section id="cover-form" class="no-print" aria-labelledby="cover-form-title" hidden>
+        <h2 id="cover-form-title">표지에 적을 내용</h2>
+        <p class="hint">적은 내용은 아래 표지에 바로 반영됩니다. 이 화면을 벗어나면 남지 않습니다. 비워 둔 칸은 표지에서 뺍니다.</p>
+        <div class="cover-fields">
+          <div class="field"><label for="in-title">보고서 제목</label><input id="in-title" type="text" maxlength="80" value="웹 접근성 자동 검사 보고서" autocomplete="off" /></div>
+          <div class="field"><label for="in-to">제출처</label><input id="in-to" type="text" maxlength="80" autocomplete="off" /></div>
+          <div class="field"><label for="in-by">작성자</label><input id="in-by" type="text" maxlength="80" autocomplete="off" /></div>
+          <div class="field"><label for="in-no">문서 번호</label><input id="in-no" type="text" maxlength="40" autocomplete="off" /></div>
+        </div>
+        <div class="row-actions">
+          <button id="print" type="button">PDF로 저장 (인쇄)</button>
+          <a class="cta quiet" href="/try/?resume=1">결과 화면으로 돌아가기</a>
+        </div>
+        <p class="hint">인쇄 창의 대상에서 "PDF로 저장"을 고르세요. 머리글과 바닥글을 끄면 주소가 찍히지 않습니다.</p>
+        <p id="print-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+      <article id="paper" class="paper" aria-labelledby="cover-title" hidden>
+        <section class="cover">
+          <p class="cover-brand">A11y Lens</p>
+          <h2 id="cover-title" class="cover-title"></h2>
+          <dl class="cover-facts">
+            <div><dt>검사한 화면</dt><dd id="cover-source"></dd></div>
+            <div><dt>검사 시각</dt><dd id="cover-date"></dd></div>
+            <div><dt>검사 상태</dt><dd id="cover-status"></dd></div>
+            <div id="row-to" hidden><dt>제출처</dt><dd id="cover-to"></dd></div>
+            <div id="row-by" hidden><dt>작성자</dt><dd id="cover-by"></dd></div>
+            <div id="row-no" hidden><dt>문서 번호</dt><dd id="cover-no"></dd></div>
+          </dl>
+          <div id="cover-summary" class="cover-summary"></div>
+          <p class="cover-scope">이 보고서는 자동 검사가 본 범위만 다룹니다. 키보드 조작, 스크린리더 안내, 대체 텍스트 내용의 적절성은 사람이 따로 확인해야 하며, 점수와 항목별 결과는 접근성 인증 심사의 판정이 아닙니다.</p>
+        </section>
+        <div id="report-body" class="report-body"></div>
+        <footer class="report-foot"><p id="report-foot"></p></footer>
+      </article>
+    </main>
+<!-- @footer -->
+  </body>
+</html>
