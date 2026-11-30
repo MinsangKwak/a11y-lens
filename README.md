@@ -27,6 +27,37 @@ A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 수정 요청
 
 주소 검사 기록에는 호스트·경로와 집계 수치를 저장합니다. 파일 검사에서 로그인한 이용자가 원본 저장에 따로 동의한 경우에는 파일도 계정에 보관합니다. 계정에 남은 기록과 이 브라우저의 작업 기록은 각각 삭제할 수 있습니다. [보관 한도와 삭제 절차](docs/DEPLOY.md)
 
+## 구조와 설계
+
+```mermaid
+flowchart LR
+  subgraph 브라우저
+    page[검사 화면<br>site/]
+    frame[샌드박스 프레임<br>대상 문서 해석]
+    engine[판정 엔진<br>packages/core]
+    page --> frame --> engine
+  end
+  subgraph Cloudflare
+    assets[정적 자산]
+    worker[Worker<br>/api/*]
+    render[Browser Run<br>동적 화면 렌더링]
+    worker --> render
+  end
+  db[(Supabase PostgreSQL<br>RLS · DB 함수)]
+  cli[명령줄 도구<br>packages/cli] --> engine
+  page -- 화면 --> assets
+  page -- 로그인 · 주소 검사 · 기록 --> worker
+  worker -- 이용자 세션 --> db
+```
+
+- **판정은 브라우저에서 합니다.** 서버는 주소 검사에 쓸 문서를 바이트로 전달하고, 판정 결과 중 집계 수치만 받습니다. HTML·ZIP 원본은 이용자가 계정 저장을 켜고 동의했을 때만 서버로 갑니다.
+- **대상 문서는 실행하지 않습니다.** 출처가 없는 샌드박스 프레임에서 해석하고, 대상의 스크립트와 이벤트 핸들러를 막습니다.
+- **서버는 비밀 키를 갖지 않습니다.** Worker는 공개 키와 이용자의 세션으로만 DB에 접근하고, 계정 간 격리는 RLS 정책과 DB 함수가 맡습니다.
+- **주소 검사는 공개 주소만 엽니다.** 도메인·포트·DNS 응답을 확인하고 리다이렉트마다 다시 확인합니다. 사용량은 문서를 받은 뒤에만 차감합니다.
+- **판정할 수 없는 자리는 추정하지 않습니다.** 단색으로 정할 수 없는 배경은 `undeterminable`로 따로 셉니다.
+
+API의 요청·응답 형식은 [OpenAPI 3.1 문서](site/developers/openapi.json)에 있고, 배포한 사이트의 [API 문서](https://a11y-lens.kmsdevwork.workers.dev/developers/) 화면은 빌드할 때 이 파일에서 만듭니다. 문서의 길·메서드·오류 값이 Worker와 같은지는 `scripts/test/api-docs.test.mjs`가 대조합니다. 설계 판단을 풀어 쓴 글은 [만든 방식](https://a11y-lens.kmsdevwork.workers.dev/about/)에 있습니다.
+
 ## 프로젝트 구조
 
 | 경로 | 역할 |
@@ -36,6 +67,17 @@ A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 수정 요청
 | `worker/` · `db/` | Cloudflare Worker의 주소 검사·로그인 API와 Supabase의 계정별 사용량·보관 정책입니다. |
 | `packages/cli/` | Playwright로 여러 URL을 실제 브라우저에서 검사하고 JSON 보고서를 만드는 명령줄 도구입니다. |
 | `scripts/` | 웹 빌드, 로컬 서버와 자동 검증입니다. |
+
+## 검증
+
+| 대상 | 방법 |
+| --- | --- |
+| 판정 엔진·CLI | 기준 경계 바로 위·아래 사례를 쌍으로 둔 단위 테스트 (`pnpm verify`) |
+| Worker API | 내부 주소 차단, 한도, 동시 요청, 렌더링 실패 시 사용량을 모의 서버로 확인 (`pnpm site:test`) |
+| 웹 화면 | 로그인을 켠 빌드와 끈 빌드를 각각 만들어 Playwright로 주요 흐름을 조작 (`pnpm site:test`) |
+| DB | 테스트용 PostgreSQL에서 실제 SQL로 한도·보관·계정 간 격리·삭제를 확인 (`db/test/web.test.sql`) |
+| API 문서 | OpenAPI 문서와 Worker의 길·메서드·오류 값·한도를 대조 (`pnpm site:test`) |
+| 사이트 자체 | 빌드한 화면을 이 저장소의 CLI로 검사 |
 
 ## 로컬 실행
 
