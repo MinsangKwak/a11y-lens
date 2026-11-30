@@ -28,6 +28,9 @@
           <a href="#decisions">설계 판단</a>
           <a href="#verify">검증</a>
           <a href="#limits">한계</a>
+<!-- @author -->
+          <a href="#author">만든 사람</a>
+<!-- @/author -->
         </nav>
         <div class="guide-copy">
           <section aria-labelledby="problem">
@@ -111,6 +114,29 @@
               <li>화면은 밝은 테마만 제공합니다.</li>
             </ul>
           </section>
+
+<!-- @author -->
+          <section aria-labelledby="author">
+            <h2 id="author">만든 사람</h2>
+<!-- @author:name -->
+            <p><strong>{name}</strong></p>
+<!-- @author:role -->
+            <p>{role}입니다. 이 도구의 기획, 화면, 서버, 검증을 맡았습니다.</p>
+<!-- @/author:role -->
+<!-- @/author:name -->
+            <ul class="plain">
+<!-- @author:email -->
+              <li>이메일 <a href="mailto:{email}">{email}</a></li>
+<!-- @/author:email -->
+<!-- @author:portfolio -->
+              <li>포트폴리오 <a href="{portfolio}" rel="noopener">{portfolio}</a></li>
+<!-- @/author:portfolio -->
+<!-- @author:github -->
+              <li>GitHub <a href="{github}" rel="noopener">{github}</a></li>
+<!-- @/author:github -->
+            </ul>
+          </section>
+<!-- @/author -->
         </div>
       </div>
     </main>

@@ -36,13 +36,34 @@ await cp(join(root, 'site'), out, { recursive: true });
 const sharedStyles = ['assets/fonts.css', 'site.css', 'lib/entry.css'];
 const sheets = await Promise.all(sharedStyles.map((file) => readFile(join(out, file), 'utf8')));
 await writeFile(join(out, 'site.css'), sheets.join('\n'));
+// 만든 사람 소개와 문의 이메일은 site/author.json 한 곳에서 받는다. 비어 있는 값은 그 문장째 싣지 않는다 —
+// 정해지지 않은 연락처를 "등록 예정" 같은 자리표시로 내보내지 않으려는 것이다
+const author = JSON.parse(await readFile(join(root, 'site', 'author.json'), 'utf8'));
+const escapeHtml = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const email = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(author.email ?? '') ? author.email : '';
+const httpsUrl = (raw) => {
+  try { return new URL(raw).protocol === 'https:' ? new URL(raw).href : ''; } catch { return ''; }
+};
+const authorHtml = (html) => {
+  const filled = { name: author.name?.trim(), role: author.role?.trim(), email, portfolio: httpsUrl(author.portfolio), github: httpsUrl(author.github) };
+  let out = html;
+  for (const [key, value] of Object.entries(filled)) {
+    // <!-- @author:email -->…<!-- @/author:email --> 는 값이 있을 때만 남기고, 안의 {email} 을 값으로 바꾼다
+    const part = new RegExp(`[ \\t]*<!-- @author:${key} -->\\n?([\\s\\S]*?)[ \\t]*<!-- @/author:${key} -->\\n?`, 'g');
+    out = out.replace(part, value ? (_, inner) => inner.replaceAll(`{${key}}`, escapeHtml(value)) : '');
+  }
+  // 이름이 없으면 소개 묶음 전체를 뺀다
+  const whole = /[ \t]*<!-- @author -->\n?([\s\S]*?)[ \t]*<!-- @\/author -->\n?/g;
+  return out.replace(whole, filled.name ? '$1' : '');
+};
 // 메뉴는 한 벌만 두고 빌드에서 페이지마다 끼운다. 페이지마다 손으로 복사하면 메뉴를 하나 더할 때 한 곳을 빠뜨린다
 // 현재 위치(aria-current)는 페이지 주소로 정한다. 스크립트 없이도 읽히도록 빌드 시점에 넣는다
 const nav = await readFile(join(root, 'site', '_partials', 'nav.html'), 'utf8');
 const footer = await readFile(join(root, 'site', '_partials', 'footer.html'), 'utf8');
 await rm(join(out, '_partials'), { recursive: true, force: true });
+await rm(join(out, 'author.json'), { force: true });
 if (!login) {
-  for (const dir of ['account', 'pricing', 'privacy', 'terms', 'developers']) await rm(join(out, dir), { recursive: true, force: true });
+  for (const dir of ['account', 'pricing', 'privacy', 'terms', 'developers', 'admin']) await rm(join(out, dir), { recursive: true, force: true });
 }
 for (const file of await readdir(out, { recursive: true })) {
   if (!file.endsWith('.html')) continue;
@@ -58,7 +79,7 @@ for (const file of await readdir(out, { recursive: true })) {
     const spec = JSON.parse(await readFile(join(root, 'site', 'developers', 'openapi.json'), 'utf8'));
     html = html.replace('<!-- @api-version -->', spec.info.version).replace('<!-- @api-index -->', renderApiIndex(spec)).replace('<!-- @api-reference -->', renderApiReference(spec)).replace('<!-- @api-schemas -->', renderSchemas(spec));
   }
-  html = gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
+  html = authorHtml(gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer)));
   if (login) {
     // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
     if (!html.includes('href="/lib/account.css"')) {

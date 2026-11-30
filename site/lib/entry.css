@@ -90,6 +90,8 @@
 .masthead-menu summary::after { display: none; }
 .site-footer { margin-top: auto; border-top: 1px solid var(--line); }
 .site-footer-inner { justify-content: space-between; min-height: 6rem; padding-block: 1rem; }
+.site-footer-by { color: var(--dim); font-size: .875rem; }
+.site-footer-by a { color: var(--fg); }
 .site-footer strong { color: var(--fg); font-family: var(--font-serif); font-size: 1.0625rem; letter-spacing: -.015em; }
 .site-footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem 1.1rem; }
 .site-footer-links #motion-toggle { min-width: 7.5em; justify-content: start; }
