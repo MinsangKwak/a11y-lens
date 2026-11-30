@@ -129,7 +129,7 @@ test('켜진 빌드: 처리방침 · 약관이 열리고 푸터와 로그인 화
   for (const href of await page.locator('.guide-index a').evaluateAll((links) => links.map((a) => a.getAttribute('href')))) {
     assert.equal(await page.locator(`h2${href}`).count(), 1, href);
   }
-  assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
+  assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src https:\/\/\*\.google-analytics\.com [^;']*$/);
   await page.click('.site-footer a[href="/terms/"]');
   await page.waitForURL('**/terms/');
   assert.equal(await page.locator('h1').innerText(), '이용약관');
@@ -147,7 +147,7 @@ test('켜진 빌드: 처리방침 · 약관이 열리고 푸터와 로그인 화
 test('파일을 고르는 페이지는 로그인이 켜져도 서버와 통신하지 않는다', async () => {
   const { page, errors } = await open(on.base, '/reference/');
   const before = world.calls.length;
-  assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src 'none'/);
+  assert.match(await page.locator('meta[http-equiv]').getAttribute('content'), /connect-src https:\/\/\*\.google-analytics\.com [^;']*$/);
   assert.equal(await (await usage(page)).isVisible(), true, '사용량은 남겨 둔 값으로 그린다');
   await page.waitForTimeout(300);
   assert.equal(world.calls.length, before);
@@ -425,4 +425,81 @@ test('머리: 화면을 옮겨도 로고와 메뉴가 같은 자리에 있다', 
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter), 'stable');
     await page.close();
   }
+});
+
+test('방문 분석: 동의하기 전에는 구글을 부르지 않고, 동의한 뒤에만 부르며 푸터에서 거둘 수 있다', async () => {
+  const context = await browser.newContext();
+  const asked = [];
+  await context.route(/google(tagmanager|-analytics)\.com/, (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+  });
+  const { page, errors } = await open(on.base, '/try/?kind=sample#secret', context);
+  const banner = page.locator('#analytics-consent');
+  await banner.waitFor();
+  assert.equal(asked.length, 0, '묻는 동안에는 부르지 않는다');
+  // 초점을 빼앗지 않고, 건너뛰기 링크 다음에 닿는다
+  assert.equal(await page.evaluate(() => document.activeElement.closest('#analytics-consent')), null);
+  await page.focus('.skip');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.closest('#analytics-consent') !== null), true);
+  // 창이 본문 끝을 가리지 않게 그 높이만큼 아래를 비운다
+  assert.equal(await page.evaluate(() => parseFloat(document.body.style.paddingBottom) >= document.getElementById('analytics-consent').offsetHeight), true);
+  await banner.getByRole('button', { name: '동의하지 않음' }).click();
+  assert.equal(await banner.count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
+  await page.goto(on.base + '/guide/');
+  await page.locator('#analytics-toggle').waitFor();
+  assert.equal(await banner.count(), 0, '거절은 기억한다');
+  assert.equal(asked.length, 0);
+
+  // 푸터에서 다시 열어 동의한다
+  await page.click('#analytics-toggle');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'analytics-title');
+  assert.match(await banner.innerText(), /지금은 동의하지 않은 상태입니다/);
+  await banner.getByRole('button', { name: '동의', exact: true }).click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'analytics-toggle');
+  await page.waitForFunction(() => document.querySelector('script[src*="googletagmanager.com/gtag/js"]'));
+  assert.match(asked[0], /^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-[A-Z0-9]+$/);
+  // 주소의 물음표 · 샵 뒤는 떼고 알린다
+  await page.evaluate(() => { history.replaceState(null, '', '/guide/?from=mail#data'); location.assign('/try/?kind=sample#secret'); });
+  await page.waitForURL('**/try/**');
+  await page.waitForFunction(() => window.dataLayer);
+  const config = await page.evaluate(() => [...window.dataLayer].map((entry) => [...entry]).find((entry) => entry[0] === 'config')[2]);
+  assert.equal(config.page_location, on.base + '/try/');
+  assert.equal(config.page_referrer, on.base + '/guide/');
+  assert.equal(config.allow_google_signals, false);
+
+  // 동의를 거두면 쿠키를 지우고 다음 화면부터 부르지 않는다
+  await page.evaluate(() => { document.cookie = '_ga=GA1.1.1.1; path=/'; document.cookie = '_ga_TEST=GS1.1; path=/'; });
+  await page.click('#analytics-toggle');
+  await banner.getByRole('button', { name: '동의하지 않음' }).click();
+  assert.equal(await page.evaluate(() => document.cookie.includes('_ga')), false);
+  const before = asked.length;
+  await page.goto(on.base + '/contrast/');
+  await page.locator('#analytics-toggle').waitFor();
+  assert.equal(asked.length, before);
+
+  // 본인 기록 화면에는 코드가 없어 설정 단추도 나오지 않는다
+  await page.goto(on.base + '/history/');
+  assert.equal(await page.locator('meta[name="a11y-lens-ga"]').count(), 0);
+  assert.equal(await page.locator('#analytics-toggle').isVisible(), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('방문 분석: 작은 화면에서도 동의 창이 가로로 넘치지 않고, 추적 거부 신호가 있으면 묻지 않는다', async () => {
+  const small = await browser.newContext({ viewport: { width: 360, height: 700 } });
+  const page = await small.newPage();
+  await page.goto(on.base + '/');
+  await page.locator('#analytics-consent').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await small.close();
+  const quiet = await browser.newContext();
+  await quiet.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }));
+  const calm = await quiet.newPage();
+  await calm.goto(on.base + '/');
+  await calm.locator('#analytics-toggle').waitFor();
+  assert.equal(await calm.locator('#analytics-consent').count(), 0);
+  await quiet.close();
 });

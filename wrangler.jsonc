@@ -24,6 +24,9 @@
     // 사이트의 대표 주소. 빌드가 canonical · 링크 미리보기 · sitemap · robots 에 쓰고, Worker 는 workers.dev 로 온 요청을 이 주소로 옮긴다.
     // 도메인을 바꾸면 이 줄과 Supabase 의 Site URL · Redirect URLs 를 함께 고친다(docs/DEPLOY.md)
     "SITE_ORIGIN": "https://a11y-lens.minsangkwak.com",
+    // Google Analytics 4 측정 ID. 공개해도 되는 값이다. 비우면 빌드가 동의 창과 분석 코드를 통째로 뺀다.
+    // 동의한 방문자에게만 불러오고, 내 계정 · 최근 작업 · 운영 현황 · 공유받은 결과에는 넣지 않는다(scripts/build-site.mjs)
+    "GA_MEASUREMENT_ID": "G-Y4R7R52LQK",
     // 검색 도구의 소유 확인 값. 네이버 서치어드바이저의 meta content 값과 다음 웹마스터도구가 주는 robots.txt 줄의 값을 적는다. 비우면 싣지 않는다
     "NAVER_SITE_VERIFICATION": "47e3a9dea88cf8342e289031075ca7b1b6cd1fa2",
     "DAUM_WEBMASTER_PIN": "",
