@@ -19,6 +19,8 @@ pnpm site:test
 | `psql -d webtest -f db/test/web.test.sql` | 빈 테스트용 PostgreSQL에서 실제 웹 SQL의 사용량 한도, 보관, 계정 간 격리와 삭제 동작 |
 | `psql -d webextras -f db/test/web-extras.test.sql` | 새 DB에서 공유 링크·API 키·재검사 목록의 한도, 만료, 격리와 삭제 동작 |
 
+두 명령에는 속성 테스트가 들어 있습니다. 씨앗이 고정되어 결과가 매번 같고, 실패하면 씨앗과 입력을 출력합니다. `PROP_SEED`와 `PROP_RUNS`로 씨앗과 횟수를 바꿉니다. 확인하는 성질은 [불변 조건 문서](INVARIANTS.md)에 있습니다.
+
 브라우저 테스트는 로컬 서버를 열고 모의 인증 서버와 검사 대상을 사용합니다. 배포 환경의 OAuth 콜백과 보관 작업은 [운영 확인 절차](DEPLOY.md)로 확인합니다.
 
 ### 주소 검사 부하·실패 회귀
