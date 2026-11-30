@@ -1,23 +1,42 @@
     <footer class="site-footer">
       <div class="site-footer-inner">
-        <strong>A11y Lens</strong>
-<!-- @author:name -->
-        <span class="site-footer-by">만든 사람 <a href="/about/#author">{name}</a></span>
-<!-- @/author:name -->
+        <div class="site-footer-intro">
+          <p class="site-footer-brand">A11y Lens</p>
+          <p class="site-footer-guide">읽기 어려운 글자와 접근성 오류를 찾고, 수정 전후의 화면을 비교하는 검사 도구입니다.</p>
+        </div>
         <div class="site-footer-links">
-          <a href="/guide/#scope">검사 범위</a>
-          <a href="/guide/#data">데이터 처리</a>
-          <a href="/guide/#records">기록 관리</a>
-          <a href="/demo/">데모</a>
-          <a href="/changelog/">변경 기록</a>
-          <a href="/about/">만든 방식</a>
+          <div>
+            <h2 id="footer-guide">검사 안내</h2>
+            <ul>
+              <li><a href="/guide/#scope">검사 범위</a></li>
+              <li><a href="/guide/#data">데이터 처리</a></li>
+              <li><a href="/guide/#records">기록 관리</a></li>
+              <li><a href="/demo/">데모</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2 id="footer-service">서비스</h2>
+            <ul>
+              <li><a href="/about/">만든 방식</a></li>
+              <li><a href="/changelog/">변경 기록</a></li>
 <!-- @login -->
-          <a href="/developers/">API 문서</a>
-          <a href="/terms/">이용약관</a>
-          <a href="/privacy/">개인정보 처리방침</a>
-          <button id="analytics-toggle" type="button" aria-haspopup="true" hidden>방문 분석 설정</button>
+              <li><a href="/developers/">API 문서</a></li>
+              <li><a href="/terms/">이용약관</a></li>
+              <li><a href="/privacy/">개인정보 처리방침</a></li>
 <!-- @/login -->
-          <button id="motion-toggle" type="button" aria-pressed="false" hidden>움직임 끄기</button>
+            </ul>
+          </div>
+        </div>
+        <div class="site-footer-meta">
+<!-- @author:name -->
+          <span class="site-footer-by">제작 <a href="/about/#author">{name}</a></span>
+<!-- @/author:name -->
+          <span class="site-footer-settings">
+<!-- @login -->
+            <button id="analytics-toggle" type="button" aria-haspopup="true" hidden>방문 분석 설정</button>
+<!-- @/login -->
+            <button id="motion-toggle" type="button" aria-pressed="false" hidden>움직임 끄기</button>
+          </span>
         </div>
       </div>
     </footer>
