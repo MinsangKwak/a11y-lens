@@ -392,6 +392,8 @@ test('만든 사람: 이름 없이 GitHub 주소만 만든 방식과 푸터에 �
     for (const path of ['/', '/about/']) {
       const { page, errors } = await open(base, path);
       assert.equal(await page.locator(`.site-footer-by a[href="${author.github}"]`).count(), 1);
+      // 틀린 부분을 알릴 문의 링크는 화면마다 푸터에 있다
+      assert.equal(await page.locator(`.site-footer-report a[href="mailto:${author.email}"]`).count(), 1);
       // 이름은 화면 글자에도, 검색 엔진용 자료에도 싣지 않는다
       assert.equal((await page.content()).includes(author.name), false);
       assert.equal(/\{[a-z]+\}|<!-- @/.test(await page.content()), false);
