@@ -15,6 +15,17 @@ const STATUSES = ['complete', 'partial', 'failed', 'limited'];
 export const SHARE_MAX_ITEMS = 200;
 export const SHARE_MAX_BYTES = 60000;
 
+// DB 가 재는 길이. jsonb 는 글자로 바뀔 때 쌍점과 쉼표 뒤에 빈칸을 하나씩 넣는다.
+// JSON.stringify 길이만 보면 Worker 는 통과시키고 DB 가 거절해 "너무 큽니다" 대신 서버 오류로 보인다
+export const storedLength = (value) => {
+  const gaps = (v) => {
+    if (!v || typeof v !== 'object') return 0;
+    const items = Array.isArray(v) ? v : Object.values(v);
+    return (Array.isArray(v) ? 0 : items.length) + Math.max(0, items.length - 1) + items.reduce((n, item) => n + gaps(item), 0);
+  };
+  return JSON.stringify(value).length + gaps(value);
+};
+
 // 속성값이 들어갈 수 있는 선택자는 자리를 가린다. 읽을 수 없는 꼴이면 빈 글자를 돌려준다
 export const safeLocation = (value, max = 700) => {
   const path = String(value || '').replace(/\[[^\[\]]*\]/g, '[속성]');
@@ -34,7 +45,8 @@ const nameOf = (raw) => {
       source = target.host + target.pathname;
     } catch { /* 주소로 읽지 못하면 source 를 쓴다 */ }
   }
-  return [...source.split(/[?#]/, 1)[0].replace(/[\u0000-\u001f\u007f]/g, '')].slice(0, 200).join('').trim() || '검사 화면';
+  // 주소에 적힌 계정(user:pw@)도 뺀다. 공유 링크는 로그인 없이 읽힌다
+  return [...source.split(/[?#]/, 1)[0].replace(/^([a-z][a-z0-9+.-]*:\/\/)[^\/@]*@/i, '$1').replace(/[\u0000-\u001f\u007f]/g, '')].slice(0, 200).join('').trim() || '검사 화면';
 };
 
 const issuesOf = (list) => (Array.isArray(list) ? list : []).filter((i) => i && RULE.test(String(i.rule ?? ''))).slice(0, SHARE_MAX_ITEMS).map((i) => ({
@@ -64,9 +76,12 @@ export const slimReport = (raw) => {
       ratio: num(f.ratio, 1, 21), required: num(f.required, 1, 21) ?? 4.5, fg: color(f.fg), bg: color(f.bg),
     })),
     // 줄인 뒤에도 건수는 원래 값으로 남긴다. 잘린 목록이 전부인 것처럼 보이면 안 된다
+    // 이미 줄인 보고서를 다시 받으면 목록은 잘려 있다. 적혀 있던 건수가 더 크면 그 값을 지킨다.
+    // 화면이 줄여 보낸 것을 Worker 가 한 번 더 줄이므로, 다시 세기만 하면 200건을 넘는 결과의 건수가 200 으로 바뀐다
     counts: {
-      fail: int(findings.filter((f) => f.verdict === 'fail').length),
-      undeterminable: int(findings.filter((f) => f.verdict === 'undeterminable').length),
+      fail: Math.max(int(findings.filter((f) => f.verdict === 'fail').length), int(raw.counts?.fail)),
+      // 모르는 판정은 목록에서 직접 확인으로 바꾼다. 건수도 같은 기준으로 세야 목록과 어긋나지 않는다
+      undeterminable: Math.max(int(findings.filter((f) => pick(f.verdict, VERDICTS, 'undeterminable') === 'undeterminable').length), int(raw.counts?.undeterminable)),
     },
     axe: null,
   };
