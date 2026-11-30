@@ -23,7 +23,7 @@
   background: url('/assets/heritage-lines.svg') right bottom / contain no-repeat;
   pointer-events: none;
 }
-.tool-heading .status { grid-column: 2; margin: 0; }
+.tool-heading .status { position: relative; grid-column: 2; justify-self: start; margin: 0; background: var(--surface); }
 .tool-details { margin-block: 1.5rem 0; max-width: 52rem; border-block: 1px solid var(--line); }
 .tool-details > summary, .numbers > summary, .disclose > summary {
   display: list-item;
