@@ -50,7 +50,7 @@ Workers Builds의 루트는 저장소 루트, Worker 이름은 `wrangler.jsonc`�
 | API 키 | 키는 Worker가 만들어 한 번만 보여 주고 DB에는 지문과 앞 9글자만 둡니다. `/api/v1/…`은 쿠키를 보지 않고 `Authorization: Bearer` 키로만 확인하며 읽기 전용입니다. |
 | 재검사 목록 | 호스트·경로와 마지막 두 번의 점수만 둡니다. 서버가 예약 실행하거나 메일을 보내지 않습니다. 일주일이 지나면 화면이 알리고 이용자가 직접 다시 검사합니다. Cron Trigger와 메일 발송 서비스를 쓰지 않으므로 추가 비용이 없습니다. |
 | 보고서·개선 보드·지난 검사 비교 | 서버를 쓰지 않습니다. 제출용 보고서(`/report/`)는 같은 탭의 결과를 브라우저 인쇄로 PDF로 만듭니다. 개선 보드(`/board/`)와 주소별 지난 검사의 지문·점수는 이 브라우저의 `localStorage`에만 둡니다. |
-| 변경 기록 | `/changelog/`는 빌드가 `site/changelog/changes.json`에서 만듭니다. 판정·점수·수집 범위가 달라지면 `packages/core/package.json`의 버전을 올리고 맨 위에 기록을 더합니다. 두 버전이 다르면 빌드가 멈춥니다. |
+| 변경 기록 | `/changelog/`는 빌드가 `site/changelog/changes.json`에서 만듭니다. 판정·점수·수집 범위가 달라지면 `packages/core/package.json`의 버전을 올리고 맨 위에 기록을 더합니다. 버전은 날짜당 한 번만 올립니다. 같은 날 다시 바꾸면 버전은 그대로 두고 그날 기록의 항목에 이어 적습니다. API 문서 판(`site/developers/openapi.json`의 `info.version`)도 날짜 하나로 적고 같은 날에는 올리지 않습니다. 두 버전이 다르거나 같은 날짜·같은 버전의 기록이 둘이면 빌드가 멈춥니다. |
 | 계정 정리 | `/account/`에서 기록별 삭제, 저장한 원본 내려받기·삭제, 계정 삭제가 가능합니다. 계정별 기록에는 사용자의 ID와 현재 세션을 확인하는 DB 정책을 적용합니다. |
 | 방문 집계 | Worker가 화면 요청을 날짜·화면 경로·유입 표시(`direct`, `internal`, `ref:호스트`, 주소의 `from` 값)별 횟수로만 셉니다. 이 집계는 화면의 스크립트 없이 서버에서 하며 IP·쿠키·브라우저 정보·계정은 쓰지 않습니다. 검색 로봇과 링크 미리보기는 제외합니다. 검사 기록이 생길 때마다 날짜별 건수도 따로 올려, 기록이 30일 뒤 지워져도 추이가 남습니다. 두 집계는 400일 뒤 삭제합니다. `wrangler.jsonc`의 `run_worker_first`와 `worker/lib/visits.js`의 `PAGES`는 같은 목록을 유지합니다. |
 | 방문 분석(GA4) | `wrangler.jsonc`의 `GA_MEASUREMENT_ID`가 있고 로그인을 켠 빌드에서만 들어갑니다. 빌드가 대상 화면에 측정 ID와 `/lib/analytics.js`를 넣고 그 화면의 CSP에 Google Analytics 주소를 더합니다. 동의 창에서 동의한 브라우저에서만 `gtag.js`를 불러오고, 주소의 `?`·`#` 뒤는 떼고 보냅니다. `/account/`, `/history/`, `/admin/`, `/shared/`에는 넣지 않습니다. 수집 범위를 바꾸면 처리방침의 "방문 분석"을 함께 고칩니다. |

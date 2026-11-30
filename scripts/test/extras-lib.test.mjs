@@ -151,7 +151,7 @@ test('보고서 모형은 점수와 KWCAG 표를 싣고, 일부만 마친 검사
   assert.equal(partial.sections.find((s) => s.title.startsWith('KWCAG')).table.rows.find((row) => row[0] === '7.3.2')[3], '검사하지 않음');
 });
 
-test('변경 기록: 맨 위가 엔진 버전과 같고, 모양이 틀리거나 순서가 뒤집힌 기록은 빌드를 멈춘다', async () => {
+test('변경 기록: 맨 위가 엔진 버전과 같고, 모양이 틀리거나 순서가 뒤집히거나 같은 날 버전을 두 번 올린 기록은 빌드를 멈춘다', async () => {
   const read = async (path) => JSON.parse(await readFile(new URL(`../../${path}`, import.meta.url), 'utf8'));
   const changes = await read('site/changelog/changes.json');
   assert.equal(changes[0].version, (await read('packages/core/package.json')).version);
@@ -165,6 +165,10 @@ test('변경 기록: 맨 위가 엔진 버전과 같고, 모양이 틀리거나 
   const newer = { ...older, version: '1.1.0', date: '2026-01-02' };
   assert.doesNotThrow(() => checkChanges([newer, older]));
   assert.throws(() => checkChanges([older, newer]), /새 기록이 위에/);
+  // 버전은 날짜당 한 번만 올린다. 같은 날짜나 같은 버전의 기록이 둘이면 멈춘다
+  assert.throws(() => checkChanges([{ ...newer, version: '1.2.0' }, newer, older]), /날짜당 한 번/);
+  assert.throws(() => checkChanges([newer, { ...older, version: '1.1.0' }]), /기록이 둘/);
+  assert.equal(new Set(changes.map((entry) => entry.date)).size, changes.length);
   const built = await readFile(new URL('../../dist/site/changelog/index.html', import.meta.url), 'utf8');
   assert.equal(/<!-- @/.test(built), false);
   assert.ok(built.includes(`엔진 ${changes[0].version}`));
