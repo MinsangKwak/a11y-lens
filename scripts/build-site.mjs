@@ -16,6 +16,17 @@ const wrangler = await readFile(join(root, 'wrangler.jsonc'), 'utf8');
 const setting = (name) => new RegExp(`"${name}"\\s*:\\s*"([^"]*)"`).exec(wrangler)?.[1] ?? '';
 const login = process.env.SITE_LOGIN ? process.env.SITE_LOGIN === 'on' : Boolean(setting('SUPABASE_URL') && setting('SUPABASE_PUBLISHABLE_KEY'));
 const out = join(root, 'dist', process.env.SITE_OUT || 'site');
+// 사이트의 대표 주소. wrangler.jsonc 의 SITE_ORIGIN 한 곳에서 받아 canonical · 링크 미리보기 · sitemap · robots · API 문서에 쓴다.
+// 비어 있으면 그 표시들을 싣지 않는다 — 주소가 바뀌면 그 한 줄만 고친다
+const origin = (() => {
+  try {
+    const url = new URL(process.env.SITE_ORIGIN ?? setting('SITE_ORIGIN'));
+    return url.protocol === 'https:' ? url.origin : '';
+  } catch { return ''; }
+})();
+// 검색에 싣지 않는 화면. 로그인한 본인의 기록과 운영 수치라 검색 결과에 나올 이유가 없다
+const PRIVATE_PAGES = ['/account/', '/history/', '/admin/'];
+const SHARE_IMAGE = '/assets/share.png';
 
 // <!-- @login --> … <!-- @/login --> 는 켜진 빌드에만, @nologin 은 꺼진 빌드에만 남긴다
 const block = (name) => new RegExp(`[ \\t]*<!-- @${name} -->\\n?([\\s\\S]*?)[ \\t]*<!-- @/${name} -->\\n?`, 'g');
@@ -62,6 +73,32 @@ const nav = await readFile(join(root, 'site', '_partials', 'nav.html'), 'utf8');
 const footer = await readFile(join(root, 'site', '_partials', 'footer.html'), 'utf8');
 await rm(join(out, '_partials'), { recursive: true, force: true });
 await rm(join(out, 'author.json'), { force: true });
+const indexed = [];
+// 화면마다 대표 주소와 링크 미리보기 표시를 넣는다. 제목과 설명은 그 화면의 것을 그대로 쓴다
+const shareHtml = (html, here) => {
+  if (!origin || !here) return html;
+  if (PRIVATE_PAGES.includes(here) || html.includes('name="robots"')) {
+    return html.includes('name="robots"') ? html : html.replace('  </head>', '    <meta name="robots" content="noindex, nofollow" />\n  </head>');
+  }
+  const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? 'A11y Lens';
+  const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
+  indexed.push(here);
+  const lines = [
+    `<link rel="canonical" href="${origin}${here}" />`,
+    '<meta property="og:type" content="website" />',
+    '<meta property="og:site_name" content="A11y Lens" />',
+    '<meta property="og:locale" content="ko_KR" />',
+    `<meta property="og:title" content="${title}" />`,
+    description ? `<meta property="og:description" content="${description}" />` : '',
+    `<meta property="og:url" content="${origin}${here}" />`,
+    `<meta property="og:image" content="${origin}${SHARE_IMAGE}" />`,
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:alt" content="A11y Lens, 웹 접근성 검사" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+  ].filter(Boolean);
+  return html.replace('  </head>', lines.map((line) => `    ${line}\n`).join('') + '  </head>');
+};
 if (!login) {
   for (const dir of ['account', 'pricing', 'privacy', 'terms', 'developers', 'admin']) await rm(join(out, dir), { recursive: true, force: true });
 }
@@ -79,7 +116,7 @@ for (const file of await readdir(out, { recursive: true })) {
     const spec = JSON.parse(await readFile(join(root, 'site', 'developers', 'openapi.json'), 'utf8'));
     html = html.replace('<!-- @api-version -->', spec.info.version).replace('<!-- @api-index -->', renderApiIndex(spec)).replace('<!-- @api-reference -->', renderApiReference(spec)).replace('<!-- @api-schemas -->', renderSchemas(spec));
   }
-  html = authorHtml(gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer)));
+  html = shareHtml(authorHtml(gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer))), here);
   if (login) {
     // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
     if (!html.includes('href="/lib/account.css"')) {
@@ -89,6 +126,20 @@ for (const file of await readdir(out, { recursive: true })) {
     if (html.includes('name="a11y-lens-api"')) html = html.replace("connect-src 'none'", "connect-src 'self'");
   }
   await writeFile(path, html);
+}
+
+// 검색 로봇에게 주는 안내. 대표 주소가 있을 때만 만든다. 서버 길과 본인 전용 화면은 훑지 않게 한다
+if (origin) {
+  indexed.sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
+  await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n')}\n</urlset>\n`);
+  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${PRIVATE_PAGES.map((path) => `Disallow: ${path}\n`).join('')}\nSitemap: ${origin}/sitemap.xml\n`);
+  // API 문서 원본의 서버 주소도 대표 주소로 적는다. 원본 파일에는 같은 출처('/')로 두어 주소를 한 곳에서만 관리한다
+  if (login) {
+    const specPath = join(out, 'developers', 'openapi.json');
+    const spec = JSON.parse(await readFile(specPath, 'utf8'));
+    spec.servers = [{ url: origin, description: '운영 사이트. 화면과 같은 출처에서만 부릅니다' }];
+    await writeFile(specPath, JSON.stringify(spec, null, 2) + '\n');
+  }
 }
 
 // 체험 페이지의 엔진. core 의 빌드 산출물과 CLI 가 쓰는 axe-core 를 그대로 올린다 — 잣대를 한 벌로 유지한다
