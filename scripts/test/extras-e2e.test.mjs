@@ -265,7 +265,7 @@ test('공유 링크: 동의를 거절하면 만들지 않고, 만든 링크는 �
   assert.match(shared, /2\.85 : 1/);
   assert.equal(shared.includes('안내 문구입니다'), false);
   assert.match(await guest.page.locator('.cover-scope').first().innerText(), /글귀와 마크업은 들어 있지 않습니다/);
-  assert.equal(await guest.page.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
+  assert.equal(await guest.page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
   assert.deepEqual(guest.errors, []);
 
   // 내 계정에서 지우면 그 주소는 더 열리지 않는다

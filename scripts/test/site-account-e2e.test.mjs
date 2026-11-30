@@ -415,7 +415,7 @@ test('머리: 화면을 옮겨도 로고와 메뉴가 같은 자리에 있다', 
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     await page.goto(on.base + '/about/');
     const expected = await spots(page);
-    assert.equal(expected.length, 10);
+    assert.equal(expected.length, 11);
     for (const path of ['/', '/try/', '/contrast/', '/history/', '/guide/', '/pricing/', '/account/', '/developers/', '/admin/']) {
       await page.goto(on.base + path);
       assert.deepEqual(await spots(page), expected, `${width}px ${path}`);

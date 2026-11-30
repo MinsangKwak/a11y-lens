@@ -4,7 +4,7 @@
 // IP · 쿠키 · 브라우저 정보는 읽지 않고 보내지 않는다. 받는 값의 최종 확인은 DB 함수가 한다(db/web-admin.sql)
 
 // 세는 화면. wrangler.jsonc 의 run_worker_first 와 같아야 Worker 가 이 요청을 받는다(scripts/test/visits.test.mjs 가 대조한다)
-export const PAGES = ['/', '/try/', '/contrast/', '/checklist/', '/reference/', '/first-click/', '/history/', '/guide/', '/about/', '/pricing/', '/account/', '/privacy/', '/terms/', '/developers/'];
+export const PAGES = ['/', '/try/', '/contrast/', '/checklist/', '/reference/', '/first-click/', '/history/', '/guide/', '/about/', '/pricing/', '/account/', '/privacy/', '/terms/', '/developers/', '/board/', '/report/', '/shared/', '/demo/', '/changelog/'];
 
 const FROM = /^[a-z0-9-]{1,24}$/;
 const HOST = /^[a-z0-9.-]{1,70}$/;

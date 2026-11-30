@@ -26,7 +26,8 @@ const origin = (() => {
   } catch { return ''; }
 })();
 // 검색에 싣지 않는 화면. 로그인한 본인의 기록과 운영 수치라 검색 결과에 나올 이유가 없다
-const PRIVATE_PAGES = ['/account/', '/history/', '/admin/'];
+// 개선 보드 · 제출용 보고서는 이 브라우저의 작업이고, 공유받은 결과는 주소를 아는 사람만 본다
+const PRIVATE_PAGES = ['/account/', '/history/', '/admin/', '/board/', '/report/', '/shared/'];
 const SHARE_IMAGE = '/assets/share.png';
 
 // <!-- @login --> … <!-- @/login --> 는 켜진 빌드에만, @nologin 은 꺼진 빌드에만 남긴다
