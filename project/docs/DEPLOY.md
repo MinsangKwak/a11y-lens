@@ -8,16 +8,16 @@ GitHub Pages는 쓰지 않습니다. GitHub는 코드만 보관하고, 화면과
 
 ![배포 구성: GitHub 저장소의 main 반영, Cloudflare Workers Builds, Worker, Custom Domain, Supabase, Browser Rendering, Google Analytics 4, 검색 엔진의 연결](assets/deploy-architecture.svg)
 
-| 구간 | 쓰는 것 | 비용·조건 |
+| 구간 | 쓰는 것 | 조건 |
 | --- | --- | --- |
 | 코드 보관 | GitHub 저장소. 작업 브랜치 → `dev`(rebase) → `main`(merge commit) | Pages 미사용. Actions 워크플로는 수동 실행 전용 |
-| 빌드·배포 | Cloudflare Workers Builds. `main`에 반영될 때만 `pnpm site:build`, `wrangler deploy` 실행 | 무료 한도. 브랜치 미리보기 빌드는 끔 |
-| 서비스 | Cloudflare Worker `a11y-lens`. 정적 화면(`dist/site`)과 `/api/*` | Workers Free |
-| 주소 | Custom Domain `a11y-lens.minsangkwak.com`. `*.workers.dev`로 온 읽기 요청은 301로 옮김 | 도메인 등록비만 발생 |
-| 계정·기록 | Supabase. GitHub·카카오 로그인, Postgres와 RLS 정책 | 무료 |
-| 동적 화면 렌더링 | Worker의 `BROWSER` 바인딩(Browser Rendering). 주소 검사에서만 사용 | 무료 한도 |
-| 방문 분석 | Google Analytics 4. 동의한 브라우저만 직접 전송 | 무료 |
-| 검색 | `sitemap.xml`, `robots.txt`, 네이버 소유 확인 meta | 무료 |
+| 빌드·배포 | Cloudflare Workers Builds. `main`에 반영될 때만 `pnpm site:build`, `wrangler deploy` 실행 | 브랜치 미리보기 빌드는 끔 |
+| 서비스 | Cloudflare Worker `a11y-lens`. 정적 화면(`dist/site`)과 `/api/*` | 정적 자산 요청은 Worker 호출 수에 들어가지 않음 |
+| 주소 | Custom Domain `a11y-lens.minsangkwak.com`. `*.workers.dev`로 온 읽기 요청은 301로 옮김 | 주소는 `wrangler.jsonc`의 `SITE_ORIGIN` 한 곳에서 관리 |
+| 계정·기록 | Supabase. GitHub·카카오 로그인, Postgres와 RLS 정책 | 공개 키와 이용자 세션으로만 접근 |
+| 동적 화면 렌더링 | Worker의 `BROWSER` 바인딩(Browser Rendering). 주소 검사에서만 사용 | 계정당 하루 5회 |
+| 방문 분석 | Google Analytics 4. 동의한 브라우저만 직접 전송 | 계정·운영 화면에는 넣지 않음 |
+| 검색 | `sitemap.xml`, `robots.txt`, 네이버 소유 확인 meta | 계정·운영 화면은 noindex |
 
 그림 원본은 `project/docs/assets/deploy-architecture.svg`입니다. 밝은 화면과 어두운 화면 모두에서 읽히도록 색을 두 벌 넣었습니다. 구성이 바뀌면 그림과 이 표를 함께 고칩니다.
 
@@ -81,7 +81,7 @@ Workers Builds의 루트는 `project`, Worker 이름은 `backend-cloudflare-work
 
 로컬에서 공식 렌더링 바인딩을 확인할 때에는 Quick Actions를 지원하는 Wrangler 버전(4.167.0에서 확인)을 사용합니다. 운영 Worker에는 `wrangler.jsonc`의 `BROWSER` 바인딩이 필요합니다. [Cloudflare Quick Actions](https://developers.cloudflare.com/browser-run/quick-actions/)
 
-### 무료 한도와 보관
+### 사용 한도와 보관
 
 - 주소 검사는 한국 시간 기준 하루 5회입니다. 주소 검사와 저장한 파일 검사는 종류별 최근 30건, 30일을 기준으로 정리합니다. 기록을 지워도 당일 주소 검사 사용량은 유지됩니다.
 - 파일 저장은 계정당 하루 50건, 원본 하나 5MB·계정 합계 20MB·서비스 전체 300MB입니다. 원본 저장 용량을 넘으면 요약만 남깁니다. 서버는 240,000바이트 단위로 순서와 선언된 크기를 확인하며 받습니다.

@@ -1,5 +1,5 @@
 # 웹 서비스를 Cloudflare 에 배포하는 예비 길이다. 평소 배포는 Cloudflare Workers Builds 가 main 을 보고 직접 한다(project/docs/DEPLOY.md).
-# Actions 시간을 아끼려고 자동으로는 돌지 않는다. Cloudflare 쪽 빌드가 막혔을 때만 직접 돌린다.
+# 자동으로는 돌지 않는다. Cloudflare 쪽 빌드가 막혔을 때만 직접 돌린다.
 #
 # main 은 dev 에서 검증을 마친 변경만 모이는 배포 브랜치다(작업 지침). dev 의 중간 상태는 배포하지 않는다.
 # 웹 페이지에 필요한 core를 빌드한 뒤 지정한 wrangler 버전으로 배포한다.
