@@ -83,4 +83,4 @@ node engine-typescript/cli/dist/index.js https://example.com --json report.json
 
 ## 문서
 
-[화면 설계](project/docs/WEB_DESIGN.md) · [검증 방법](project/docs/CI.md) · [불변 조건](project/docs/INVARIANTS.md) · [배포와 계정 설정](project/docs/DEPLOY.md) · [보안](project/docs/SECURITY.md) · [작업 지침](project/docs/AGENTS.md) · [MIT 라이선스](LICENSE)
+[화면 설계](project/docs/WEB_DESIGN.md) · [검증 방법](project/docs/CI.md) · [불변 조건](project/docs/INVARIANTS.md) · [배포와 계정 설정](project/docs/DEPLOY.md) · [보안](project/docs/SECURITY.md) · [기여 안내](project/docs/CONTRIBUTING.md) · [MIT 라이선스](LICENSE)
