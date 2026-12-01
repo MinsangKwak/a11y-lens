@@ -9,7 +9,7 @@ parser = ArgumentParser(description='로컬 명조 글꼴에서 제목과 소개
 parser.add_argument('--source-font', type=Path, required=True)
 parser.add_argument('--font-index', type=int, default=1)
 args = parser.parse_args()
-root = Path(__file__).resolve().parent.parent
+root = Path(__file__).resolve().parent.parent.parent
 parts = [''.join(chr(i) for i in range(32, 127)), '가나다·…–—−→「」〈〉《》목표 영역과 질문참여 화면응답 결과첫클릭']
 for path in (root / 'frontend-vanilla-js').rglob('*.html'):
     text = path.read_text()
