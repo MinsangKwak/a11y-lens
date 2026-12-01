@@ -1,10 +1,10 @@
-// 체험판을 Cloudflare Workers 로 올린다. 페이지는 정적 자산이고, /api/ 만 Worker 스크립트(worker/index.js)가 받는다.
+// 체험판을 Cloudflare Workers 로 올린다. 페이지는 정적 자산이고, /api/ 만 Worker 스크립트(backend-cloudflare-workers/index.js)가 받는다.
 // 정적 자산 요청은 무료 플랜에서도 횟수 제한 없이 무료다. Worker 호출(하루 10만 건 무료)은 /api/ 와 화면 주소(방문 집계)에서 생긴다.
-// 배포는 Cloudflare Workers Builds 가 main 에 반영될 때 한다. 대시보드의 Worker 이름이 아래 name 과 같아야 빌드가 된다. 설정 방법은 docs/DEPLOY.md 에 있다.
+// 배포는 Cloudflare Workers Builds 가 main 에 반영될 때 한다. 대시보드의 Worker 이름이 아래 name 과 같아야 빌드가 된다. 설정 방법은 project/docs/DEPLOY.md 에 있다.
 {
   "name": "a11y-lens",
   "compatibility_date": "2026-11-01",
-  "main": "./worker/index.js",
+  "main": "./backend-cloudflare-workers/index.js",
   "browser": { "binding": "BROWSER" },
   "assets": {
     "directory": "./dist/site",
@@ -14,18 +14,18 @@
     // /api/ 는 자산을 찾아보기 전에 Worker 가 먼저 받는다. 이 줄이 없으면 주소창으로 여는 요청(로그인 시작,
     // 로그인 뒤 돌아오는 callback)은 자산 쪽이 먼저 받아 404 안내 페이지로 답한다 — fetch 로 부르는 /api/me 는
     // 되는데 로그인만 안 되는 꼴이 된다. 2026-11-23 첫 배포에서 그렇게 깨졌다
-    // 화면 주소도 Worker 가 먼저 받아 방문을 한 번 세고 자산으로 넘긴다(worker/lib/visits.js 의 PAGES 와 같은 목록).
+    // 화면 주소도 Worker 가 먼저 받아 방문을 한 번 세고 자산으로 넘긴다(backend-cloudflare-workers/lib/visits.js 의 PAGES 와 같은 목록).
     // 스크립트 · 스타일 · 글꼴 같은 나머지 자산은 Worker 를 거치지 않는다
     "run_worker_first": ["/api/*", "/", "/try/", "/contrast/", "/checklist/", "/reference/", "/first-click/", "/history/", "/guide/", "/about/", "/pricing/", "/account/", "/privacy/", "/terms/", "/developers/", "/board/", "/report/", "/shared/", "/demo/", "/changelog/"]
   },
   // 로그인 · 주소 검사 · 사용량은 아래 두 값이 모두 있을 때만 켜진다. 비어 있으면 빌드가 그 화면과 문구를 뺀다.
-  // 둘 다 공개해도 되는 값이다(격리는 RLS 가 한다). service_role · secret 키는 여기에도 어디에도 넣지 않는다(지침 5장)
+  // 둘 다 공개해도 되는 값이다(격리는 RLS 가 한다). service_role · secret 키는 여기에도 어디에도 넣지 않는다(작업 지침)
   "vars": {
     // 사이트의 대표 주소. 빌드가 canonical · 링크 미리보기 · sitemap · robots 에 쓰고, Worker 는 workers.dev 로 온 요청을 이 주소로 옮긴다.
-    // 도메인을 바꾸면 이 줄과 Supabase 의 Site URL · Redirect URLs 를 함께 고친다(docs/DEPLOY.md)
+    // 도메인을 바꾸면 이 줄과 Supabase 의 Site URL · Redirect URLs 를 함께 고친다(project/docs/DEPLOY.md)
     "SITE_ORIGIN": "https://a11y-lens.minsangkwak.com",
     // Google Analytics 4 측정 ID. 공개해도 되는 값이다. 비우면 빌드가 동의 창과 분석 코드를 통째로 뺀다.
-    // 동의한 방문자에게만 불러오고, 내 계정 · 최근 작업 · 운영 현황 · 공유받은 결과에는 넣지 않는다(scripts/build-site.mjs)
+    // 동의한 방문자에게만 불러오고, 내 계정 · 최근 작업 · 운영 현황 · 공유받은 결과에는 넣지 않는다(project/scripts/build-site.mjs)
     "GA_MEASUREMENT_ID": "G-Y4R7R52LQK",
     // 검색 도구의 소유 확인 값. 네이버 서치어드바이저의 meta content 값과 다음 웹마스터도구가 주는 robots.txt 줄의 값을 적는다. 비우면 싣지 않는다
     "NAVER_SITE_VERIFICATION": "47e3a9dea88cf8342e289031075ca7b1b6cd1fa2",
@@ -36,7 +36,7 @@
     // Supabase 대시보드에서 켠 로그인 제공자. github · google · kakao 중에서 쉼표로 적는다
     "AUTH_PROVIDERS": "github,kakao"
   },
-  // 미리보기 주소가 따로 열리지 않게 끈다. 비공개 저장소의 작업 중인 내용이 공개 주소로 새지 않게 하려는 것이다
+  // 미리보기 주소가 따로 열리지 않게 끈다. 작업 중인 브랜치의 내용이 공개 주소로 열리지 않게 하려는 것이다
   "preview_urls": false,
   "workers_dev": true
 }

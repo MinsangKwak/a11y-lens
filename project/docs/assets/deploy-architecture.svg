@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" role="img" aria-labelledby="t d" font-family="system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <title id="t">A11y Lens 배포 구성</title>
+  <desc id="d">GitHub 저장소의 main 에 반영하면 Cloudflare Workers Builds 가 빌드해 Worker 하나로 배포한다. 방문자는 a11y-lens.minsangkwak.com 으로 들어오고, Worker 는 정적 화면과 API 를 주며 Supabase 와 Browser Rendering 을 부른다. GitHub Pages 는 쓰지 않는다.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .zone { fill: #f6f4ef; stroke: #ddd8ce; }
+    .box { fill: #ffffff; stroke: #837c70; stroke-width: 1.5; }
+    .main { fill: #244a67; stroke: #244a67; }
+    .h { fill: #282723; font-size: 15px; font-weight: 700; }
+    .p { fill: #625d54; font-size: 12.5px; }
+    .z { fill: #625d54; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+    .on { fill: #ffffff; }
+    .on2 { fill: #dce8f1; font-size: 12.5px; }
+    .line { stroke: #282723; stroke-width: 1.5; fill: none; }
+    .dash { stroke: #625d54; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .tip { fill: #282723; }
+    .lab { fill: #282723; font-size: 12px; }
+    .no { fill: #9a332c; font-size: 12.5px; font-weight: 700; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1f1e1b; }
+      .zone { fill: #171614; stroke: #3d3a34; }
+      .box { fill: #1f1e1b; stroke: #938c7f; }
+      .main { fill: #9cc6e6; stroke: #9cc6e6; }
+      .h, .lab { fill: #ece9e2; }
+      .p, .z { fill: #b5afa3; }
+      .on { fill: #10212d; }
+      .on2 { fill: #10212d; }
+      .line { stroke: #ece9e2; }
+      .dash { stroke: #b5afa3; }
+      .tip { fill: #ece9e2; }
+      .no { fill: #f2a59d; }
+    }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+  <rect class="bg" width="1120" height="640"/>
+
+  <rect class="zone" x="20" y="20" width="1080" height="200"/>
+  <text class="z" x="40" y="48">1. 배포 흐름 (코드가 운영에 나가는 길)</text>
+
+  <rect class="box" x="40" y="70" width="300" height="130"/>
+  <text class="h" x="58" y="96">GitHub 저장소</text>
+  <text class="p" x="58" y="118">코드 보관만 합니다</text>
+  <text class="p" x="58" y="142">작업 브랜치 → dev (rebase)</text>
+  <text class="p" x="58" y="162">dev → main (merge commit)</text>
+  <text class="no" x="58" y="186">GitHub Pages · Actions 자동 실행 없음</text>
+
+  <rect class="box" x="420" y="70" width="290" height="130"/>
+  <text class="h" x="438" y="96">Cloudflare Workers Builds</text>
+  <text class="p" x="438" y="118">main 에 반영될 때만 실행</text>
+  <text class="p" x="438" y="142">pnpm site:build</text>
+  <text class="p" x="438" y="162">wrangler deploy</text>
+  <text class="p" x="438" y="186">무료 한도 안, 30 ~ 60초</text>
+
+  <rect class="main" x="790" y="70" width="290" height="130"/>
+  <text class="h on" x="808" y="96">Cloudflare Worker “a11y-lens”</text>
+  <text class="on2" x="808" y="118">Workers Free 요금제</text>
+  <text class="on2" x="808" y="142">정적 화면 dist/site + API 한 묶음</text>
+  <text class="on2" x="808" y="162">미리보기 주소는 끔</text>
+
+  <path class="line" d="M340 135H418" marker-end="url(#a)"/>
+  <text class="lab" x="352" y="126">main 반영</text>
+  <path class="line" d="M710 135H788" marker-end="url(#a)"/>
+  <text class="lab" x="730" y="126">배포</text>
+
+  <rect class="zone" x="20" y="240" width="1080" height="380"/>
+  <text class="z" x="40" y="268">2. 요청 흐름 (방문자가 쓰는 길)</text>
+
+  <rect class="box" x="40" y="300" width="200" height="110"/>
+  <text class="h" x="58" y="326">방문자 브라우저</text>
+  <text class="p" x="58" y="348">HTML · ZIP 검사는</text>
+  <text class="p" x="58" y="366">브라우저 안에서 처리</text>
+  <text class="p" x="58" y="390">화면 색: 밝게 · 어둡게</text>
+
+  <rect class="box" x="310" y="300" width="250" height="110"/>
+  <text class="h" x="328" y="326">Custom Domain</text>
+  <text class="p" x="328" y="348">a11y-lens.minsangkwak.com</text>
+  <text class="p" x="328" y="372">옛 주소 *.workers.dev 는</text>
+  <text class="p" x="328" y="390">이 주소로 301 이동</text>
+
+  <rect class="main" x="630" y="290" width="450" height="130"/>
+  <text class="h on" x="648" y="316">Worker (backend-cloudflare-workers/index.js)</text>
+  <text class="on2" x="648" y="340">화면 요청: 방문 횟수만 세고 정적 자산으로 넘김</text>
+  <text class="on2" x="648" y="360">/api/*: 로그인, 주소 검사, 기록, 공유, API 키</text>
+  <text class="on2" x="648" y="380">스크립트 · 스타일 · 글꼴: Worker 를 거치지 않음</text>
+  <text class="on2" x="648" y="404">비밀 키 없이 공개 키와 사용자 세션으로 동작</text>
+
+  <path class="line" d="M240 355H308" marker-end="url(#a)"/>
+  <path class="line" d="M560 355H628" marker-end="url(#a)"/>
+
+  <rect class="box" x="630" y="490" width="215" height="110"/>
+  <text class="h" x="646" y="516">Supabase (무료)</text>
+  <text class="p" x="646" y="538">로그인: GitHub · 카카오</text>
+  <text class="p" x="646" y="556">Postgres + RLS 정책</text>
+  <text class="p" x="646" y="580">기록 · 공유 · 방문 집계</text>
+
+  <rect class="box" x="865" y="490" width="215" height="110"/>
+  <text class="h" x="881" y="516">Browser Rendering</text>
+  <text class="p" x="881" y="538">Worker 의 BROWSER 바인딩</text>
+  <text class="p" x="881" y="556">주소 검사에서 동적 화면을</text>
+  <text class="p" x="881" y="574">렌더링할 때만 사용</text>
+
+  <path class="line" d="M737 420V488" marker-end="url(#a)"/>
+  <path class="line" d="M972 420V488" marker-end="url(#a)"/>
+
+  <rect class="box" x="40" y="490" width="250" height="110"/>
+  <text class="h" x="58" y="516">Google Analytics 4</text>
+  <text class="p" x="58" y="538">방문 분석에 동의한</text>
+  <text class="p" x="58" y="556">브라우저만 직접 전송</text>
+  <text class="p" x="58" y="580">검사 내용은 보내지 않음</text>
+
+  <rect class="box" x="310" y="490" width="250" height="110"/>
+  <text class="h" x="328" y="516">검색 엔진</text>
+  <text class="p" x="328" y="538">sitemap.xml · robots.txt</text>
+  <text class="p" x="328" y="556">네이버 소유 확인 meta</text>
+  <text class="p" x="328" y="580">계정 · 운영 화면은 제외</text>
+
+  <path class="dash" d="M140 410V488" marker-end="url(#a)"/>
+  <text class="lab" x="150" y="455">동의 시</text>
+  <path class="dash" d="M435 488V412" marker-end="url(#a)"/>
+  <text class="lab" x="445" y="455">수집</text>
+</svg>
