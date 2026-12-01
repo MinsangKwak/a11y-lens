@@ -1,0 +1,114 @@
+'use strict';
+// OpenAPI 문서(frontend-vanilla-js/developers/openapi.json)를 /developers/ 화면의 HTML 로 바꾼다.
+// 빌드 시점에 만들어 넣으므로 화면은 스크립트 없이 읽히고, 문서 화면이 서버를 부를 일도 없다.
+// 외부 문서 도구(Swagger UI 등)를 쓰지 않는 이유: 런타임 의존성과 CSP 예외를 늘리지 않으려는 것이다
+
+const esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const METHODS = ['get', 'post'];
+
+export const slug = (method, path) => `${method}-${path.replace(/^\/api\//, '').replace(/[^a-z0-9]+/g, '-')}`;
+
+// $ref 를 한 단계씩 따라가 실제 정의를 돌려준다
+const resolve = (spec, node) => {
+  let current = node;
+  while (current && typeof current.$ref === 'string') {
+    current = current.$ref.slice(2).split('/').reduce((at, key) => at?.[key], spec);
+  }
+  return current ?? {};
+};
+
+const typeOf = (spec, raw) => {
+  const schema = resolve(spec, raw);
+  if (schema.oneOf) return schema.oneOf.map((option) => typeOf(spec, option)).join(' 또는 ');
+  if (schema.const !== undefined) return `"${schema.const}"`;
+  if (schema.enum) return schema.enum.map((value) => `"${value}"`).join(' | ');
+  if (schema.type === 'array') return `${typeOf(spec, schema.items ?? {})} 배열`;
+  if (schema.format) return `${schema.type}(${schema.format})`;
+  return schema.type ?? '값';
+};
+
+const table = (caption, head, rows) => `
+              <div class="scroll" role="region" aria-label="${esc(caption)}" tabindex="0">
+                <table class="table api-table">
+                  <caption class="visually-hidden">${esc(caption)}</caption>
+                  <thead><tr>${head.map((label) => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
+                  <tbody>${rows.map((cells) => `
+                    <tr><th scope="row">${cells[0]}</th>${cells.slice(1).map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>`;
+
+const fieldRows = (spec, raw) => {
+  const schema = resolve(spec, raw);
+  const required = new Set(schema.required ?? []);
+  return Object.entries(schema.properties ?? {}).map(([name, property]) => {
+    const field = resolve(spec, property);
+    return [`<code>${esc(name)}</code>`, esc(typeOf(spec, property)), required.has(name) ? '필수' : '선택', esc(field.description ?? '')];
+  });
+};
+
+const operation = (spec, path, method, op) => {
+  const id = slug(method, path);
+  const title = `${method.toUpperCase()} ${path}`;
+  const parts = [`
+            <article class="api-op" aria-labelledby="${id}">
+              <h3 id="${id}"><span class="api-method">${method.toUpperCase()}</span> <code>${esc(path)}</code></h3>
+              <p class="api-summary">${esc(op.summary)}${(op.security ?? spec.security ?? []).length ? ' <span class="api-auth">로그인 필요</span>' : ''}</p>
+              <p>${esc(op.description ?? '')}</p>`];
+
+  const parameters = (op.parameters ?? []).map((raw) => resolve(spec, raw));
+  if (parameters.length) {
+    parts.push(table(`${title} 쿼리 매개변수`, ['매개변수', '형식', '필수', '설명'], parameters.map((p) => [`<code>${esc(p.name)}</code>`, esc(typeOf(spec, p.schema ?? {})), p.required ? '필수' : '선택', esc(p.description ?? '')])));
+  }
+
+  const [bodyType, body] = Object.entries(op.requestBody?.content ?? {})[0] ?? [];
+  if (body) {
+    const rows = fieldRows(spec, body.schema);
+    const plain = resolve(spec, body.schema);
+    parts.push(`
+              <p class="api-label">요청 본문 <code>${esc(bodyType)}</code></p>`);
+    parts.push(rows.length ? table(`${title} 요청 본문`, ['필드', '형식', '필수', '설명'], rows) : `
+              <p class="dim">${esc(typeOf(spec, plain))}${plain.maxLength ? `, 최대 ${plain.maxLength.toLocaleString('ko-KR')}자` : ''}</p>`);
+  }
+
+  const responses = Object.entries(op.responses ?? {}).map(([status, raw]) => {
+    const response = resolve(spec, raw);
+    const errors = raw['x-errors'] ?? response['x-errors'] ?? [];
+    const headers = Object.keys(response.headers ?? {});
+    const detail = [esc(response.description ?? '')];
+    if (errors.length) detail.push(`error: ${errors.map((code) => `<code>${esc(code)}</code>`).join(' ')}`);
+    if (headers.length) detail.push(`헤더: ${headers.map((name) => `<code>${esc(name)}</code>`).join(' ')}`);
+    return [`<code>${esc(status)}</code>`, detail.join('<br />')];
+  });
+  parts.push(table(`${title} 응답`, ['상태', '내용'], responses));
+  parts.push(`
+            </article>`);
+  return parts.join('');
+};
+
+// 태그 순서대로 길을 묶는다. 목차와 본문이 같은 목록에서 나오게 한 곳에서 만든다
+export const groupsOf = (spec) => (spec.tags ?? []).map((tag, index) => ({
+  id: `group-${index + 1}`,
+  tag,
+  operations: Object.entries(spec.paths).flatMap(([path, item]) => METHODS.filter((method) => item[method]?.tags?.includes(tag.name)).map((method) => ({ path, method, op: item[method] }))),
+}));
+
+export const renderApiIndex = (spec) => groupsOf(spec).map((group) => `
+          <a href="#${group.id}">${esc(group.tag.name)}</a>`).join('');
+
+export const renderApiReference = (spec) => groupsOf(spec).map((group) => `
+          <section aria-labelledby="${group.id}">
+            <h2 id="${group.id}">${esc(group.tag.name)}</h2>
+            <p>${esc(group.tag.description ?? '')}</p>${group.operations.map(({ path, method, op }) => operation(spec, path, method, op)).join('')}
+          </section>`).join('\n');
+
+export const renderSchemas = (spec) => Object.entries(spec.components?.schemas ?? {}).map(([name, schema]) => {
+  const rows = fieldRows(spec, schema);
+  if (!rows.length) return '';
+  return `
+            <article class="api-op" aria-labelledby="schema-${name.toLowerCase()}">
+              <h3 id="schema-${name.toLowerCase()}"><code>${esc(name)}</code></h3>${schema.description ? `
+              <p>${esc(schema.description)}</p>` : ''}${table(`${name} 필드`, ['필드', '형식', '필수', '설명'], rows)}
+            </article>`;
+}).join('');

@@ -1,9 +1,9 @@
-# 소개 페이지를 Cloudflare 에 배포하는 예비 길이다. 평소 배포는 Cloudflare Workers Builds 가 main 을 보고 직접 한다(docs/DEPLOY.md).
-# Actions 시간이 계정 예산에서 나가므로 자동으로는 돌지 않는다. Cloudflare 쪽 빌드가 막혔을 때만 직접 돌린다.
+# 웹 서비스를 Cloudflare 에 배포하는 예비 길이다. 평소 배포는 Cloudflare Workers Builds 가 main 을 보고 직접 한다(project/docs/DEPLOY.md).
+# Actions 시간을 아끼려고 자동으로는 돌지 않는다. Cloudflare 쪽 빌드가 막혔을 때만 직접 돌린다.
 #
-# main 은 태그 붙은 릴리스만 모이는 안정 브랜치다(지침 9장). dev 의 중간 상태는 배포하지 않는다.
+# main 은 dev 에서 검증을 마친 변경만 모이는 배포 브랜치다(작업 지침). dev 의 중간 상태는 배포하지 않는다.
 # 웹 페이지에 필요한 core를 빌드한 뒤 지정한 wrangler 버전으로 배포한다.
-name: 소개 페이지 배포
+name: 웹 서비스 예비 배포
 
 on:
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
       - name: 페이지 빌드
         run: |
           pnpm --filter @a11y-lens/core build
-          node scripts/build-site.mjs
+          node project/scripts/build-site.mjs
 
       # 시크릿이 비어 있으면 wrangler 가 대화형 로그인을 시도하다 모호하게 실패한다. 먼저 이유를 적고 멈춘다
       - name: 시크릿 확인
@@ -47,7 +47,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN 과 CLOUDFLARE_ACCOUNT_ID 시크릿이 필요합니다. docs/DEPLOY.md 를 보세요."
+            echo "::error::CLOUDFLARE_API_TOKEN 과 CLOUDFLARE_ACCOUNT_ID 시크릿이 필요합니다. project/docs/DEPLOY.md 를 보세요."
             exit 1
           fi
 
