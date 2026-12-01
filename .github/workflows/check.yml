@@ -1,13 +1,17 @@
 # 검사를 사람 손에서 떼어 낸다.
 #
-# 지침 9장은 기능 브랜치에서 타입 검사와 테스트를, dev 에서 합쳐진 채로 빌드까지 보라고 한다.
+# 작업 지침은 기능 브랜치에서 타입 검사와 테스트를, dev 에서 합쳐진 채로 빌드까지 보라고 한다.
 # 어느 쪽이든 여기서 전부 돌린다 — 사람이 순서를 기억해야 하는 검증은 언젠가 빠뜨린다.
 name: 검사
 
-# 자동으로는 돌지 않는다. 비공개 저장소의 Actions 시간은 계정 예산에서 나가고, 2026-11-23 에 예산의 90% 를 썼다.
-# 검증은 올리기 전에 손에서 한다(지침 6장의 pnpm verify · pnpm site:test). 여기는 필요할 때 Actions 화면에서 직접 돌린다.
+# 자동으로는 돌지 않는다. Actions 시간을 아끼려는 것이다.
+# 검증은 올리기 전에 손에서 한다(작업 지침의 pnpm verify · pnpm site:test). 여기는 필요할 때 Actions 화면에서 직접 돌린다.
 on:
   workflow_dispatch:
+
+# 저장소를 읽기만 한다. 이 워크플로는 시크릿을 쓰지 않는다
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -45,17 +49,17 @@ jobs:
       - name: 테스트
         run: pnpm test:ci
 
-      # 배포하는 소개 페이지도 이 도구로 검사한다. 접근성 도구의 소개 페이지가 기준에 미달하면 그 자체가 반증이다
+      # 배포하는 웹 화면도 이 도구로 검사한다. 접근성 도구의 화면이 기준에 미달하면 그 자체가 반증이다
       # 이미 빌드한 CLI 와 설치한 브라우저를 그대로 쓰므로 추가 설치가 없다
-      # 체험판의 집계·분석 규칙과 브라우저 시나리오(scripts/test)도 같은 빌드로 돌린다
+      # 체험판의 집계·분석 규칙과 브라우저 시나리오(project/scripts/test)도 같은 빌드로 돌린다
       # 로그인이 켜진 빌드(site-account)는 설정과 무관하게 따로 만들어, 켜졌을 때만 보이는 화면도 같은 기준으로 검사한다
-      - name: 소개 페이지 자체 검사
+      - name: 웹 화면 자체 검사
         run: |
-          SITE_LOGIN=off node scripts/build-site.mjs
-          SITE_LOGIN=on SITE_OUT=site-account node scripts/build-site.mjs
-          node --test scripts/test/*.test.mjs
+          SITE_LOGIN=off node project/scripts/build-site.mjs
+          SITE_LOGIN=on SITE_OUT=site-account node project/scripts/build-site.mjs
+          node --test project/scripts/test/*.test.mjs
           python3 -m http.server 8788 --bind 127.0.0.1 --directory dist/site >/dev/null 2>&1 &
           python3 -m http.server 8789 --bind 127.0.0.1 --directory dist/site-account >/dev/null 2>&1 &
           sleep 1
-          node packages/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/ http://127.0.0.1:8788/404.html http://127.0.0.1:8788/first-click/ http://127.0.0.1:8788/reference/ http://127.0.0.1:8788/guide/ http://127.0.0.1:8788/contrast/ http://127.0.0.1:8788/checklist/ http://127.0.0.1:8788/about/
-          node packages/cli/dist/index.js http://127.0.0.1:8789/ http://127.0.0.1:8789/try/ http://127.0.0.1:8789/guide/ http://127.0.0.1:8789/pricing/ http://127.0.0.1:8789/account/ http://127.0.0.1:8789/about/ http://127.0.0.1:8789/developers/ http://127.0.0.1:8789/admin/
+          node engine-typescript/cli/dist/index.js http://127.0.0.1:8788/ http://127.0.0.1:8788/try/ http://127.0.0.1:8788/404.html http://127.0.0.1:8788/first-click/ http://127.0.0.1:8788/reference/ http://127.0.0.1:8788/guide/ http://127.0.0.1:8788/contrast/ http://127.0.0.1:8788/checklist/ http://127.0.0.1:8788/about/
+          node engine-typescript/cli/dist/index.js http://127.0.0.1:8789/ http://127.0.0.1:8789/try/ http://127.0.0.1:8789/guide/ http://127.0.0.1:8789/pricing/ http://127.0.0.1:8789/account/ http://127.0.0.1:8789/about/ http://127.0.0.1:8789/developers/ http://127.0.0.1:8789/admin/
