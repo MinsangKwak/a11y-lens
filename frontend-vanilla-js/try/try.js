@@ -1,5 +1,5 @@
 'use strict';
-// 검사 흐름(범위 → 대상 → 결과). 판정·추천색·대조는 engine-typescript/core 의 빌드 산출물을 그대로 가져다 쓴다 — 잣대를 한 벌로 유지한다(작업 지침)
+// 검사 흐름(범위 → 대상 → 결과). 판정·추천색·대조는 project/engine-typescript/core 의 빌드 산출물을 그대로 가져다 쓴다 — 잣대를 한 벌로 유지한다(작업 지침)
 import {
   AUDIT, RUN_AXE, AXE_RULES, AXE_SKIPPED, toIssues, diff, diffIssues, recheck,
   suggestColor, suggestBacking, AA, VISIBLE_ONLY, fixExample,

@@ -6,7 +6,7 @@
 
 밝은 색과 어두운 색 두 벌을 `frontend-vanilla-js/site.css`의 색 변수로 둔다. 고른 값이 없으면 기기 설정(`prefers-color-scheme`)을 따르고, 푸터의 `화면 색` 버튼으로 시스템 설정 · 밝게 · 어둡게를 고른다. 고른 값은 `frontend-vanilla-js/theme.js`가 첫 화면을 그리기 전에 적용한다. 인쇄는 늘 밝은 색으로 한다.
 
-새 색은 변수로만 쓴다. 흰 바탕에 대고 재는 견본(홈의 명암비 견본, 검사 대상 미리보기)만 고정 색을 쓴다. `project/scripts/test/theme-e2e.test.mjs`가 모든 화면을 두 색에서 검사 엔진으로 재어 명암비 미달이 없는지 확인한다.
+새 색은 변수로만 쓴다. 흰 바탕에 대고 재는 견본(홈의 명암비 견본, 검사 대상 미리보기)만 고정 색을 쓴다. `project/tests/theme-e2e.test.mjs`가 모든 화면을 두 색에서 검사 엔진으로 재어 명암비 미달이 없는지 확인한다.
 
 ## 화면 흐름
 
@@ -67,7 +67,7 @@ PC에서 검사 단계는 왼쪽에 고정된 순서로 읽고 오른쪽에서 �
 글꼴을 갱신할 때에는 FontTools·Brotli가 설치된 개발 환경에서 다음 명령을 사용한다. 원본 글꼴은 로컬 파일로 제공하고 글자 집합을 외부 서비스에 전송하지 않는다. 이 과정은 운영 빌드에 필요하지 않으며, 생성한 WOFF2와 저작권 안내를 함께 커밋한다.
 
 ```sh
-python project/scripts/subset-serif.py --source-font /path/to/NotoSerifCJK-Regular.ttc
+python project/tools/subset-serif.py --source-font /path/to/NotoSerifCJK-Regular.ttc
 ```
 
 원본 명조의 저작권 안내와 SIL Open Font License 1.1은 `frontend-vanilla-js/assets/FONT-LICENSES.txt`에 있다.
