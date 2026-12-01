@@ -1,5 +1,5 @@
 'use strict';
-// 첫클릭 테스트의 집계. 화면과 떼어 두어 node 테스트로 경계를 확인한다(project/scripts/test/site-lib.test.mjs).
+// 첫클릭 테스트의 집계. 화면과 떼어 두어 node 테스트로 경계를 확인한다(project/tests/site-lib.test.mjs).
 // 좌표는 전부 화면 크기에 대한 0~1 비율이다 — 창 크기가 달라도 같은 자리를 같은 값으로 센다
 
 export const DEFAULT_QUESTION = '가입하기 전, 이용약관 전문을 어디에서 확인하시겠어요?';

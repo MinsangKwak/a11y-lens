@@ -1,7 +1,7 @@
 'use strict';
 // 체험판의 서버. 정적 파일은 그대로 자산이 맡고, 여기는 /api/ 만 받는다.
 // 하는 일은 넷이다 — 로그인 교환, 주소 검사용 문서 가져오기, 계정별 사용량·기록 중계, 공유 링크와 API 키.
-// 화면 검사의 판정은 여기서 하지 않는다. 받아 온 문서를 브라우저가 engine-typescript/core 로 잰다(작업 지침)
+// 화면 검사의 판정은 여기서 하지 않는다. 받아 온 문서를 브라우저가 project/engine-typescript/core 로 잰다(작업 지침)
 // 두 색의 명암비를 답하는 API 만 같은 엔진의 계산 함수를 빌려 쓴다. 기준값도 엔진의 것을 쓴다
 
 import { API, CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS, PROVIDER_LABEL, SHARE, SHARE_CONSENT_VERSION, SITEMAP, WATCHES } from './lib/plans.js';
@@ -11,9 +11,9 @@ import { needsBrowser, renderPublicPage } from './lib/render-page.js';
 import { decode, sniffCharset } from '../frontend-vanilla-js/lib/remote.js';
 import { badgeSvg } from '../frontend-vanilla-js/lib/badge.js';
 import { SHARE_MAX_BYTES, SHARE_MAX_ITEMS, slimReport, storedLength } from '../frontend-vanilla-js/lib/share-shape.js';
-import { contrastRatio } from '../engine-typescript/core/dist/suggest.js';
-import { AA } from '../engine-typescript/core/dist/thresholds.js';
-import { gradeOf } from '../engine-typescript/core/dist/score.js';
+import { contrastRatio } from '../project/engine-typescript/core/dist/suggest.js';
+import { AA } from '../project/engine-typescript/core/dist/thresholds.js';
+import { gradeOf } from '../project/engine-typescript/core/dist/score.js';
 import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
 import { visitOf } from './lib/visits.js';
 import { authorizeUrl, configured, exchangeCode, identityOf, linkUrl, rpc, select, signOut, signOutOthers } from './lib/supabase.js';
@@ -51,7 +51,7 @@ const rpcJson = async (session, env, deps, name, args) => {
   const res = await session.call((token) => rpc(env, deps, token, name, args));
   if (res === null) return { login: false };
   if (!res.ok) {
-    // 같은 계정으로 다른 곳에서 새로 로그인해 이 로그인이 밀려났다(database-supabase/web.sql 의 web_session_ok).
+    // 같은 계정으로 다른 곳에서 새로 로그인해 이 로그인이 밀려났다(backend-cloudflare-workers/supabase/web.sql 의 web_session_ok).
     // 판단은 DB 가 했고 여기서는 쿠키를 지워 화면이 로그인을 다시 묻게만 한다
     if (res.status === 403 && (await res.json().catch(() => null))?.message === 'session displaced') {
       session.set = clearCookies();
@@ -432,7 +432,7 @@ const files = async (session, env, deps) => {
 };
 
 // 원본 한 조각을 올린다. 본문은 base64 글자뿐이어야 한다 — 그대로 DB 함수의 인자가 된다.
-// 서버는 원본을 풀지도 해석하지도 않는다. 크기 · 순서 · 형식의 확인은 DB 함수가 한다(database-supabase/web-files.sql)
+// 서버는 원본을 풀지도 해석하지도 않는다. 크기 · 순서 · 형식의 확인은 DB 함수가 한다(backend-cloudflare-workers/supabase/web-files.sql)
 const putChunk = async (request, url, session, env, deps) => {
   const id = url.searchParams.get('id') ?? '';
   const seq = url.searchParams.get('seq') ?? '';
