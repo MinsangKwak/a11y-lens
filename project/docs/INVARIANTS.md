@@ -5,12 +5,12 @@
 ## 실행
 
 ```sh
-pnpm verify      # 엔진: engine-typescript/core/test/properties.test.mjs, audit-properties.test.mjs
-pnpm site:test   # 서버·화면: project/scripts/test/properties.test.mjs, properties-e2e.test.mjs
-PROP_SEED=7 PROP_RUNS=5000 node --test project/scripts/test/properties.test.mjs   # 씨앗과 횟수를 바꿔 더 넓게
+pnpm verify      # 엔진: project/engine-typescript/core/test/properties.test.mjs, audit-properties.test.mjs
+pnpm site:test   # 서버·화면: project/tests/properties.test.mjs, properties-e2e.test.mjs
+PROP_SEED=7 PROP_RUNS=5000 node --test project/tests/properties.test.mjs   # 씨앗과 횟수를 바꿔 더 넓게
 ```
 
-도구는 `engine-typescript/core/test/property.mjs` 한 파일이고 외부 의존성이 없습니다. 씨앗이 고정되어 같은 입력이 다시 나오며, 실패하면 씨앗·순번·입력을 출력합니다.
+도구는 `project/engine-typescript/core/test/property.mjs` 한 파일이고 외부 의존성이 없습니다. 씨앗이 고정되어 같은 입력이 다시 나오며, 실패하면 씨앗·순번·입력을 출력합니다.
 
 ## 검증 수단
 
@@ -54,7 +54,7 @@ PROP_SEED=7 PROP_RUNS=5000 node --test project/scripts/test/properties.test.mjs 
 | 이름이 화면에 노출 | 두 빌드의 모든 화면에 이름이 없다 |
 | 주소창으로 여는 `/api/` 가 404 | `/api/*` 와 집계하는 화면이 모두 `run_worker_first` 에 있다 |
 | 정적 응답에 보안 머리글 없음 | 공통 머리글 네 개가 `_headers` 에 있다 |
-| 파일 저장 한도가 걸리지 않음 | DB 테스트(`database-supabase/test/web.test.sql`)의 50번째·51번째 쌍으로 남아 있다. 속성 테스트로 옮기지 않았다 |
+| 파일 저장 한도가 걸리지 않음 | DB 테스트(`backend-cloudflare-workers/supabase/test/web.test.sql`)의 50번째·51번째 쌍으로 남아 있다. 속성 테스트로 옮기지 않았다 |
 
 ## 측정
 
