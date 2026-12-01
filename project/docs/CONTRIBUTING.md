@@ -1,4 +1,4 @@
-# A11y Lens 작업 지침
+# 기여 안내
 
 작업 보고, 커밋과 PR은 한국어로 작성합니다. 대상과 확인한 결과를 먼저 밝힙니다. 제품 사용 흐름과 디렉터리 역할은 [README](../../README.md)에 있습니다. 루트에는 `frontend-vanilla-js`, `backend-cloudflare-workers`, `project` 세 폴더와 README·LICENSE만 둡니다. 엔진·도구·테스트·문서는 `project/`에 두고 `pnpm` 명령도 거기서 실행합니다.
 
