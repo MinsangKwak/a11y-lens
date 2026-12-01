@@ -33,6 +33,10 @@ A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 수정 요청
 
 ## 구조와 설계
 
+![A11y Lens 내부 구조. 저장소의 frontend-vanilla-js, backend-cloudflare-workers, project 세 폴더가 방문자의 브라우저, Cloudflare Worker, Supabase 중 어느 자리에서 쓰이는지와 main 반영 뒤 배포 순서를 보여 준다.](project/docs/assets/internal-structure.png)
+
+같은 내용을 글자로 읽을 수 있는 흐름도입니다.
+
 ```mermaid
 flowchart LR
   subgraph 브라우저
