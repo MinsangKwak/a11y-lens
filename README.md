@@ -38,7 +38,7 @@ flowchart LR
   subgraph 브라우저
     page[검사 화면<br>frontend-vanilla-js/]
     frame[샌드박스 프레임<br>대상 문서 해석]
-    engine[판정 엔진<br>engine-typescript/core]
+    engine[판정 엔진<br>project/engine-typescript]
     page --> frame --> engine
   end
   subgraph Cloudflare
@@ -47,8 +47,8 @@ flowchart LR
     render[Browser Run<br>동적 화면 렌더링]
     worker --> render
   end
-  db[(Supabase PostgreSQL<br>database-supabase/)]
-  cli[명령줄 도구<br>engine-typescript/cli] --> engine
+  db[(Supabase PostgreSQL<br>backend-cloudflare-workers/supabase/)]
+  cli[명령줄 도구<br>project/engine-typescript/cli] --> engine
   page -- 화면 --> assets
   page -- 로그인 · 주소 검사 · 기록 --> worker
   worker -- 이용자 세션 --> db
@@ -63,29 +63,34 @@ flowchart LR
 - **방문은 개인정보 없이 셉니다.** Worker가 날짜·경로·유입 표시별 횟수만 셉니다. Google Analytics 4는 동의한 브라우저에서만 불러오고, 내 계정·최근 작업·운영 현황·공유받은 결과에는 넣지 않습니다. 운영자만 `/admin/`에서 집계를 봅니다.
 - **판정할 수 없는 자리는 추정하지 않습니다.** 단색으로 정할 수 없는 배경은 `undeterminable`로 따로 셉니다.
 
-API의 요청·응답 형식은 [OpenAPI 3.1 문서](frontend-vanilla-js/developers/openapi.json)에 있고, 배포한 사이트의 [API 문서](https://a11y-lens.minsangkwak.com/developers/) 화면은 빌드할 때 이 파일에서 만듭니다. 문서의 길·메서드·오류 값이 Worker와 같은지는 `project/scripts/test/api-docs.test.mjs`가 대조합니다. 설계 판단을 풀어 쓴 글은 [만든 방식](https://a11y-lens.minsangkwak.com/about/)에 있습니다.
+API의 요청·응답 형식은 [OpenAPI 3.1 문서](frontend-vanilla-js/developers/openapi.json)에 있고, 배포한 사이트의 [API 문서](https://a11y-lens.minsangkwak.com/developers/) 화면은 빌드할 때 이 파일에서 만듭니다. 문서의 길·메서드·오류 값이 Worker와 같은지는 `project/tests/api-docs.test.mjs`가 대조합니다. 설계 판단을 풀어 쓴 글은 [만든 방식](https://a11y-lens.minsangkwak.com/about/)에 있습니다.
 
 ## 기술 스택과 디렉터리
 
-디렉터리 이름이 그 안에서 쓰는 기술입니다.
+디렉터리 이름이 그 안에서 쓰는 기술입니다. 루트에는 세 폴더와 README, LICENSE만 둡니다.
 
 | 디렉터리 | 기술 | 역할 |
 | --- | --- | --- |
 | `frontend-vanilla-js/` | HTML · CSS · JavaScript(ES 모듈). 프레임워크와 번들러 없음 | 검사 화면과 보조 도구. 빌드할 때 공통 내비게이션과 푸터를 합칩니다. |
-| `backend-cloudflare-workers/` | Cloudflare Workers(JavaScript), Browser Rendering 바인딩 | `/api/*`의 로그인 교환, 주소 검사용 문서 가져오기, 계정 기록 중계, 방문 집계입니다. |
-| `engine-typescript/` | TypeScript, Node.js 22, Playwright, axe-core | `core/`는 웹과 CLI가 공유하는 의존성 없는 판정 엔진(명암비 측정, axe 결과 정규화, 수정 전후 대조), `cli/`는 여러 URL을 실제 브라우저에서 검사해 JSON 보고서를 만드는 명령줄 도구입니다. |
-| `database-supabase/` | Supabase(PostgreSQL), RLS 정책, DB 함수, pg_cron | 계정별 사용량·기록·보관 정책과 실제 SQL로 도는 DB 테스트입니다. |
-| `project/` | Node.js 스크립트, `node:test`, Markdown | `scripts/`는 웹 빌드·로컬 서버·자동 검증, `docs/`는 설계·검증·배포 문서입니다. |
-| `.github/` | GitHub Actions | 수동 실행 전용 검사·예비 배포 워크플로와 보안 제보 안내입니다. |
+| `backend-cloudflare-workers/` | Cloudflare Workers(JavaScript), Browser Rendering, Supabase(PostgreSQL · RLS · pg_cron) | `/api/*`의 로그인 교환, 주소 검사용 문서 가져오기, 계정 기록 중계, 방문 집계입니다. `wrangler.jsonc`는 배포 설정, `supabase/`는 DB 스키마·함수와 DB 테스트입니다. |
+| `project/` | TypeScript, Node.js 22, pnpm 작업 공간, Playwright, axe-core, `node:test`, Markdown | 화면과 서버가 함께 쓰는 것을 모았습니다. 아래 표를 보세요. |
+| `.github/` | GitHub Actions | 수동 실행 전용 검사·예비 배포 워크플로입니다. |
 
-루트에는 도구가 그 자리에서 찾는 파일만 둡니다. `package.json`·`pnpm-workspace.yaml`·`pnpm-lock.yaml`은 pnpm 작업 공간, `wrangler.jsonc`는 Cloudflare 배포 설정, `.node-version`은 Node 버전, `CLAUDE.md`는 작업 지침입니다.
+| `project/` 안 | 내용 |
+| --- | --- |
+| `engine-typescript/` | `core/`는 웹과 CLI가 공유하는 의존성 없는 TypeScript 판정 엔진(명암비 측정, axe 결과 정규화, 수정 전후 대조), `cli/`는 Playwright로 여러 URL을 실제 브라우저에서 검사해 JSON 보고서를 만드는 명령줄 도구입니다. |
+| `tools/` | 웹 빌드, 로컬 서버, 글꼴 서브셋 스크립트입니다. |
+| `tests/` | 웹 화면·Worker API·속성 테스트입니다. |
+| `docs/` | 설계, 검증, 배포, 보안, 작업 지침 문서입니다. |
+| `package.json` 등 | pnpm 작업 공간과 Node 버전입니다. 모든 `pnpm` 명령은 `project/`에서 실행합니다. |
 
 | 구간 | 쓰는 것 |
 | --- | --- |
-| 패키지 관리 | pnpm 작업 공간(`engine-typescript/*`) |
-| 배포 | Cloudflare Workers Builds가 `main` 반영 시 `pnpm site:build` 후 `wrangler deploy` |
+| 배포 | Cloudflare Workers Builds가 `main` 반영 시 `project/`에서 `pnpm site:build` 후 `wrangler deploy` |
 | 로그인 | Supabase Auth(GitHub·카카오 OAuth, PKCE) |
 | 테스트 | `node:test`, Playwright, 속성 테스트, PostgreSQL |
+
+환경 변수 파일(`.env`)은 쓰지 않습니다. 배포 설정은 `backend-cloudflare-workers/wrangler.jsonc`의 공개 값이 전부이고, DB 접속 주소는 `psql`을 실행할 때 셸에서만 넘깁니다. [보안 문서](project/docs/SECURITY.md)
 
 ## 검증
 
@@ -95,7 +100,7 @@ API의 요청·응답 형식은 [OpenAPI 3.1 문서](frontend-vanilla-js/develop
 | 불변 조건 | 엔진·서버·화면이 기대는 성질을 무작위 입력과 전수 확인으로 검증하는 속성 테스트. 찾은 반례와 측정값은 [불변 조건 문서](project/docs/INVARIANTS.md)에 있습니다. |
 | Worker API | 내부 주소 차단, 한도, 동시 요청, 렌더링 실패 시 사용량을 모의 서버로 확인 (`pnpm site:test`) |
 | 웹 화면 | 로그인을 켠 빌드와 끈 빌드를 각각 만들어 Playwright로 주요 흐름을 조작 (`pnpm site:test`) |
-| DB | 테스트용 PostgreSQL에서 실제 SQL로 한도·보관·계정 간 격리·삭제를 확인 (`database-supabase/test/web.test.sql`, `database-supabase/test/web-extras.test.sql`) |
+| DB | 테스트용 PostgreSQL에서 실제 SQL로 한도·보관·계정 간 격리·삭제를 확인 (`backend-cloudflare-workers/supabase/test/web.test.sql`, `backend-cloudflare-workers/supabase/test/web-extras.test.sql`) |
 | API 문서 | OpenAPI 문서와 Worker의 길·메서드·오류 값·한도를 대조 (`pnpm site:test`) |
 | 방문 집계·운영 현황 | 세는 요청과 세지 않는 요청, 집계에 실리는 값, 운영자 전용 열람을 서버·DB·브라우저에서 확인 |
 | 사이트 자체 | 빌드한 화면을 이 저장소의 CLI로 검사 |
@@ -105,6 +110,7 @@ API의 요청·응답 형식은 [OpenAPI 3.1 문서](frontend-vanilla-js/develop
 Node.js 22와 저장소의 `packageManager`에 명시한 pnpm을 사용합니다. 아래 명령은 계정 설정 없이 검사 화면을 엽니다. 마지막 명령이 출력하는 로컬 주소에 접속합니다.
 
 ```sh
+cd project
 corepack enable
 pnpm install --frozen-lockfile
 pnpm dev
@@ -113,9 +119,10 @@ pnpm dev
 명령줄 검사는 별도 계정 없이 실행됩니다. JSON 보고서의 `status`와 `errors`에는 각 URL에서 완료한 검사와 실패한 단계가 담깁니다. 종료코드 0은 검사 완료·기준 미달 없음, 1은 기준 미달 발견, 2는 잘못된 인자나 검사 실행 실패입니다.
 
 ```sh
+cd project
 pnpm build
 pnpm exec playwright install --only-shell chromium
 node engine-typescript/cli/dist/index.js https://example.com --json report.json
 ```
 
-[화면 설계](project/docs/WEB_DESIGN.md) · [검증 방법](project/docs/CI.md) · [불변 조건](project/docs/INVARIANTS.md) · [웹 배포와 계정 설정](project/docs/DEPLOY.md) · [작업 지침](CLAUDE.md) · [보안 제보](.github/SECURITY.md) · [MIT 라이선스](LICENSE)
+[화면 설계](project/docs/WEB_DESIGN.md) · [검증 방법](project/docs/CI.md) · [불변 조건](project/docs/INVARIANTS.md) · [웹 배포와 계정 설정](project/docs/DEPLOY.md) · [작업 지침](project/docs/AGENTS.md) · [보안 제보](project/docs/SECURITY.md) · [MIT 라이선스](LICENSE)

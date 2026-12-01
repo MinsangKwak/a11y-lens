@@ -103,7 +103,7 @@ export const init = async (account) => {
   const got = await fileState().catch(() => null);
   state = got?.body?.status ?? null;
   if (!state) {
-    // 저장 표가 아직 없는 서버(database-supabase/web-files.sql 실행 전)에서는 저장을 권하지 않는다
+    // 저장 표가 아직 없는 서버(backend-cloudflare-workers/supabase/web-files.sql 실행 전)에서는 저장을 권하지 않는다
     box.hidden = true;
     return null;
   }

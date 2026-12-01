@@ -174,7 +174,7 @@ const actionCell = (row, label, name, run) => {
   row.append(cell);
 };
 
-// 표가 아직 없는 서버(database-supabase/web-extras.sql 실행 전)에서는 구역을 보이지 않는다
+// 표가 아직 없는 서버(backend-cloudflare-workers/supabase/web-extras.sql 실행 전)에서는 구역을 보이지 않는다
 const loadShares = async () => {
   const got = await shares().catch(() => null);
   show('shares', Boolean(got?.ok));

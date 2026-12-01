@@ -1,7 +1,7 @@
 'use strict';
 // 서버를 거치는 기능(주소 검사 · 사용량)의 규칙. 화면 없이 시험할 수 있게 순수 함수만 둔다
 
-// 하루 한도는 한국 시간 자정에 바뀐다(database-supabase/web.sql 의 web_today 와 같은 기준)
+// 하루 한도는 한국 시간 자정에 바뀐다(backend-cloudflare-workers/supabase/web.sql 의 web_today 와 같은 기준)
 export const todayKst = (now = new Date()) => new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 // 서버 응답을 이 브라우저에 남길 모양으로 줄인다. 신원(이메일)은 남기지 않는다 — 숫자만 둔다
