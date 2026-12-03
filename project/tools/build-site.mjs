@@ -149,7 +149,7 @@ const shareHtml = (html, here) => {
 // 화면을 마지막으로 고친 날. 저장소 기록에서 읽고, 기록이 없는 환경에서는 적지 않는다
 const changedOn = (here) => {
   try {
-    const day = execFileSync('git', ['log', '-1', '--format=%cs', '--', `site${here}`.replace(/\/$/, here === '/' ? '/index.html' : '')], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const day = execFileSync('git', ['log', '-1', '--format=%cs', '--', `frontend-vanilla-js${here}`.replace(/\/$/, here === '/' ? '/index.html' : '')], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '';
   } catch { return ''; }
 };
@@ -158,7 +158,8 @@ if (!login) {
 }
 // 화면이 부르는 모듈을 머리에서 미리 알린다. 모듈은 받아서 읽어야 다음 import 가 보이므로,
 // 알리지 않으면 import 깊이만큼 왕복이 이어진다. 빌드가 import 를 끝까지 따라가 한 번에 받게 한다.
-// 누를 때 부르는 import() 는 넣지 않는다. 쓰지 않을 수도 있는 코드까지 미리 받지 않는다
+// 누를 때 부르는 import() 는 넣지 않는다. 쓰지 않을 수도 있는 코드까지 미리 받지 않는다.
+// 화면을 열자마자 부르는 import() 는 그 화면이 modulepreload 로 직접 적어 두고, 빌드는 거기서부터 다시 따라간다
 const importsOf = new Map();
 const staticImports = async (file) => {
   if (!importsOf.has(file)) {
@@ -169,19 +170,19 @@ const staticImports = async (file) => {
   return importsOf.get(file);
 };
 const preloadHtml = async (html) => {
-  const entries = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(([, src]) => src);
+  const entries = [...html.matchAll(/<(?:script type="module" src|link rel="modulepreload" href)="([^"]+)"/g)].map(([, src]) => src);
   const seen = new Set(entries);
   const queue = [...entries];
-  const deps = [];
+  const preloads = [];
   while (queue.length) {
     for (const dep of await staticImports(queue.shift())) {
       if (seen.has(dep)) continue;
       seen.add(dep);
-      deps.push(dep);
+      preloads.push(dep);
       queue.push(dep);
     }
   }
-  return html.replace('  </head>', deps.map((dep) => `    <link rel="modulepreload" href="${dep}" />\n`).join('') + '  </head>');
+  return html.replace('  </head>', preloads.map((dep) => `    <link rel="modulepreload" href="${dep}" />\n`).join('') + '  </head>');
 };
 for (const file of await readdir(out, { recursive: true })) {
   if (!file.endsWith('.html')) continue;
@@ -240,7 +241,20 @@ for (const name of await readdir(engine)) {
 const fromCli = createRequire(join(root, 'project', 'engine-typescript', 'cli', 'package.json'));
 await cp(fromCli.resolve('axe-core/axe.min.js'), join(out, 'engine', 'axe.min.js'));
 
+// 내려보내는 스크립트와 스타일에서 주석을 뺀다. 주석은 읽는 사람을 위한 것이고 한글이라 압축해도 잘 줄지 않는다.
+// 스크립트는 TypeScript 의 출력기로 다시 적는다 — 문자열 · 정규식 안의 // 를 주석으로 잘못 지우지 않는다.
+// import 는 쓰이지 않아 보여도 그대로 둔다(verbatimModuleSyntax). 불러오기만으로 일을 하는 모듈이 있다.
+// axe-core 는 이미 줄인 파일이라 건드리지 않는다
+const { default: ts } = await import('typescript');
+const withoutComments = (name, source) => {
+  if (name.endsWith('.css')) return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s+/gm, '');
+  return ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, verbatimModuleSyntax: true, removeComments: true, newLine: ts.NewLineKind.LineFeed } }).outputText;
+};
 const files = await readdir(out, { recursive: true });
+await Promise.all(files.filter((file) => /\.(js|css)$/.test(file) && !file.endsWith('axe.min.js')).map(async (file) => {
+  const path = join(out, file);
+  await writeFile(path, withoutComments(file, await readFile(path, 'utf8')));
+}));
 let bytes = 0;
 for (const file of files) {
   const info = await stat(join(out, file));
