@@ -1,3 +1,4 @@
+'use strict';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { collectOutline } from '../../frontend-vanilla-js/try/document-outline.js';

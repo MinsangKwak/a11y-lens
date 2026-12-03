@@ -1,3 +1,4 @@
+'use strict';
 // 검사 프레임에서 단독 실행하므로 외부 함수나 DOM 상태를 참조하지 않는다.
 export function collectForms(doc) {
   const section = { title: '폼 입력 항목', total: 0, items: [] };

@@ -1,5 +1,6 @@
+'use strict';
 // 프레임 안에서만 실행한다. 원본 사이트 대신 현재 검사한 문서의 계산된 배치를 읽는다.
-export function createViewportProbe() {
+function createViewportProbe() {
   let sheet = null;
   let inlineStyles = new Map();
   const spacing = { 'line-height': '1.5', 'letter-spacing': '0.12em', 'word-spacing': '0.16em' };

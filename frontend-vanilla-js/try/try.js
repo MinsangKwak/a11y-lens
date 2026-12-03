@@ -4,7 +4,7 @@ import {
   AUDIT, RUN_AXE, AXE_RULES, AXE_SKIPPED, toIssues, diff, diffIssues, recheck,
   suggestColor, suggestBacking, AA, VISIBLE_ONLY, fixExample,
 } from '/engine/index.js';
-import { $, el, swatch, copyText, download } from '/lib/dom.js';
+import { $, el, swatch, copyText, download, termRows } from '/lib/dom.js';
 import { LIMITS, sizeText } from '/lib/limits.js';
 import { listZip, readEntry, ZipError } from '/lib/zip.js';
 import { pagesOf, baseOf, findSheet } from '/lib/zip-site.js';
@@ -504,8 +504,8 @@ const renderDiff = (before, after, probe) => {
 const requestText = () => {
   if (!latest) return '';
   const lines = ['웹 접근성 수정 요청', `검사 대상 · ${latest.source}`, `검사 일시 · ${new Date(latest.scannedAt).toLocaleString('ko-KR')}`];
-  const opts = latest.options.contrast;
-  if (latest.scope.contrast) lines.push(`기준 · 본문 ${opts.minNormal} : 1 · 큰 글씨 ${opts.minLarge} : 1 (큰 글씨는 24px 이상, 굵으면 18.66px 이상)`);
+  const criteria = latest.options.contrast;
+  if (latest.scope.contrast) lines.push(`기준 · 본문 ${criteria.minNormal} : 1 · 큰 글씨 ${criteria.minLarge} : 1 (큰 글씨는 24px 이상, 굵으면 18.66px 이상)`);
   if (latest.fetch) for (const n of fetchNotes(latest.fetch).filter((x) => x.warn)) lines.push(`주의 · ${n.text}`);
   if (latest.coverage === 'initial-document-only') lines.push('검사 범위 · 초기 문서만 검사했습니다. 화면을 렌더링한 뒤 다시 검사해 주세요.');
   else if (latest.checks.contrast && latest.scanned === 0) lines.push('명암비 · 측정할 글자가 없습니다.');
@@ -844,14 +844,7 @@ const showKind = () => {
 };
 for (const radio of document.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', showKind);
 
-const limitRows = (target, rows) => {
-  $(target).replaceChildren(...rows.map(([term, text]) => {
-    const row = el('div');
-    row.append(el('dt', '', term), el('dd', '', text));
-    return row;
-  }));
-};
-limitRows('zip-limits', [
+termRows('zip-limits', [
   ['형식', 'ZIP 한 개. 암호가 걸린 ZIP 은 읽지 않습니다'],
   ['개수', `HTML 화면 ${LIMITS.pages}개까지 검사합니다. 넘으면 얕은 폴더의 화면부터 고릅니다`],
   ['용량', `ZIP 은 ${sizeText(LIMITS.zip)}, 화면과 스타일시트는 파일당 ${sizeText(LIMITS.perFile)} 까지`],

@@ -1,3 +1,4 @@
+'use strict';
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { collectTables } from '../../frontend-vanilla-js/try/table-review.js';

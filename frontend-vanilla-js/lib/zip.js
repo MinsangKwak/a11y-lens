@@ -25,7 +25,7 @@ const decodeName = (bytes, utf8) => {
   }
 };
 
-/** ZIP 의 파일 목록. 풀지 않고 이름 · 선언된 크기 · 위치만 돌려준다 */
+// ZIP 의 파일 목록. 풀지 않고 이름 · 선언된 크기 · 위치만 돌려준다
 export const listZip = (bytes) => {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let end = -1;
@@ -70,9 +70,7 @@ export const listZip = (bytes) => {
   return entries;
 };
 
-/**
- * 항목 하나를 푼다. limit 를 넘게 풀리면 멈춘다 — 목록의 크기는 만든 쪽이 적은 값이라 작게 속일 수 있다
- */
+// 항목 하나를 푼다. limit 를 넘게 풀리면 멈춘다 — 목록의 크기는 만든 쪽이 적은 값이라 작게 속일 수 있다
 export const readEntry = async (bytes, entry, limit = entry.size) => {
   if (entry.encrypted) fail(`암호가 걸린 파일은 읽지 않습니다: ${entry.path}`);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

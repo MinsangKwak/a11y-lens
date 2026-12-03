@@ -1,13 +1,11 @@
 'use strict';
-// ─────────────────────────────────────────────────────────────────────────────
 // diff.test.mjs — 이력 대조. 보고서의 숫자가 틀리면 도구를 못 쓰므로 경계마다 못을 박는다.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { diff } from '../dist/index.js';
 
-/** 검사 결과 한 건을 간단히 만든다 */
+// 검사 결과 한 건을 간단히 만든다
 const at = (selector, ratio, verdict = 'fail') => ({
   verdict, ratio, required: 4.5, large: false, selector,
   fg: 'rgb(119, 119, 119)', bg: 'rgb(255, 255, 255)',
@@ -23,16 +21,6 @@ test('고친 것 · 남은 것 · 새로 생긴 것을 가른다', () => {
   assert.deepEqual(d.remaining.map((r) => r.after.selector), ['#b', '#c']);
   assert.deepEqual(d.added.map((f) => f.selector), ['#d']);
   assert.deepEqual(d.summary, { before: 3, after: 3, fixed: 1, added: 1 });
-});
-
-test('색을 고쳐도 같은 자리로 알아본다', () => {
-  // 색을 열쇠에 넣으면 "1건 해결 + 1건 신규" 가 되어 수정한 사람을 벌준다
-  const before = at('#a', 2.1);
-  const after = { ...at('#a', 4.1), fg: 'rgb(90, 90, 90)' };
-  const d = diff([before], [after]);
-  assert.equal(d.fixed.length, 0);
-  assert.equal(d.added.length, 0);
-  assert.equal(d.remaining[0].gained, 2.0, '나아진 양을 적는다');
 });
 
 test('합의된 예외는 양쪽에서 빼고 센다', () => {

@@ -1,9 +1,7 @@
 'use strict';
-// ─────────────────────────────────────────────────────────────────────────────
 // cli — 같은 엔진을 Playwright 로 배치 실행한다. CI 에 붙이는 길.
 //
 // 웹 검사와 동일한 core 규칙을 CI에서 실행한다.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import { writeFileSync } from 'node:fs';
 import {
@@ -35,13 +33,13 @@ if (!urls.length) {
   process.exit(2);
 }
 
-const opts: AuditOptions = {
+const criteria: AuditOptions = {
   minNormal: Number(flag('min') ?? AA.minNormal),
   minLarge: Number(flag('min-large') ?? AA.minLarge),
   allowedColors: (flag('allow') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
 };
 
-/** 한 건을 사람이 읽을 한 줄로. 선택자와 수치가 없으면 고칠 수 없다 */
+// 한 건을 사람이 읽을 한 줄로. 선택자와 수치가 없으면 고칠 수 없다
 const line = (f: Finding): string =>
   f.verdict === 'undeterminable'
     ? `  [잴 수 없음] ${f.selector} · 글자 ${f.fg} · "${f.text}"`
@@ -69,10 +67,10 @@ interface PageReport {
 const errorMessage = (error: unknown): string =>
   (error instanceof Error ? error.message : String(error)).split('\n')[0];
 
-/** 심각한 것부터 보여 주려는 가중치 */
+// 심각한 것부터 보여 주려는 가중치
 const WEIGHT: Record<string, number> = { critical: 3, serious: 2, moderate: 1, minor: 0 };
 
-/** 접근성 위반 한 건을 사람이 읽을 한 줄로 */
+// 접근성 위반 한 건을 사람이 읽을 한 줄로
 const rule = (i: Issue): string => `  [${i.impact}] ${i.what} · ${i.selector} · ${i.rule}`;
 
 const browser = await chromium.launch();
@@ -86,7 +84,7 @@ for (const url of urls) {
     // content-visibility:auto 로 건너뛴 자리도 전부 켜서 잰다
     await page.addStyleTag({ content: '* { content-visibility: visible !important; }' }).catch(() => {});
     stage = 'contrast';
-    const result = await page.evaluate(AUDIT, opts);
+    const result = await page.evaluate(AUDIT, criteria);
 
     let axe: AxeResult | null = null;
     const errors: PageReport['errors'] = [];
@@ -123,7 +121,7 @@ for (const page of report) {
   failed += issues.length;
 
   const range = useAxe ? (page.axe ? ` · 규칙 ${page.axe.rules.tested}개` : ' · 규칙 검사 미완료') : '';
-  console.log(`\n${page.url} — 훑은 글자 ${page.scanned}개 · 기준 ${opts.minNormal}/${opts.minLarge}${range}`);
+  console.log(`\n${page.url} — 훑은 글자 ${page.scanned}개 · 기준 ${criteria.minNormal}/${criteria.minLarge}${range}`);
   if (page.status === 'failed') console.log('검사 실패 — 이 페이지는 통과로 판단할 수 없습니다');
   if (page.status === 'partial') console.log('검사 일부 실패 — 명암비 결과만 확인할 수 있습니다');
   if (fail.length) {
@@ -154,8 +152,8 @@ for (const page of report) {
 const out = flag('json');
 if (out) {
   // 끈 규칙까지 적는다 — 무엇을 보지 않았는지 모르면 보고서를 신뢰할 수 없다
-  const meta = { contrast: opts, axe: useAxe ? { rules: axeIds, skipped: AXE_SKIPPED } : null };
-  writeFileSync(out, JSON.stringify({ options: meta, at: new Date().toISOString(), pages: report }, null, 2));
+  const options = { contrast: criteria, axe: useAxe ? { rules: axeIds, skipped: AXE_SKIPPED } : null };
+  writeFileSync(out, JSON.stringify({ options, at: new Date().toISOString(), pages: report }, null, 2));
   console.log(`\n${out} 에 적었다`);
 }
 

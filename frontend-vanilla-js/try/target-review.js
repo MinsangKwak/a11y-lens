@@ -1,3 +1,4 @@
+'use strict';
 // 검사 프레임에서 단독으로 실행한다. 기본 미리보기의 조작 영역만 측정한다.
 // minimum 은 한 변의 최소 CSS px 이다. 24(WCAG 2.2 AA 2.5.8)가 기본이고, 터치 화면 점검은 44(WCAG 2.5.5)를 넘긴다
 export function collectSmallTargets(doc, minimum) {

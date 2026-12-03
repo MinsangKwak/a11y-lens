@@ -1,3 +1,4 @@
+'use strict';
 import { $, el } from '/lib/dom.js';
 
 const outlines = ['headings', 'landmarks', 'images'];

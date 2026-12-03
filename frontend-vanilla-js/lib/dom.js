@@ -17,6 +17,29 @@ export const swatch = (color) => {
   return s;
 };
 
+// 용어와 설명의 줄을 dl 에 채운다. 한도 표는 LIMITS 에서 만든다 — 문구에 숫자를 따로 적으면 한도를 바꿀 때 화면만 옛 값으로 남는다
+export const termRows = (target, rows) => {
+  $(target).replaceChildren(...rows.map(([term, text]) => {
+    const row = el('div');
+    row.append(el('dt', '', term), el('dd', '', text));
+    return row;
+  }));
+};
+
+// 동의 창을 띄우고 답을 기다린다. Esc 로 닫으면 동의하지 않은 것이다.
+// 첫 버튼이 아니라 제목에서 읽기 시작하게 한다. 내용을 듣기 전에 동의 버튼에 닿지 않게 하려는 것이다
+export const askInDialog = (dialog, yes, no, title) => new Promise((done) => {
+  const answer = (value) => () => {
+    dialog.close();
+    done(value);
+  };
+  yes.onclick = answer(true);
+  no.onclick = answer(false);
+  dialog.oncancel = () => done(false);
+  dialog.showModal();
+  title.focus();
+});
+
 // 클립보드 권한이 없는 환경(비보안 출처, 브라우저 설정)에서는 선택해 둔 글상자를 대신 보여 준다
 export const copyText = async (text, status, done = '복사했습니다.') => {
   try {

@@ -1,7 +1,7 @@
 'use strict';
 // 주소 검사에서는 공개 문서 또는 클라우드 브라우저의 렌더링 결과를 검사 프레임으로 전달한다.
 // 여기는 받아 온 바이트를 글자로 풀어 프레임에 넘기고, 프레임이 알려 준 스타일시트를 마저 받아 온다
-import { $, el } from '/lib/dom.js';
+import { $, el, askInDialog } from '/lib/dom.js';
 import { readSession, writeSession, SESSION_KEYS } from '/lib/store.js';
 import { watchUrlLogin } from './url-login.js';
 import { agree, fetchMe, fetchPage, fetchStyle, finishScan, readSitemap, rememberStatus, watches } from '/lib/api.js';
@@ -48,21 +48,11 @@ const collect = async (sheets, scan, charset, signal) => {
   return { styles, applied: styles.filter((css) => css !== null).length };
 };
 
-// 동의 창을 띄우고 답을 기다린다. Esc 로 닫으면 동의하지 않은 것이다
-const askConsent = () => new Promise((done) => {
+const askConsent = () => {
   $('consent-stored').textContent = me.limits.storedScans;
   $('consent-days').textContent = me.limits.retentionDays;
-  const answer = (value) => () => {
-    dialog.close();
-    done(value);
-  };
-  $('consent-yes').onclick = answer(true);
-  $('consent-no').onclick = answer(false);
-  dialog.oncancel = () => done(false);
-  dialog.showModal();
-  // 첫 버튼이 아니라 제목에서 읽기 시작하게 한다. 내용을 듣기 전에 동의 버튼에 닿지 않게 하려는 것이다
-  $('consent-title').focus();
-});
+  return askInDialog(dialog, $('consent-yes'), $('consent-no'), $('consent-title'));
+};
 
 let active = null;
 let comparisonSalt;

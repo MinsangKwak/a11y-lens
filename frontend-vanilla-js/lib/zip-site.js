@@ -12,7 +12,7 @@ const skipped = (path) => path.split('/').slice(0, -1).some(isSkippedDir);
 const depth = (path) => path.split('/').length;
 const isIndex = (path) => /(^|\/)index\.html?$/i.test(path);
 
-/** 검사할 HTML 화면. 얕은 폴더 · index 먼저, 한도까지만 고르고 넘친 수를 함께 돌려준다 */
+// 검사할 HTML 화면. 얕은 폴더 · index 먼저, 한도까지만 고르고 넘친 수를 함께 돌려준다
 export const pagesOf = (entries) => {
   const all = entries
     .filter((e) => /\.html?$/i.test(e.name) && !skipped(e.path))
@@ -20,13 +20,11 @@ export const pagesOf = (entries) => {
   return { pages: all.slice(0, LIMITS.pages), more: Math.max(0, all.length - LIMITS.pages) };
 };
 
-/** 화면의 기준 주소. 검사 프레임이 이 주소로 스타일시트의 상대 경로를 푼다 */
+// 화면의 기준 주소. 검사 프레임이 이 주소로 스타일시트의 상대 경로를 푼다
 export const baseOf = (path) => ORIGIN + path.split('/').map(encodeURIComponent).join('/');
 
-/**
- * 프레임이 풀어 준 스타일시트 주소를 ZIP 안의 항목으로 바꾼다. 바깥 주소(CDN 등)는 null — ZIP 에 없으니 반영할 수 없다
- * "/css/a.css" 처럼 뿌리부터 적은 경로는 ZIP 을 감싼 맨 위 폴더 아래에서도 찾는다. 폴더째 압축하면 그 폴더가 사이트의 뿌리다
- */
+// 프레임이 풀어 준 스타일시트 주소를 ZIP 안의 항목으로 바꾼다. 바깥 주소(CDN 등)는 null — ZIP 에 없으니 반영할 수 없다
+// "/css/a.css" 처럼 뿌리부터 적은 경로는 ZIP 을 감싼 맨 위 폴더 아래에서도 찾는다. 폴더째 압축하면 그 폴더가 사이트의 뿌리다
 export const findSheet = (byPath, href, pagePath) => {
   if (typeof href !== 'string' || !href.startsWith(ORIGIN)) return null;
   let path;

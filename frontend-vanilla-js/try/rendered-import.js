@@ -1,3 +1,4 @@
+'use strict';
 import { $, copyText } from '/lib/dom.js';
 import { LIMITS, sizeText } from '/lib/limits.js';
 

@@ -5,13 +5,9 @@ import { toCache, todayKst } from '/lib/remote.js';
 
 const post = (path, body, signal) => fetch(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-const jsonOf = async (res) => {
-  try {
-    return await res.json();
-  } catch {
-    return null;
-  }
-};
+const jsonOf = (res) => res.json().catch(() => null);
+// 번호를 주면 그 한 건을, 주지 않으면 본인 것을 모두 지운다
+const remove = async (path, id) => (await post(path, id ? { id } : {})).ok;
 
 // 사용량이 바뀔 때마다 남겨 둔 값을 고치고 메뉴의 표시를 다시 그리게 알린다
 export const remember = (cache) => {
@@ -38,7 +34,7 @@ export const history = async () => {
   const res = await fetch('/api/history');
   return { status: res.status, scans: res.ok ? (await jsonOf(res))?.scans ?? [] : [] };
 };
-export const deleteScans = async (id) => (await post('/api/history/delete', id ? { id } : {})).ok;
+export const deleteScans = (id) => remove('/api/history/delete', id);
 export const deleteAccount = async () => {
   const ok = (await post('/api/account/delete', { confirm: 'delete' })).ok;
   if (ok) remember({ signedIn: false, day: todayKst() });
@@ -58,10 +54,8 @@ export const fileState = async () => {
   return { status: res.status, body: res.ok ? await jsonOf(res) : null };
 };
 
-/**
- * 검사 한 건을 계정에 남긴다. 요약이 먼저 남고, 서버가 원본을 둘 수 있다고 답하면 조각으로 올린다.
- * 돌려주는 값: { ok, store, why, uploaded, reason } — store 는 서버가 원본을 받기로 했는지, uploaded 는 끝까지 올렸는지
- */
+// 검사 한 건을 계정에 남긴다. 요약이 먼저 남고, 서버가 원본을 둘 수 있다고 답하면 조각으로 올린다.
+// 돌려주는 값: { ok, store, why, uploaded, reason } — store 는 서버가 원본을 받기로 했는지, uploaded 는 끝까지 올렸는지
 export const saveFile = async (item, chunkBytes, onProgress = () => {}) => {
   let begun;
   try {
@@ -87,7 +81,7 @@ export const saveFile = async (item, chunkBytes, onProgress = () => {}) => {
   }
 };
 
-/** 저장한 원본을 조각으로 받아 잇는다. 받지 못하면 null */
+// 저장한 원본을 조각으로 받아 잇는다. 받지 못하면 null
 export const fetchSource = async (id, bytes, chunkBytes) => {
   const parts = [];
   for (let seq = 0; seq * chunkBytes < bytes; seq += 1) {
@@ -99,7 +93,7 @@ export const fetchSource = async (id, bytes, chunkBytes) => {
   return new Blob(parts, { type: 'application/octet-stream' });
 };
 
-export const deleteFiles = async (id) => (await post('/api/files/delete', id ? { id } : {})).ok;
+export const deleteFiles = (id) => remove('/api/files/delete', id);
 
 // 결과 수치를 남긴다. 재검사 목록에 있는 주소였으면 응답에 앞 점수와 이번 점수(watch)가 함께 온다
 export const finishScan = async (scan, summary) => {
@@ -119,20 +113,20 @@ const getJson = async (path) => answer(await fetch(path));
 export const readSitemap = async (url, signal) => answer(await post('/api/sitemap', { url }, signal));
 export const shares = () => getJson('/api/shares');
 export const createShare = async (report, score, days) => answer(await post('/api/shares/create', { report, score, days }));
-export const deleteShares = async (id) => (await post('/api/shares/delete', id ? { id } : {})).ok;
+export const deleteShares = (id) => remove('/api/shares/delete', id);
 export const readShare = (token) => getJson(`/api/share?t=${encodeURIComponent(token)}`);
 export const keys = () => getJson('/api/keys');
 export const createKey = async (name) => answer(await post('/api/keys/create', { name }));
 export const revokeKey = async (id) => (await post('/api/keys/revoke', { id })).ok;
 export const watches = () => getJson('/api/watches');
 export const addWatch = async (host, path) => answer(await post('/api/watches/add', { host, path }));
-export const removeWatches = async (id) => (await post('/api/watches/remove', id ? { id } : {})).ok;
+export const removeWatches = (id) => remove('/api/watches/remove', id);
 
 // 문서나 스타일시트를 바이트로 받는다. 실패하면 { ok: false, status, body }
-const bytesFrom = async (path, payload, signal) => {
+const bytesFrom = async (path, body, signal) => {
   let res;
   try {
-    res = await post(path, payload, signal);
+    res = await post(path, body, signal);
   } catch {
     signal?.throwIfAborted();
     return { ok: false, status: 0, body: { error: 'fetch', reason: 'network' } };

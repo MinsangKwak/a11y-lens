@@ -1,3 +1,4 @@
+'use strict';
 // 검사 문서에 초점을 보내지 않고 현재 DOM에서 순방향 Tab 이동 후보를 읽는다.
 export function collectFocusOrder(doc) {
   const title = '예상 Tab 순서';

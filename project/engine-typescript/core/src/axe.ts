@@ -1,33 +1,29 @@
 'use strict';
-// ─────────────────────────────────────────────────────────────────────────────
-// axe.ts — **접근성 규칙 어댑터.** 규칙은 자작하지 않고 axe-core 를 빌려 쓴다.
+// axe.ts — 접근성 규칙 어댑터. 규칙은 자작하지 않고 axe-core 를 빌려 쓴다.
 //
 // 왜 빌려 쓰나 — 접근성 규칙은 판정 경계가 많고, 그 경계는 ARIA 명세와 함께 움직인다.
 // 직접 쓰면 유지가 안 되고, 틀린 지적 한 건이 보고서 전체의 신뢰를 깎는다.
 //
 // 웹과 CLI는 같은 규칙과 결과 형식을 사용한다.
 //
-// axe-core **패키지 자체는 core 의 의존성이 아니다.** core 는 의존성 0 을 지킨다.
+// axe-core 패키지 자체는 core 의 의존성이 아니다. core 는 의존성 0 을 지킨다.
 // 호출자가 axe-core를 대상 문서에 넣고 RUN_AXE를 실행하면 toIssues가 결과를 정규화한다.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import type { AxeResult, Impact, Issue } from './types.js';
 
-/** 켠 규칙 하나. ko 는 보고서에 그대로 나갈 한 줄이다 — 외주사는 영문 규칙명을 읽지 않는다 */
+// 켠 규칙 하나. ko 는 보고서에 그대로 나갈 한 줄이다 — 외주사는 영문 규칙명을 읽지 않는다
 export interface AxeRule {
   readonly id: string;
   readonly ko: string;
 }
 
-/**
- * 켜는 규칙.
- *
- * 고르는 기준은 셋이다 — **WCAG A·AA 에 걸릴 것**, **수정 요청으로 바로 옮길 수 있을 것**,
- * **거짓 양성이 드물 것.** axe 의 best-practice · experimental · AAA 태그는 전부 뺐다.
- * 전체(105개)를 돌리면 "이론상 위반" 이 수십 건 나오고, 그런 보고서는 아무도 읽지 않는다.
- *
- * 규칙 ID 는 axe-core 4.14.0 의 getRules() 에서 그대로 옮겼다 — 기억으로 적지 않는다.
- */
+// 켜는 규칙.
+//
+// 고르는 기준은 셋이다 — WCAG A·AA 에 걸릴 것, 수정 요청으로 바로 옮길 수 있을 것,
+// 거짓 양성이 드물 것. axe 의 best-practice · experimental · AAA 태그는 전부 뺐다.
+// 전체(105개)를 돌리면 "이론상 위반" 이 수십 건 나오고, 그런 보고서는 아무도 읽지 않는다.
+//
+// 규칙 ID 는 axe-core 4.14.0 의 getRules() 에서 그대로 옮겼다 — 기억으로 적지 않는다.
 export const AXE_RULES: readonly AxeRule[] = [
   // ── 대체 텍스트. 스크린리더가 그림을 읽는 유일한 길이다
   { id: 'image-alt', ko: '이미지에 대체 텍스트(alt)가 없다' },
@@ -110,10 +106,8 @@ export const AXE_RULES: readonly AxeRule[] = [
   { id: 'avoid-inline-spacing', ko: '인라인 !important 로 글자 간격 조정을 막는다' },
 ];
 
-/**
- * 일부러 끄는 규칙. **무엇을 껐는지 적지 않으면 "검사했다" 는 말이 과장이 된다.**
- * README 의 한계 절과 이 목록이 같은 내용을 말해야 한다.
- */
+// 일부러 끄는 규칙. 무엇을 껐는지 적지 않으면 "검사했다" 는 말이 과장이 된다.
+// README 의 한계 절과 이 목록이 같은 내용을 말해야 한다.
 export const AXE_SKIPPED: readonly { readonly id: string; readonly why: string }[] = [
   { id: 'color-contrast', why: '자작 엔진이 같은 것을 재고 기준값(minNormal·minLarge)이 설정으로 움직인다 — 둘을 함께 켜면 같은 자리에 다른 수치가 두 번 나온다' },
   { id: 'color-contrast-enhanced', why: 'AAA 기준이다. 외주 계약이 가리키는 수준을 넘는다' },
@@ -123,18 +117,16 @@ export const AXE_SKIPPED: readonly { readonly id: string; readonly why: string }
   { id: 'region', why: 'best-practice 다. 랜드마크 밖 텍스트를 모두 잡아 건수만 부풀린다' },
 ];
 
-/** 한 번 돌릴 때의 설정 */
+// 한 번 돌릴 때의 설정
 export interface AxeOptions {
-  /** 켤 규칙 ID. 비우면 AXE_RULES 전체 */
+  // 켤 규칙 ID. 비우면 AXE_RULES 전체
   rules?: string[];
-  /** 고치지 않기로 합의한 규칙. 보고는 하되 미해결로 세지 않는다 — allowedColors 와 같은 뜻이다 */
+  // 고치지 않기로 합의한 규칙. 보고는 하되 미해결로 세지 않는다 — allowedColors 와 같은 뜻이다
   allowedRules?: string[];
 }
 
-/**
- * 페이지 안에서 돌 함수. **AUDIT 과 같은 제약을 받는다 — 바깥 스코프의 값을 쓸 수 없다.**
- * 셸이 axe-core 소스를 먼저 넣어 window.axe 를 만들어 둔 뒤에 부른다.
- */
+// 페이지 안에서 돌 함수. AUDIT 과 같은 제약을 받는다 — 바깥 스코프의 값을 쓸 수 없다.
+// 셸이 axe-core 소스를 먼저 넣어 window.axe 를 만들어 둔 뒤에 부른다.
 export const RUN_AXE = async (ids: string[], sealed = false): Promise<unknown> => {
   const axe = (globalThis as unknown as { axe?: Record<string, Function> }).axe;
   if (!axe) throw new Error('axe-core 가 주입되지 않았다 — 셸이 axe.source 를 먼저 넣어야 한다');
@@ -153,21 +145,19 @@ export const RUN_AXE = async (ids: string[], sealed = false): Promise<unknown> =
   });
 };
 
-/** axe 의 심각도. 모르는 값이 오면 중간으로 둔다 — 등급 때문에 건을 버리지 않는다 */
+// axe 의 심각도. 모르는 값이 오면 중간으로 둔다 — 등급 때문에 건을 버리지 않는다
 const impactOf = (v: unknown): Impact =>
   v === 'critical' || v === 'serious' || v === 'moderate' || v === 'minor' ? v : 'moderate';
 
-/**
- * 그 자리를 다시 찾을 경로.
- * axe 의 target 은 프레임 경로라 중첩 배열로 온다 — 평탄화해 한 줄로 펴야
- * 이력 대조의 열쇠로 쓸 수 있다.
- */
+// 그 자리를 다시 찾을 경로.
+// axe 의 target 은 프레임 경로라 중첩 배열로 온다 — 평탄화해 한 줄로 펴야
+// 이력 대조의 열쇠로 쓸 수 있다.
 const targetOf = (t: unknown): string =>
   Array.isArray(t)
     ? (t.flat(9) as unknown[]).filter((x): x is string => typeof x === 'string').join(' → ')
     : String(t ?? '');
 
-/** 날것의 결과에서 쓸 것만 꺼낸다. 모양이 달라도 터지지 않게 전부 방어적으로 읽는다 */
+// 날것의 결과에서 쓸 것만 꺼낸다. 모양이 달라도 터지지 않게 전부 방어적으로 읽는다
 type RawNode = { target?: unknown; html?: unknown; failureSummary?: unknown; impact?: unknown };
 type RawRule = { id?: unknown; help?: unknown; helpUrl?: unknown; impact?: unknown; nodes?: unknown };
 type RawResult = { violations?: unknown; incomplete?: unknown; passes?: unknown; inapplicable?: unknown };
@@ -175,15 +165,13 @@ type RawResult = { violations?: unknown; incomplete?: unknown; passes?: unknown;
 // 객체가 아닌 칸은 버린다. 검사 대상 문서 안에서 만들어진 값이라 null 이나 글자가 섞여 올 수 있다
 const list = <T = RawRule>(v: unknown): T[] => (Array.isArray(v) ? (v.filter((x) => x !== null && typeof x === 'object') as T[]) : []);
 
-/**
- * 날것의 axe 결과를 보고서 모양으로 바꾼다.
- *
- * **incomplete 를 버리지 않는다.** axe 가 "판단할 수 없다" 고 한 자리는 명암비 엔진의
- * undeterminable 과 같은 성격이고, 조용히 건너뛰면 틀린 통과가 된다.
- */
-export function toIssues(raw: unknown, opts: AxeOptions = {}): AxeResult {
+// 날것의 axe 결과를 보고서 모양으로 바꾼다.
+//
+// incomplete 를 버리지 않는다. axe 가 "판단할 수 없다" 고 한 자리는 명암비 엔진의
+// undeterminable 과 같은 성격이고, 조용히 건너뛰면 틀린 통과가 된다.
+export function toIssues(raw: unknown, options: AxeOptions = {}): AxeResult {
   const ko = new Map(AXE_RULES.map((r) => [r.id, r.ko]));
-  const allowed = new Set(opts.allowedRules ?? []);
+  const allowed = new Set(options.allowedRules ?? []);
   const r = (raw ?? {}) as RawResult;
 
   const unpack = (rules: RawRule[], undeterminable: boolean): Issue[] => {
@@ -226,10 +214,8 @@ export function toIssues(raw: unknown, opts: AxeOptions = {}): AxeResult {
   };
 }
 
-/**
- * 두 차례의 접근성 검사를 대조한다. 명암비 쪽 diff 와 같은 생각이되 열쇠가 다르다 —
- * **규칙 + 자리**를 함께 본다. 같은 자리에서 다른 규칙이 걸릴 수 있어 선택자만으로는 겹친다.
- */
+// 두 차례의 접근성 검사를 대조한다. 명암비 쪽 diff 와 같은 생각이되 열쇠가 다르다 —
+// 규칙 + 자리를 함께 본다. 같은 자리에서 다른 규칙이 걸릴 수 있어 선택자만으로는 겹친다.
 export interface IssueDiff {
   fixed: Issue[];
   remaining: Issue[];

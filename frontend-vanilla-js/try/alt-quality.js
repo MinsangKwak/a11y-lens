@@ -1,3 +1,4 @@
+'use strict';
 // 검사 프레임에서 단독으로 실행한다. 대체 텍스트가 있지만 뜻을 전하지 못할 가능성이 큰 값을 고른다.
 // 고르는 것은 형식뿐이다. 문구가 이미지의 뜻에 맞는지는 사람이 본다.
 export function collectAltQuality(doc) {
