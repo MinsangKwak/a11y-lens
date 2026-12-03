@@ -20,7 +20,7 @@ const nameOf = (report) => {
   return line(String(report.source || '검사 화면').split(/[?#]/, 1)[0].split(/[\\/]/).pop(), 120) || '검사 화면';
 };
 
-/** 검사 결과에서 고칠 줄을 뽑는다. 기준 미달과 규칙 위반만 옮긴다. 직접 확인 항목은 사람이 본 뒤에 정한다 */
+// 검사 결과에서 고칠 줄을 뽑는다. 기준 미달과 규칙 위반만 옮긴다. 직접 확인 항목은 사람이 본 뒤에 정한다
 export const boardItems = (report) => {
   const source = nameOf(report);
   const rows = [];
@@ -52,7 +52,7 @@ const clean = (item) => {
   };
 };
 
-/** 있던 줄에 새 줄을 더한다. 같은 화면 · 규칙 · 위치는 한 줄로 두고 적어 둔 담당자와 상태를 지킨다 */
+// 있던 줄에 새 줄을 더한다. 같은 화면 · 규칙 · 위치는 한 줄로 두고 적어 둔 담당자와 상태를 지킨다
 export const mergeBoard = (current, incoming) => {
   const items = [];
   const seen = new Set();

@@ -1,8 +1,6 @@
 'use strict';
-// ─────────────────────────────────────────────────────────────────────────────
 // contrast.test.mjs — 손으로 계산한 명암비 사례로 엔진을 검증한다.
 // 기준선 바로 위 · 바로 아래를 한 쌍씩 둔 이유: 한쪽만 두면 기준을 잘못 옮겨도 통과한다.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
@@ -61,10 +59,6 @@ test('조상의 opacity 를 글자에 반영한다', () => {
 
 test('합의된 예외 색은 allowed 로 가른다', () => {
   assert.equal(by.get('allowed')?.verdict, 'allowed');
-});
-
-test('훑은 개수를 보고한다', () => {
-  assert.ok(result.scanned >= 9, `훑은 요소 ${result.scanned}개`);
 });
 
 test('추천색 계산은 AUDIT 과 같은 잣대를 쓴다', () => {

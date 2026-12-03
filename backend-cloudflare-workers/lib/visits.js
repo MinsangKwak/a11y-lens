@@ -24,8 +24,9 @@ export const visitOf = (request, url) => {
 
   const from = url.searchParams.get('from') ?? '';
   if (FROM.test(from)) return { path: url.pathname, source: from };
+  // 머리글이 없거나 읽을 수 없으면 직접 연 방문으로 센다
   let referrer = null;
-  try { referrer = new URL(headers.get('referer') ?? ''); } catch { referrer = null; }
+  try { referrer = new URL(headers.get('referer') ?? ''); } catch {}
   if (!referrer) return { path: url.pathname, source: 'direct' };
   if (referrer.host === url.host) return { path: url.pathname, source: 'internal' };
   const host = referrer.hostname.toLowerCase();

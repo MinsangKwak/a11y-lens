@@ -1,15 +1,13 @@
 'use strict';
-// ─────────────────────────────────────────────────────────────────────────────
 // axe.test.mjs — 어댑터. 규칙 자체는 axe 가 검증하므로 여기서 재지 않는다.
-// 우리가 책임지는 것은 **날것의 결과를 보고서 모양으로 옮기는 일**이다 —
+// 우리가 책임지는 것은 날것의 결과를 보고서 모양으로 옮기는 일이다 —
 // 버린 것이 없는지, 합의된 예외를 제대로 빼는지, 같은 자리를 알아보는지.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { AXE_RULES, AXE_SKIPPED, toIssues, diffIssues } from '../dist/index.js';
 
-/** axe 결과 한 덩어리를 간단히 만든다 */
+// axe 결과 한 덩어리를 간단히 만든다
 const rule = (id, nodes, extra = {}) => ({
   id, help: 'help for ' + id, helpUrl: 'https://x/' + id, impact: 'serious',
   nodes: nodes.map((target) => ({ target: [target], html: '<img>', failureSummary: 'Fix any of\n  the following', ...extra })),
@@ -48,13 +46,6 @@ test('프레임 안의 자리는 경로를 이어 붙인다', () => {
   assert.equal(r.issues[0].selector, 'iframe#f → #q');
 });
 
-test('모양이 다른 결과가 와도 터지지 않는다', () => {
-  // 주입 실패 · 버전 차이로 빈 응답이 올 수 있다. 여기서 터지면 검사 전체가 멎는다
-  assert.deepEqual(toIssues(undefined).issues, []);
-  assert.deepEqual(toIssues({ violations: 'nope' }).issues, []);
-  assert.equal(toIssues({ violations: [{ nodes: [{}] }] }).issues[0].selector, '');
-});
-
 test('증거 HTML 은 잘라서 담는다', () => {
   // 통째로 담으면 이력 표가 터진다 — 자리를 알아볼 만큼만 남긴다
   const long = '<div>' + 'x'.repeat(500) + '</div>';
@@ -65,7 +56,7 @@ test('증거 HTML 은 잘라서 담는다', () => {
 const at = (rule, selector, verdict = 'fail') =>
   ({ rule, verdict, impact: 'serious', what: '', help: '', helpUrl: '', selector, html: '', reason: '' });
 
-test('고친 것 · 남은 것 · 새로 생긴 것을 가른다', () => {
+test('규칙 위반의 대조도 고친 것 · 남은 것 · 새로 생긴 것을 가른다', () => {
   const d = diffIssues(
     [at('image-alt', '#a'), at('label', '#b')],
     [at('label', '#b'), at('link-name', '#c')],

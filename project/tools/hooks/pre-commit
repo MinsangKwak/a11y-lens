@@ -1,0 +1,8 @@
+#!/bin/sh
+# 커밋 전에 코드 규칙을 보고, 엔진의 TypeScript 를 고쳤으면 타입 검사까지 한다. 설치는 pnpm install 이 한다(package.json 의 prepare)
+set -e
+cd "$(git rev-parse --show-toplevel)/project"
+node tools/check-code.mjs
+if git diff --cached --name-only | grep -q '\.ts$'; then
+  pnpm -s build
+fi

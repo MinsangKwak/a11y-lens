@@ -1,7 +1,7 @@
 'use strict';
 // 검사 결과의 읽기 전용 공유 링크. 누르기 전에는 아무것도 서버로 가지 않는다.
 // 만들 때마다 무엇이 서버에 남는지 보여 주고 기간을 고르게 한다. 싣는 칸은 frontend-vanilla-js/lib/share-shape.js 가 정한다
-import { $, copyText } from '/lib/dom.js';
+import { $, askInDialog, copyText } from '/lib/dom.js';
 import { agree, createShare } from '/lib/api.js';
 import { slimReport } from '/lib/share-shape.js';
 import { countsOf } from './report-export.js';
@@ -9,21 +9,11 @@ import { countsOf } from './report-export.js';
 const dialog = $('share-consent');
 const status = $('share-status');
 
-// 창을 띄우고 답을 기다린다. Esc 로 닫으면 만들지 않는 것이다
-const ask = (me) => new Promise((done) => {
+const askConsent = (me) => {
   $('share-max').textContent = me.share.items;
   $('share-limit').textContent = me.share.active;
-  const answer = (value) => () => {
-    dialog.close();
-    done(value);
-  };
-  $('share-yes').onclick = answer(true);
-  $('share-no').onclick = answer(false);
-  dialog.oncancel = () => done(false);
-  dialog.showModal();
-  // 내용을 듣기 전에 동의 버튼에 닿지 않게 제목에서 읽기 시작한다
-  $('share-consent-title').focus();
-});
+  return askInDialog(dialog, $('share-yes'), $('share-no'), $('share-consent-title'));
+};
 
 const FAIL = {
   401: '로그인이 끝나 링크를 만들지 못했습니다. 다시 로그인해 주세요.',
@@ -44,7 +34,7 @@ export const init = async (account, latest) => {
     $('share-result').hidden = false;
     $('share-link').value = '';
     $('share-badge').value = '';
-    if (!(await ask(me))) {
+    if (!(await askConsent(me))) {
       status.textContent = '공유 링크를 만들지 않았습니다.';
       button.focus();
       return;

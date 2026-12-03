@@ -1,6 +1,5 @@
 'use strict';
-// ─────────────────────────────────────────────────────────────────────────────
-// suggest.ts — **미달 자리에 고칠 색을 제안한다.** 수정 요청서가 "대비 부족" 에서 멈추지 않게 한다.
+// suggest.ts — 미달 자리에 고칠 색을 제안한다. 수정 요청서가 "대비 부족" 에서 멈추지 않게 한다.
 //
 // 외주사가 받는 요청은 "4.5 를 넘겨 주세요" 보다 "#767676 으로 바꿔 주세요" 일 때 한 번에 고쳐진다.
 // 다만 제안은 판정이 아니다 — 판정은 AUDIT 이 하고, 여기서는 그 판정을 넘는 가장 가까운 색을 찾는다.
@@ -10,15 +9,14 @@
 //
 // 잴 수 없는 자리(그림·그라데이션 바탕)는 글자색을 제안하지 않는다. 위치마다 바탕 밝기가 달라
 // 어떤 색을 골라도 통과를 보장할 수 없다 — 단색 받침을 깔도록 suggestBacking 을 쓴다.
-// ─────────────────────────────────────────────────────────────────────────────
 
-/** 제안 한 건. 판정과 같은 열쇠(선택자)는 호출하는 쪽이 붙인다 */
+// 제안 한 건. 판정과 같은 열쇠(선택자)는 호출하는 쪽이 붙인다
 export interface Suggestion {
-  /** 보고서·CSS 에 그대로 쓸 #RRGGBB */
+  // 보고서·CSS 에 그대로 쓸 #RRGGBB
   hex: string;
-  /** 제안한 색의 명암비. 보여 줄 때 부풀지 않게 소수 둘째 자리에서 내림한다 */
+  // 제안한 색의 명암비. 보여 줄 때 부풀지 않게 소수 둘째 자리에서 내림한다
   ratio: number;
-  /** 원래 색이 이미 기준을 넘었으면 true — 수정본에 실제 적용된 값을 보여 줄 때 쓴다 */
+  // 원래 색이 이미 기준을 넘었으면 true — 수정본에 실제 적용된 값을 보여 줄 때 쓴다
   unchanged: boolean;
 }
 
@@ -56,18 +54,16 @@ const toHex = (rgb: Rgb): string => '#' + rgb.map((c) => Math.round(c).toString(
 // 반올림한 값을 보여 주면 4.497 이 4.50 으로 보여 "통과인데 왜 미달이냐" 가 된다. 내려서 보여 준다
 const shown = (ratio: number): number => Math.floor(ratio * 100) / 100;
 
-/** 두 색의 명암비. 읽을 수 없는 색이면 null */
+// 두 색의 명암비. 읽을 수 없는 색이면 null
 export function contrastRatio(fg: string, bg: string): number | null {
   const a = parse(fg);
   const b = parse(bg);
   return a && b ? ratioOf(a, b) : null;
 }
 
-/**
- * 바탕을 유지한 채 기준을 넘는 가장 가까운 글자색을 찾는다.
- * 검정 쪽·흰색 쪽으로 한 단계씩 옮겨 처음 넘는 색을 각각 구하고, 원래 색과 더 가까운 쪽을 고른다.
- * 통과 판정은 반올림 전 값으로 한다 — AUDIT 과 같은 잣대다.
- */
+// 바탕을 유지한 채 기준을 넘는 가장 가까운 글자색을 찾는다.
+// 검정 쪽·흰색 쪽으로 한 단계씩 옮겨 처음 넘는 색을 각각 구하고, 원래 색과 더 가까운 쪽을 고른다.
+// 통과 판정은 반올림 전 값으로 한다 — AUDIT 과 같은 잣대다.
 export function suggestColor(fg: string, bg: string, required: number): Suggestion | null {
   const ink = parse(fg);
   const back = parse(bg);
@@ -89,10 +85,8 @@ export function suggestColor(fg: string, bg: string, required: number): Suggesti
   return best ? { hex: toHex(best.rgb), ratio: shown(best.ratio), unchanged: false } : null;
 }
 
-/**
- * 그림·그라데이션 위 글자에 깔 단색 받침을 고른다. 글자색은 그대로 두고 검정·흰색 중 대비가 큰 쪽을 낸다.
- * 받침을 깔아도 기준을 못 넘는 글자색(중간 회색 등)이면 null — 글자색부터 바꿔야 한다.
- */
+// 그림·그라데이션 위 글자에 깔 단색 받침을 고른다. 글자색은 그대로 두고 검정·흰색 중 대비가 큰 쪽을 낸다.
+// 받침을 깔아도 기준을 못 넘는 글자색(중간 회색 등)이면 null — 글자색부터 바꿔야 한다.
 export function suggestBacking(fg: string, required: number): Suggestion | null {
   const ink = parse(fg);
   if (!ink) return null;

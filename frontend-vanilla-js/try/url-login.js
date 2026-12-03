@@ -1,3 +1,4 @@
+'use strict';
 import { $ } from '/lib/dom.js';
 
 // 대상 주소를 다른 탭에 보내거나 저장하지 않고 로그인만 별도 탭에서 마친다.

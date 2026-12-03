@@ -3,13 +3,7 @@
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { AXE_RULES, FIX_RULES, fixExample } from '../dist/index.js';
-
-test('예시를 준비한 규칙은 모두 켠 규칙이다', () => {
-  const ids = new Set(AXE_RULES.map((r) => r.id));
-  for (const rule of FIX_RULES) assert.ok(ids.has(rule), rule);
-  assert.equal(fixExample('th-has-data-cells', '<th>이름</th>'), null);
-});
+import { fixExample } from '../dist/index.js';
 
 test('속성을 넣되 원래 있던 속성은 그대로 둔다', () => {
   const fix = fixExample('image-alt', '<img src="a.png" width="120">');

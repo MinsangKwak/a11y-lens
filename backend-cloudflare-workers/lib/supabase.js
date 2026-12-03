@@ -24,41 +24,34 @@ export const configured = (env) => {
   }
 };
 
-const base = (env) => env.SUPABASE_URL.replace(/\/$/, '');
-
-const call = (env, deps, path, { method = 'POST', token, body } = {}) => deps.fetch(base(env) + path, {
-  method,
-  headers: {
-    apikey: env.SUPABASE_PUBLISHABLE_KEY,
-    authorization: `Bearer ${token ?? env.SUPABASE_PUBLISHABLE_KEY}`,
-    ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-  },
-  body: body === undefined ? undefined : JSON.stringify(body),
-});
-
-export const authorizeUrl = (env, provider, redirectTo, challenge) => {
-  const url = new URL(base(env) + '/auth/v1/authorize');
-  url.searchParams.set('provider', provider);
-  url.searchParams.set('redirect_to', redirectTo);
-  url.searchParams.set('code_challenge', challenge);
-  url.searchParams.set('code_challenge_method', 's256');
-  return url.href;
+// 요청 하나가 쓰는 Supabase 창구. 주소와 공개 키, 바깥으로 나가는 fetch 를 한 번만 받아 둔다
+export const supabase = (env, fetch) => {
+  const base = env.SUPABASE_URL.replace(/\/$/, '');
+  const call = (path, { method = 'POST', token, body } = {}) => fetch(base + path, {
+    method,
+    headers: {
+      apikey: env.SUPABASE_PUBLISHABLE_KEY,
+      authorization: `Bearer ${token ?? env.SUPABASE_PUBLISHABLE_KEY}`,
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const oauth = (provider, redirectTo, challenge) => new URLSearchParams({ provider, redirect_to: redirectTo, code_challenge: challenge, code_challenge_method: 's256' });
+  return {
+    authorizeUrl: (provider, redirectTo, challenge) => `${base}/auth/v1/authorize?${oauth(provider, redirectTo, challenge)}`,
+    // 로그인한 계정에 다른 제공자를 잇는다. 주소를 직접 만들지 않고 Supabase 에 물어 받는다 —
+    // 누구의 계정에 이을지를 토큰으로 확인한 뒤에만 제공자로 보낼 주소를 내주기 때문이다
+    linkUrl: (token, provider, redirectTo, challenge) => call(`/auth/v1/user/identities/authorize?${oauth(provider, redirectTo, challenge)}&skip_http_redirect=true`, { method: 'GET', token }),
+    exchangeCode: (code, verifier) => call('/auth/v1/token?grant_type=pkce', { body: { auth_code: code, code_verifier: verifier } }),
+    refreshSession: (refresh) => call('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: refresh } }),
+    signOut: (token) => call('/auth/v1/logout?scope=local', { token }),
+    // 이 로그인만 남기고 같은 계정의 다른 로그인을 끊는다. 갱신 토큰이 무효가 된다
+    signOutOthers: (token) => call('/auth/v1/logout?scope=others', { token }),
+    // token 을 주지 않으면 공개 키로 부른다. 로그인 없이 여는 길(공유 링크 읽기 · 방문 집계)이 그렇게 쓴다
+    rpc: (token, name, args = {}) => call(`/rest/v1/rpc/${name}`, { token, body: args }),
+    select: (token, query) => call(`/rest/v1/${query}`, { method: 'GET', token }),
+  };
 };
-
-// 로그인한 계정에 다른 제공자를 잇는다. 주소를 직접 만들지 않고 Supabase 에 물어 받는다 —
-// 누구의 계정에 이을지를 토큰으로 확인한 뒤에만 제공자로 보낼 주소를 내주기 때문이다
-export const linkUrl = (env, deps, token, provider, redirectTo, challenge) => {
-  const query = new URLSearchParams({ provider, redirect_to: redirectTo, code_challenge: challenge, code_challenge_method: 's256', skip_http_redirect: 'true' });
-  return call(env, deps, `/auth/v1/user/identities/authorize?${query}`, { method: 'GET', token });
-};
-
-export const exchangeCode = (env, deps, code, verifier) => call(env, deps, '/auth/v1/token?grant_type=pkce', { body: { auth_code: code, code_verifier: verifier } });
-export const refreshSession = (env, deps, refresh) => call(env, deps, '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: refresh } });
-export const signOut = (env, deps, token) => call(env, deps, '/auth/v1/logout?scope=local', { token });
-// 이 로그인만 남기고 같은 계정의 다른 로그인을 끊는다. 갱신 토큰이 무효가 된다
-export const signOutOthers = (env, deps, token) => call(env, deps, '/auth/v1/logout?scope=others', { token });
-export const rpc = (env, deps, token, name, args = {}) => call(env, deps, `/rest/v1/rpc/${name}`, { token, body: args });
-export const select = (env, deps, token, query) => call(env, deps, `/rest/v1/${query}`, { method: 'GET', token });
 
 // 화면에 보여 줄 신원. 토큰은 Supabase 가 방금 받아 준 것만 넘긴다 — 여기서 서명을 다시 보지 않는다
 export const identityOf = (token) => {

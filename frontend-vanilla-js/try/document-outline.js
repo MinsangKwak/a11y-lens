@@ -1,3 +1,4 @@
+'use strict';
 // 현재 검사 문서의 구조를 DOM 순서로 수집한다. iframe 안에서 단독으로 실행할 수 있다.
 export function collectOutline(doc) {
   const limit = 80;

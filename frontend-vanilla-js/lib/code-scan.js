@@ -1,5 +1,5 @@
 'use strict';
-// 코드 레퍼런스 분석. 선택한 HTML · JS 를 **실행하지 않고** 글자로만 읽어 버튼 클래스와 팝업 구현 위치를 센다.
+// 코드 레퍼런스 분석. 선택한 HTML · JS 를 실행하지 않고 글자로만 읽어 버튼 클래스와 팝업 구현 위치를 센다.
 // 파서 라이브러리(parse5 · acorn)를 들이지 않고 작은 어휘 분석기로 읽는다 — 저장소에 새 의존성을 넣지 않기 위해서다(작업 지침).
 // 그 대가로 완전한 구문 해석이 아니다. 놓치거나 잘못 셀 수 있는 자리는 "후보" 로 부르고 원문 위치를 함께 보여 준다
 
@@ -128,7 +128,7 @@ const classifyOpen = (args) => {
   return '창·탭 열기 요청';
 };
 
-export const scanScript = (code, firstLine, path, record, warnings) => {
+const scanScript = (code, firstLine, path, record, warnings) => {
   const { masked, open } = mask(code);
   if (open) warnings.push(`${path}:${firstLine} · 주석이나 문자열의 끝을 찾지 못해 그 뒤를 읽지 않았습니다.`);
   const starts = lineStarts(code);
@@ -246,7 +246,7 @@ export const scanSources = (sources) => {
 
 // 파일 선택 단계의 제한. 값은 limits.js 한 곳에 있다
 const SKIP_DIR = /(^|\/)(node_modules|dist|build|\.git)\//;
-/** 끌어다 놓은 폴더를 훑을 때 들어가지 않을 폴더. 들어갔다 버리면 node_modules 에서 멈춘 것처럼 보인다 */
+// 끌어다 놓은 폴더를 훑을 때 들어가지 않을 폴더. 들어갔다 버리면 node_modules 에서 멈춘 것처럼 보인다
 export const isSkippedDir = (name) => SKIP_DIR.test(`${name}/`);
 
 // 고른 파일 중 분석할 것을 가린다. File 대신 { name, path, size } 만 받아 node 테스트에서도 쓴다

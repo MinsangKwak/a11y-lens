@@ -53,7 +53,7 @@ const issuesOf = (list) => (Array.isArray(list) ? list : []).filter((i) => i && 
   rule: i.rule, verdict: pick(i.verdict, VERDICTS, 'undeterminable'), impact: pick(i.impact, IMPACTS, 'moderate'), selector: safeLocation(i.selector, 300),
 }));
 
-/** 검사 보고서에서 공유해도 되는 칸만 골라 새로 만든다. 보고서가 아니면 null */
+// 검사 보고서에서 공유해도 되는 칸만 골라 새로 만든다. 보고서가 아니면 null
 export const slimReport = (raw) => {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.findings)) return null;
   const at = new Date(raw.scannedAt);

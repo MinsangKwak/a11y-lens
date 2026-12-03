@@ -1,7 +1,7 @@
 'use strict';
 // 파일 · ZIP 검사를 계정에 남긴다. 켜지 않으면 아무것도 서버로 가지 않는다 — 기본은 꺼짐이다.
 // 서버는 원본을 풀거나 해석하지 않는다. 검사와 판정은 이 창의 검사 프레임이 이미 마쳤고, 여기는 결과 수치와 원본을 보낼 뿐이다
-import { $ } from '/lib/dom.js';
+import { $, askInDialog } from '/lib/dom.js';
 import { agree, fileState, saveFile } from '/lib/api.js';
 import { sizeText } from '/lib/limits.js';
 
@@ -13,23 +13,13 @@ const dialog = $('save-consent');
 let me = null;
 let state = null;
 
-// 동의 창을 띄우고 답을 기다린다. Esc 로 닫으면 동의하지 않은 것이다
-const askConsent = () => new Promise((done) => {
+const askConsent = () => {
   $('save-consent-file').textContent = sizeText(state.fileBytes);
   $('save-consent-total').textContent = sizeText(state.storageBytes);
   $('save-consent-count').textContent = state.countLimit;
   $('save-consent-days').textContent = state.retentionDays;
-  const answer = (value) => () => {
-    dialog.close();
-    done(value);
-  };
-  $('save-consent-yes').onclick = answer(true);
-  $('save-consent-no').onclick = answer(false);
-  dialog.oncancel = () => done(false);
-  dialog.showModal();
-  // 내용을 듣기 전에 동의 버튼에 닿지 않게 제목에서 읽기 시작한다
-  $('save-consent-title').focus();
-});
+  return askInDialog(dialog, $('save-consent-yes'), $('save-consent-no'), $('save-consent-title'));
+};
 
 const usage = () => `저장 용량 ${sizeText(state.usedBytes)} / ${sizeText(state.storageBytes)} · 원본 한 개는 ${sizeText(state.fileBytes)} 까지`;
 

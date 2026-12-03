@@ -12,19 +12,19 @@ const TYPES = { page: ['text/html', 'application/xhtml+xml'], style: ['text/css'
 
 // 이름이 가리키는 주소를 직접 물어 본다. fetch 는 어디로 붙었는지 알려 주지 않는다.
 // 물어본 뒤 답이 바뀌는 틈(DNS 리바인딩)은 남는다 — project/docs/DEPLOY.md 의 한계에 적는다
-const resolvePublic = async (host, deps, seen, signal) => {
+const resolvePublic = async (host, fetch, seen, signal) => {
   if (seen.has(host)) return seen.get(host);
   let verdict;
   try {
-    const answers = [];
-    for (const type of ['A', 'AAAA']) {
-      const res = await deps.fetch(`${DOH}?name=${encodeURIComponent(host)}&type=${type}`, { headers: { accept: 'application/dns-json' }, signal });
+    // A 와 AAAA 를 함께 묻는다. 하나씩 물으면 이름마다 왕복이 한 번 더 든다
+    const answers = (await Promise.all(['A', 'AAAA'].map(async (type) => {
+      const res = await fetch(`${DOH}?name=${encodeURIComponent(host)}&type=${type}`, { headers: { accept: 'application/dns-json' }, signal });
       if (!res.ok) throw new Error('dns');
       const body = await res.json();
       // 0 은 정상, 3 은 없는 이름이다. 그 밖의 실패는 판단할 수 없으므로 막는다
       if (body.Status !== 0 && body.Status !== 3) throw new Error('dns');
-      answers.push(...(body.Answer ?? []));
-    }
+      return body.Answer ?? [];
+    }))).flat();
     verdict = judgeAnswers(answers);
   } catch {
     // 확인하지 못한 주소로는 보내지 않는다
@@ -51,30 +51,30 @@ const capped = (body, cap, signal, done) => {
   return stream.readable;
 };
 
-// kind: 'page' | 'style' | 'sitemap'. 성공하면 { ok, body, finalUrl, charset }, 실패하면 { ok: false, reason }
-export const fetchPublic = async (raw, kind, { deps, selfHost }) => {
+// kind: 'page' | 'style' | 'sitemap'. 성공하면 { ok, body, finalUrl, charset }, 실패하면 { ok: false, reason, status? }
+export const fetchPublic = async (raw, kind, selfHost, fetch) => {
   const cap = kind === 'page' ? LIMITS.pageBytes : LIMITS.styleBytes;
   const seen = new Map();
   const abort = new AbortController();
   // 머리글뿐 아니라 본문을 다 받을 때까지 한 시계로 잰다. 한 바이트씩 흘리며 붙잡아 두는 서버가 있다
   const timer = setTimeout(() => abort.abort(), LIMITS.timeoutMs);
   const stop = () => clearTimeout(timer);
-  const fail = (reason, extra) => {
+  const fail = (reason, status) => {
     stop();
     abort.abort();
-    return { ok: false, reason, ...extra };
+    return { ok: false, reason, ...(status ? { status } : {}) };
   };
 
   let target = raw;
   for (let hop = 0; hop <= LIMITS.redirects; hop += 1) {
     const checked = checkUrl(target, selfHost);
     if (!checked.ok) return fail(checked.reason);
-    const resolved = await resolvePublic(checked.url.hostname, deps, seen, abort.signal);
+    const resolved = await resolvePublic(checked.url.hostname, fetch, seen, abort.signal);
     if (!resolved.ok) return fail(abort.signal.aborted ? 'timeout' : resolved.reason);
 
     let res;
     try {
-      res = await deps.fetch(checked.url.href.split('#', 1)[0], {
+      res = await fetch(checked.url.href.split('#', 1)[0], {
         redirect: 'manual',
         signal: abort.signal,
         // 쿠키·인증은 보내지 않는다. 로그인한 화면이 아니라 누구에게나 보이는 화면을 잰다
@@ -87,7 +87,7 @@ export const fetchPublic = async (raw, kind, { deps, selfHost }) => {
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get('location');
       await res.body?.cancel().catch(() => {});
-      if (!location) return fail('status', { status: res.status });
+      if (!location) return fail('status', res.status);
       try {
         target = new URL(location, checked.url).href;
       } catch {
@@ -97,7 +97,7 @@ export const fetchPublic = async (raw, kind, { deps, selfHost }) => {
     }
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
-      return fail('status', { status: res.status });
+      return fail('status', res.status);
     }
     const [type, ...params] = (res.headers.get('content-type') ?? '').toLowerCase().split(';').map((s) => s.trim());
     if (!TYPES[kind].includes(type)) {
