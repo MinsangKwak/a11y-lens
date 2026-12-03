@@ -2,7 +2,7 @@
 import { read, write, readSession, writeSession, KEYS, SESSION_KEYS } from './store.js';
 import { el } from './dom.js';
 
-export const WORK_KINDS = { zip: 'ZIP 검사', html: 'HTML 검사', sample: '예제 검사', url: '주소 검사' };
+const WORK_KINDS = { zip: 'ZIP 검사', html: 'HTML 검사', sample: '예제 검사', url: '주소 검사' };
 const MAX_RECENT = 12;
 const isReport = (report) => report?.tool === 'a11y-lens' && typeof report.source === 'string'
   && typeof report.options?.contrast?.minNormal === 'number' && typeof report.options?.contrast?.minLarge === 'number'

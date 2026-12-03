@@ -1,3 +1,4 @@
+'use strict';
 // 검사한 문서에서 표 자체의 구조만 수집한다. 셀의 데이터와 입력값은 읽지 않는다.
 export function collectTables(doc) {
   const result = { title: '데이터 표 구조', total: 0, items: [] };

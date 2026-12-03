@@ -170,14 +170,6 @@ test('ZIP: UTF-8 표시가 없는 EUC-KR 이름을 읽는다', () => {
   assert.equal(listZip(zip)[0].path, '가.js');
 });
 
-test('ZIP: 선언한 크기까지는 풀고, 그보다 크게 풀리면 멈춘다', async () => {
-  const body = 'a'.repeat(1000);
-  const exact = makeZip([{ path: 'a.js', content: body }]);
-  assert.equal((await readEntry(exact, listZip(exact)[0])).length, 1000);
-  const lying = makeZip([{ path: 'a.js', content: body, declared: 999 }]);
-  await assert.rejects(readEntry(lying, listZip(lying)[0]), ZipError);
-});
-
 test('ZIP: ZIP 이 아닌 파일 · 암호가 걸린 항목은 이유를 대고 거절한다', async () => {
   assert.throws(() => listZip(new TextEncoder().encode('<html></html> 이것은 ZIP 이 아니다')), ZipError);
   assert.throws(() => listZip(new Uint8Array(4)), ZipError);

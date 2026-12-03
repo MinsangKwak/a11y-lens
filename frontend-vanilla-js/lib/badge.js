@@ -5,7 +5,7 @@
 const COLORS = { good: '#1a7f37', fair: '#8a5a00', poor: '#b42318', none: '#57606a' };
 const LABEL = 'a11y-lens 자동 검사';
 
-/** score 는 0~100 의 정수 또는 null, grade 는 엔진의 gradeOf 가 준 값이다 */
+// score 는 0~100 의 정수 또는 null, grade 는 엔진의 gradeOf 가 준 값이다
 export const badgeSvg = (score, grade) => {
   const known = Number.isInteger(score) && score >= 0 && score <= 100;
   const value = known ? `${score}점` : '점수 없음';

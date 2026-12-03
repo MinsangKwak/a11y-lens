@@ -1,6 +1,6 @@
 'use strict';
 // 레퍼런스 분석 화면. 분석 규칙은 /lib/code-scan.js · /lib/image-compare.js 에 있고 여기서는 파일 읽기와 그리기만 한다
-import { $, el } from '/lib/dom.js';
+import { $, el, termRows } from '/lib/dom.js';
 import { scanSources, pickFiles, isSkippedDir, sizeText, LIMITS, SAMPLE_SOURCES } from '/lib/code-scan.js';
 import { comparePixels, sameAspect, fitSize, percentText, checklistRate, IMAGE_LIMITS } from '/lib/image-compare.js';
 import { listZip, readEntry, ZipError } from '/lib/zip.js';
@@ -95,15 +95,7 @@ const readText = async (source) => {
   }
 };
 
-// 한도 표는 LIMITS 에서 만든다. 문구에 숫자를 따로 적으면 한도를 바꿀 때 화면만 옛 값으로 남는다
-const limitRows = (target, rows) => {
-  $(target).replaceChildren(...rows.map(([term, text]) => {
-    const row = el('div');
-    row.append(el('dt', '', term), el('dd', '', text));
-    return row;
-  }));
-};
-limitRows('code-limits', [
+termRows('code-limits', [
   ['형식', 'ZIP 또는 HTML · HTM · JS · MJS · CJS (UTF-8 우선, 실패하면 EUC-KR)'],
   ['개수', `분석할 파일 ${LIMITS.files}개까지`],
   ['용량', `파일당 ${sizeText(LIMITS.perFile)}, 합계 ${sizeText(LIMITS.total)}, ZIP 은 ${sizeText(LIMITS.zip)} 까지`],
@@ -438,7 +430,7 @@ const load = async (file, side) => {
     if (file) load(file, i);
   });
 });
-limitRows('design-limits', [
+termRows('design-limits', [
   ['형식', 'PNG · JPEG · WebP, 칸마다 한 장'],
   ['용량', `장당 ${sizeText(IMAGE_LIMITS.bytes)}, ${(IMAGE_LIMITS.pixels / 10_000).toLocaleString('ko-KR')}만 화소까지`],
   ['맞춤', '두 장의 가로세로 비율이 같아야 픽셀을 대조합니다'],

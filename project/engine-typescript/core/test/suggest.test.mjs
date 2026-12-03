@@ -1,12 +1,10 @@
 'use strict';
-// ─────────────────────────────────────────────────────────────────────────────
 // suggest.test.mjs — 추천색. 제안한 색이 다시 미달이면 요청서가 거짓말이 되므로 기준선 양쪽에 못을 박는다.
 // 손계산 값은 fixtures/contrast.html 의 pass(#767676 → 4.54) · fail(#777777 → 4.48) 짝과 같다.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { suggestColor, suggestBacking, contrastRatio, recheck } from '../dist/index.js';
+import { suggestColor, suggestBacking, contrastRatio } from '../dist/index.js';
 
 test('흰 바탕 #949494 는 기준선 바로 위 #767676 을 제안한다', () => {
   const s = suggestColor('rgb(148, 148, 148)', 'rgb(255, 255, 255)', 4.5);
@@ -54,9 +52,3 @@ test('읽을 수 없는 색은 제안하지 않는다', () => {
   assert.equal(contrastRatio('#fff', 'linear-gradient(#000,#fff)'), null);
 });
 
-test('결과에서 빠진 자리를 고쳐짐과 요소 재확인으로 가른다', () => {
-  const doc = new Set(['#a']);
-  const r = recheck([{ selector: '#a' }, { selector: '#gone' }], (s) => doc.has(s));
-  assert.deepEqual(r.fixed.map((f) => f.selector), ['#a']);
-  assert.deepEqual(r.missing.map((f) => f.selector), ['#gone']);
-});

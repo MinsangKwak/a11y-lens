@@ -1,3 +1,4 @@
+'use strict';
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';

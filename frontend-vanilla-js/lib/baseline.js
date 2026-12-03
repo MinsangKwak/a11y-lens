@@ -28,7 +28,7 @@ export const fingerprints = async (marks, salt) => {
   return out;
 };
 
-/** 지난 지문과 이번 자리를 견준다. 순수 함수다 */
+// 지난 지문과 이번 자리를 견준다. 순수 함수다
 export const compareMarks = (previous, marks, prints) => {
   const before = new Set(previous);
   const now = new Set(prints);
@@ -42,10 +42,8 @@ export const compareMarks = (previous, marks, prints) => {
 const valid = (entry) => entry && typeof entry.at === 'string' && Array.isArray(entry.prints) && entry.prints.every((p) => typeof p === 'string')
   && typeof entry.scope?.contrast === 'boolean' && typeof entry.scope?.axe === 'boolean';
 
-/**
- * 이번 검사를 지난 기록과 견주고, 이번 것을 새 기록으로 남긴다.
- * 돌려주는 값: 지난 기록이 있으면 { at, score, fixed, remaining, added, sameScope }, 없으면 null
- */
+// 이번 검사를 지난 기록과 견주고, 이번 것을 새 기록으로 남긴다.
+// 돌려주는 값: 지난 기록이 있으면 { at, score, fixed, remaining, added, sameScope }, 없으면 null
 export const againstBaseline = async (key, report, score) => {
   const all = read(KEYS.baselines, null);
   const salt = saltOf();

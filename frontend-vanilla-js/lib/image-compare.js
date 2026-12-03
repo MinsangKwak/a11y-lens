@@ -6,7 +6,7 @@ export { IMAGE_LIMITS } from './limits.js';
 // RGB 각 채널 차이가 모두 이 값 이하면 같은 픽셀로 본다. 내보내기·압축이 만드는 미세한 차이를 흡수한다
 export const TOLERANCE = 16;
 // 긴 변을 이 크기로 줄여 대조한다. 큰 캡처를 그대로 비교하면 브라우저가 멈춘다
-export const MAX_SIDE = 800;
+const MAX_SIDE = 800;
 // 내보내기 반올림으로 1px 어긋나는 정도는 같은 비율로 본다
 const ASPECT_SLACK = 0.005;
 

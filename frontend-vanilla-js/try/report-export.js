@@ -136,7 +136,7 @@ function comparisonSection(current, changes) {
   return section;
 }
 
-/** 보고서의 모형. 칸은 글자, { code } , 또는 그 둘의 배열(줄바꿈으로 잇는다)이다 */
+// 보고서의 모형. 칸은 글자, { code } , 또는 그 둘의 배열(줄바꿈으로 잇는다)이다
 export function reportModel(report, comparison = null) {
   const notes = [];
   if (report.coverage === 'initial-document-only') notes.push('초기 문서만 검사했습니다. 실제 화면의 렌더링 결과를 확인해야 합니다.');
@@ -196,7 +196,7 @@ ${model.sections.map(section).join('')}
 </main></body></html>`;
 }
 
-/** 모형을 화면에 그린다. 인쇄용 보고서와 공유 화면이 쓴다. 모든 값은 글자로만 넣는다 */
+// 모형을 화면에 그린다. 인쇄용 보고서와 공유 화면이 쓴다. 모든 값은 글자로만 넣는다
 export function renderReportInto(host, model) {
   const el = (tag, text) => {
     const node = document.createElement(tag);

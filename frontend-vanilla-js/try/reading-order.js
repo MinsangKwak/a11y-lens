@@ -1,3 +1,4 @@
+'use strict';
 // 검사 프레임에서 단독으로 실행한다. 스크린리더가 문서를 처음부터 읽을 때 만나는 순서를 글로 옮긴다.
 // 실제 발화는 스크린리더와 브라우저마다 다르다. 여기는 DOM 순서와 역할·이름만 보여 준다.
 export function collectReadingOrder(doc) {

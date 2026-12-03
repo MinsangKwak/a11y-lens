@@ -10,7 +10,7 @@ export const LIMITS = { files: 200, perFile: 2_000_000, total: 8_000_000, zip: 3
 // 시안 비교의 이미지 한 장. 디코딩한 픽셀은 파일보다 훨씬 커서 화소 수도 함께 묶는다
 export const IMAGE_LIMITS = { bytes: 8_000_000, pixels: 32_000_000, types: ['image/png', 'image/jpeg', 'image/webp'] };
 
-/** 한도와 사용량을 같은 꼴로 보여 준다. 1MB = 1,000,000바이트로 한도 숫자와 맞춘다 */
+// 한도와 사용량을 같은 꼴로 보여 준다. 1MB = 1,000,000바이트로 한도 숫자와 맞춘다
 export const sizeText = (bytes) => {
   if (bytes < 1000) return `${bytes}B`;
   if (bytes < 1_000_000) return `${Math.ceil(bytes / 1000)}KB`;

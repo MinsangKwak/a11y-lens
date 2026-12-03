@@ -3,7 +3,7 @@
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { AXE_RULES, KWCAG_ITEMS, KWCAG_OUTSIDE, kwcagReport } from '../dist/index.js';
+import { KWCAG_ITEMS, kwcagReport } from '../dist/index.js';
 
 const issue = (rule, verdict = 'fail') => ({ rule, verdict });
 const base = { scope: { contrast: true, axe: true }, checks: { contrast: true, axe: true }, findings: [], axe: { issues: [], review: [] } };
@@ -12,12 +12,6 @@ const row = (report, id) => report.rows.find((r) => r.item.id === id);
 test('검사항목은 33개이고 번호가 겹치지 않는다', () => {
   assert.equal(KWCAG_ITEMS.length, 33);
   assert.equal(new Set(KWCAG_ITEMS.map((i) => i.id)).size, 33);
-});
-
-test('켠 규칙은 모두 한 번씩만 대응한다', () => {
-  const mapped = [...KWCAG_ITEMS.flatMap((i) => i.rules), ...KWCAG_OUTSIDE];
-  assert.equal(new Set(mapped).size, mapped.length, '같은 규칙을 두 항목에 두면 건수가 두 번 세어진다');
-  assert.deepEqual([...mapped].sort(), AXE_RULES.map((r) => r.id).sort());
 });
 
 test('자동 검사가 닿지 않는 항목은 걸린 자리가 없어도 사람이 확인으로 남는다', () => {

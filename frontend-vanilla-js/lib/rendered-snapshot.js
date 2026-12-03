@@ -1,3 +1,4 @@
+'use strict';
 // 대상 탭에서 직접 호출할 수 있도록 이 함수 안에서만 문서를 만들고 직렬화한다.
 export function captureRenderedPage() {
   const limit = 2_000_000;
