@@ -15,7 +15,7 @@ pnpm site:test
 
 | 명령 | 확인하는 범위 |
 | --- | --- |
-| `pnpm verify` | 패키지 빌드, TypeScript 타입 검사, 같은 빌드 산출물을 사용하는 엔진·CLI 회귀 테스트 |
+| `pnpm verify` | 코드 규칙 확인(`pnpm lint`), 패키지 빌드, TypeScript 타입 검사, 같은 빌드 산출물을 사용하는 엔진·CLI 회귀 테스트 |
 | `pnpm site:test` | 계정 기능을 끈 빌드와 켠 빌드, 분석 도구, 주소 검사·저장 API, API 문서와 Worker의 일치, 브라우저에서 수행하는 주요 사용자 흐름 |
 | `psql -d webtest -f backend-cloudflare-workers/supabase/test/web.test.sql` | 빈 테스트용 PostgreSQL에서 실제 웹 SQL의 사용량 한도, 보관, 계정 간 격리와 삭제 동작 |
 | `psql -d webextras -f backend-cloudflare-workers/supabase/test/web-extras.test.sql` | 새 DB에서 공유 링크·API 키·재검사 목록의 한도, 만료, 격리와 삭제 동작 |
