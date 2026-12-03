@@ -1,14 +1,14 @@
 .bar { display: block; height: .4rem; overflow: hidden; background: var(--line); }
 .bar span { display: block; height: 100%; background: var(--accent); }
 .bar span.full { background: repeating-linear-gradient(135deg, var(--fail) 0 4px, var(--surface) 4px 6px); }
-.plan-usage .links { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: .25rem 0 0; }
+.plan-usage .links { display: flex; flex-wrap: wrap; gap: 0 var(--sp-16); margin: var(--sp-4) 0 0; }
 .plan-usage .links a { display: inline-flex; align-items: center; min-height: var(--tap); }
-.url-scan { padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
-.url-scan form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; margin: 0 0 .5rem; }
+.url-scan { padding: var(--sp-24) 0; border-bottom: 1px solid var(--line); }
+.url-scan form { display: flex; flex-wrap: wrap; gap: var(--sp-12); align-items: flex-end; margin: 0 0 var(--sp-8); }
 .url-scan .field { flex: 1 1 20rem; }
 .url-scan input { width: 100%; }
-.notes { list-style: none; margin: .5rem 0 0; padding: 0; font-size: .875rem; color: var(--dim); }
-.notes li { padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.notes { list-style: none; margin: var(--sp-8) 0 0; padding: 0; font-size: var(--fs-14); color: var(--dim); }
+.notes li { padding: var(--sp-8) 0; border-bottom: 1px solid var(--line); }
 .notes li.warn { color: var(--unknown); }
 
 dialog.consent {
@@ -18,18 +18,17 @@ dialog.consent {
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--fg);
-  border-radius: 0;
 }
-dialog.consent::backdrop { background: rgb(21 31 30 / .58); }
-dialog.consent h2 { margin-bottom: 1rem; font-size: 1.375rem; }
-dialog.consent dl { margin: 0 0 1rem; }
-dialog.consent dt { font-weight: 700; margin-top: .75rem; }
-dialog.consent dd { margin: .25rem 0 0; color: var(--dim); }
-dialog.consent .row-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; }
+dialog.consent::backdrop { background: var(--scrim); }
+dialog.consent h2 { margin-bottom: var(--sp-16); font-size: var(--fs-22); }
+dialog.consent dl { margin: 0 0 var(--sp-16); }
+dialog.consent dt { font-weight: 700; margin-top: var(--sp-12); }
+dialog.consent dd { margin: var(--sp-4) 0 0; color: var(--dim); }
+dialog.consent .row-actions { display: flex; flex-wrap: wrap; gap: var(--sp-12); margin: 0; }
 
-.plans { width: 100%; min-width: 38rem; border-collapse: collapse; font-size: .9375rem; }
+.plans { width: 100%; min-width: 38rem; border-collapse: collapse; font-size: var(--fs-15); }
 .plans caption { text-align: left; }
-.plans th, .plans td { text-align: left; vertical-align: top; padding: 1rem; border-bottom: 1px solid var(--line); }
+.plans th, .plans td { text-align: left; vertical-align: top; padding: var(--sp-16); border-bottom: 1px solid var(--line); }
 .plans th:first-child { width: 26%; padding-left: 0; }
 .plans thead th { border-top: 2px solid var(--fg); color: var(--fg); }
 .plans tbody th { font-weight: 600; }
@@ -37,21 +36,21 @@ dialog.consent .row-actions { display: flex; flex-wrap: wrap; gap: .75rem; margi
 .plans :is(th, td):nth-child(2) { background: var(--bg); color: var(--fg); }
 .plans .now { font-weight: 700; }
 .scroll { overflow-x: auto; }
-.scroll + .dim { margin-top: .875rem; }
-.tag-soon, .tag-now { display: inline-block; margin-left: .5rem; font-size: .75rem; font-weight: 600; vertical-align: middle; }
+.scroll + .dim { margin-top: var(--sp-14); }
+.tag-soon, .tag-now { display: inline-block; margin-left: var(--sp-8); font-size: var(--fs-12); font-weight: 600; vertical-align: middle; }
 .tag-soon { color: var(--dim); }
 .tag-now { color: var(--accent-dark); }
 
 .account-box { max-width: 51rem; }
-.account-box .cta { margin: 0 .5rem .5rem 0; }
+.account-box .cta { margin: 0 var(--sp-8) var(--sp-8) 0; }
 .account-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-#signed-in h3 { margin-top: 2rem; }
+#signed-in h3 { margin-top: var(--sp-32); }
 .history { min-width: 34rem; }
 .history .num { font-variant-numeric: tabular-nums; }
-.save-box { max-width: 48rem; margin: 1rem 0; }
-.save-box .hint { margin: .5rem 0 0; }
+.save-box { max-width: 48rem; margin: var(--sp-16) 0; }
+.save-box .hint { margin: var(--sp-8) 0 0; }
 
 @media (max-width: 40rem) {
   .account-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .plans th, .plans td { padding: .875rem .625rem; }
+  .plans th, .plans td { padding: var(--sp-14) var(--sp-10); }
 }

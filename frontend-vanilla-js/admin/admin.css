@@ -1,8 +1,8 @@
 /* 운영 현황 화면. 표와 막대는 공통 스타일을 쓰고 여기는 수치 묶음과 두 칸 배치만 정한다 */
-.admin-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem 2rem; margin: 0; }
-.admin-figures div { padding-top: .75rem; border-top: 2px solid var(--fg); }
-.admin-figures dt { color: var(--dim); font-size: .875rem; }
-.admin-figures dd { margin: .25rem 0 0; font-family: var(--font-serif); font-size: 1.75rem; font-weight: 700; }
+.admin-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--sp-20) var(--sp-32); margin: 0; }
+.admin-figures div { padding-top: var(--sp-12); border-top: 2px solid var(--fg); }
+.admin-figures dt { color: var(--dim); font-size: var(--fs-14); }
+.admin-figures dd { margin: var(--sp-4) 0 0; font-family: var(--font-serif); font-size: var(--fs-28); font-weight: 700; }
 .admin-table { max-width: 51rem; }
 .admin-table td, .admin-table th { font-variant-numeric: tabular-nums; }
 .admin-table th[scope="row"] { font-weight: 400; overflow-wrap: anywhere; }
