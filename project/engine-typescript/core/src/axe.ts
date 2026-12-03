@@ -128,7 +128,7 @@ export interface AxeOptions {
 // 페이지 안에서 돌 함수. AUDIT 과 같은 제약을 받는다 — 바깥 스코프의 값을 쓸 수 없다.
 // 셸이 axe-core 소스를 먼저 넣어 window.axe 를 만들어 둔 뒤에 부른다.
 export const RUN_AXE = async (ids: string[], sealed = false): Promise<unknown> => {
-  const axe = (globalThis as unknown as { axe?: Record<string, Function> }).axe;
+  const axe = (globalThis as { axe?: { run(context: Document, options: object): Promise<unknown> } }).axe;
   if (!axe) throw new Error('axe-core 가 주입되지 않았다 — 셸이 axe.source 를 먼저 넣어야 한다');
   return await axe.run(document, {
     runOnly: { type: 'rule', values: ids },
