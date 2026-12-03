@@ -1,27 +1,26 @@
 'use strict';
-// ─────────────────────────────────────────────────────────────────────────────
-// audit.ts — **안 보이는 글자를 재는 자.** 브라우저 안에서 도는 자족적 함수 한 개.
+// audit.ts — 안 보이는 글자를 재는 자. 브라우저 안에서 도는 자족적 함수 한 개.
 //
 // 왜 함수 하나로 묶여 있나 — 이 함수는 소스로 직렬화되어 남의 페이지 안에서 돈다.
 // CLI는 Playwright의 page.evaluate로, 웹은 격리된 iframe에서 같은 함수를 실행한다.
-// 그래서 **바깥 스코프의 값을 참조할 수 없다** — import 한 상수도, 모듈 안의 헬퍼도 못 쓴다.
+// 그래서 바깥 스코프의 값을 참조할 수 없다 — import 한 상수도, 모듈 안의 헬퍼도 못 쓴다.
 // 타입은 빌드에서 사라지므로 마음껏 쓴다. 값만 안 된다.
 //
 // 기준은 호출하는 쪽이 넣는다. 자체 회귀 검사(3.0, "아예 안 보임")와
 // 외주 검수(4.5, WCAG AA)가 같은 엔진을 쓰면서 잣대만 다를 수 있어야 한다.
-// ─────────────────────────────────────────────────────────────────────────────
 
 import type { AuditOptions, AuditResult, Finding, Verdict } from './types.js';
 
 type Color = { rgb: number[]; a: number };
 
-/** 페이지 안에서 돌 함수. 바깥 스코프의 값을 쓰지 않는다 */
-export const AUDIT = (o: AuditOptions): AuditResult => {
+// 페이지 안에서 돌 함수. 바깥 스코프의 값을 쓰지 않는다
+export const AUDIT = (criteria: AuditOptions): AuditResult => {
   // 상대 휘도 — WCAG 2.1 정의 그대로
-  const lum = (rgb: number[]): number => {
-    const c = rgb.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const linear = (channel: number): number => {
+    const x = channel / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
   };
+  const lum = (rgb: number[]): number => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
 
   // 색 표기를 sRGB 로 바꿔 줄 탐침. 합의된 예외 색도 같은 탐침으로 화면 표기로 바꾼다
   // body 밖에 둔다. body 안에 두면 검사 대상의 형제 순번(nth-of-type)이 달라진다
@@ -103,7 +102,7 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
   };
 
   // 뒤에 깔린 바탕을 조상까지 거슬러 합성한다.
-  // 함께 돌려주는 fade 는 **글자에만** 걸릴 누적 투명도다 — 바탕을 준 조상의 opacity 는
+  // 함께 돌려주는 fade 는 글자에만 걸릴 누적 투명도다 — 바탕을 준 조상의 opacity 는
   // 글자와 바탕을 함께 흐리므로 명암비를 바꾸지 않아 제외한다.
   // 요소의 바탕은 자기 색을 부모의 바탕 위에 올린 것이므로 요소마다 한 번만 계산해 둔다
   type Backdrop = { rgb: number[] | null; fade: number };
@@ -134,7 +133,7 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
 
   // 합의된 예외 색을 화면에 그려진 표기로 바꿔 둔다 — 브라우저에게 변환을 시킨다
   const allowed = new Set<string>();
-  for (const raw of o.allowedColors || []) {
+  for (const raw of criteria.allowedColors || []) {
     probe.style.color = '';
     probe.style.color = raw;
     const got = getComputedStyle(probe).color;
@@ -145,12 +144,16 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
   let scanned = 0;
 
   for (const el of document.querySelectorAll('body *')) {
-    // 자기 자식 텍스트만 본다 — 조상까지 세면 같은 글귀를 깊이만큼 되짚는다
-    const text = [...el.childNodes]
-      .filter((n) => n.nodeType === 3)
-      .map((n) => (n.textContent ?? '').trim())
-      .join(' ')
-      .trim();
+    // 자기 자식 텍스트만 본다 — 조상까지 세면 같은 글귀를 깊이만큼 되짚는다.
+    // 글자를 가진 요소는 일부라 배열을 만들지 않고 자식을 한 번만 훑는다
+    let text = '';
+    let joined = false;
+    for (let n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType !== 3) continue;
+      text += (joined ? ' ' : '') + (n.textContent ?? '').trim();
+      joined = true;
+    }
+    text = text.trim();
     if (!text) continue;
 
     const cs = getComputedStyle(el);
@@ -165,7 +168,7 @@ export const AUDIT = (o: AuditOptions): AuditResult => {
     const px = parseFloat(cs.fontSize) || 16;
     const weight = parseInt(cs.fontWeight, 10) || 400;
     const large = isLarge(px, weight);
-    const required = large ? o.minLarge : o.minNormal;
+    const required = large ? criteria.minLarge : criteria.minNormal;
     // 경로는 목록에 실을 자리에서만 만든다. 통과한 글자까지 만들면 큰 문서에서 시간의 대부분을 여기서 쓴다
     const base = () => ({
       required, large, selector: pathOf(el), text: text.slice(0, 60),

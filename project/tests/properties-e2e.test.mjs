@@ -34,6 +34,22 @@ test('두 빌드의 모든 화면에서 안쪽 링크와 자원은 실제로 있
   }
 });
 
+test('내려보내는 스크립트와 스타일은 주석만 빠지고, 불러오는 모듈은 원본과 같다', () => {
+  // 전수 확인. 주석을 지우는 빌드가 쓰이지 않아 보이는 import 를 함께 지우면 불러오기만으로 일하는 모듈이 빠진다
+  const source = fileURLToPath(new URL('../../frontend-vanilla-js/', import.meta.url));
+  const importsOf = (code) => [...code.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([./][^'"]+)['"]/g)].map((match) => match[1]).sort();
+  for (const build of BUILDS) {
+    const root = join(dist, build);
+    for (const path of walk(root).filter((file) => /\.(js|css)$/.test(file) && !file.endsWith('axe.min.js'))) {
+      const where = `${build}: ${path.slice(root.length)}`;
+      const built = readFileSync(path, 'utf8');
+      assert.ok(!/^\s*(?:\/\/|\/\*)/m.test(built), `${where} 에 주석이 남았다`);
+      const original = join(source, path.slice(root.length));
+      if (path.endsWith('.js') && existsSync(original)) assert.deepEqual(importsOf(built), importsOf(readFileSync(original, 'utf8')), where);
+    }
+  }
+});
+
 test('모든 화면은 언어 · 제목 · CSP 를 갖고, 인라인 스크립트와 이름을 싣지 않는다', () => {
   for (const build of BUILDS) {
     for (const page of pagesOf(build)) {
