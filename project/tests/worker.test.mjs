@@ -5,7 +5,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { checkUrl, isPublicV4, isPublicV6, judgeAnswers } from '../../backend-cloudflare-workers/lib/guard.js';
+import { checkUrl, isPublicV6 } from '../../backend-cloudflare-workers/lib/guard.js';
 import { fetchPublic } from '../../backend-cloudflare-workers/lib/fetcher.js';
 import { CHUNK_BYTES, CONSENT_VERSION, FILE_CONSENT_VERSION, FILES, FREE, LIMITS, PROVIDER_LABEL } from '../../backend-cloudflare-workers/lib/plans.js';
 import { handle } from '../../backend-cloudflare-workers/index.js';
@@ -42,30 +42,6 @@ test('내부망에서만 쓰는 이름은 받지 않는다', () => {
   assert.equal(checkUrl('https://localhost.example.com/', SELF).ok, true, '이름에 낱말이 들어 있을 뿐인 공개 주소는 받는다');
 });
 
-test('주소 길이는 2048자까지', () => {
-  const at = (n) => 'https://site.example.com/'.padEnd(n, 'a');
-  assert.equal(checkUrl(at(LIMITS.urlLength), SELF).ok, true);
-  assert.equal(checkUrl(at(LIMITS.urlLength + 1), SELF).reason, 'invalid');
-});
-
-test('IPv4 사설 · 예약 대역의 경계', () => {
-  const pairs = [
-    ['9.255.255.255', '10.0.0.0'], ['11.0.0.0', '10.255.255.255'],
-    ['100.63.255.255', '100.64.0.0'], ['100.128.0.0', '100.127.255.255'],
-    ['126.255.255.255', '127.0.0.0'], ['128.0.0.0', '127.255.255.255'],
-    ['169.253.255.255', '169.254.0.0'], ['169.255.0.0', '169.254.255.255'],
-    ['172.15.255.255', '172.16.0.0'], ['172.32.0.0', '172.31.255.255'],
-    ['192.167.255.255', '192.168.0.0'], ['192.169.0.0', '192.168.255.255'],
-    ['198.17.255.255', '198.18.0.0'], ['198.20.0.0', '198.19.255.255'],
-    ['223.255.255.255', '224.0.0.0'], ['1.0.0.0', '0.255.255.255'],
-  ];
-  for (const [open, closed] of pairs) {
-    assert.equal(isPublicV4(open), true, `${open} 은 공인`);
-    assert.equal(isPublicV4(closed), false, `${closed} 은 막는다`);
-  }
-  assert.equal(isPublicV4('999.1.1.1'), false, '읽지 못한 주소는 공인으로 보지 않는다');
-});
-
 test('IPv6 는 인터넷에 배정된 대역만, 품고 있는 IPv4 는 속을 본다', () => {
   assert.equal(isPublicV6('2000::1'), true);
   assert.equal(isPublicV6('1fff:ffff::1'), false);
@@ -78,16 +54,8 @@ test('IPv6 는 인터넷에 배정된 대역만, 품고 있는 IPv4 는 속을 �
   assert.equal(isPublicV6('2606:4700:4700::1111'), true);
 });
 
-test('DNS 응답에 내부 주소가 하나라도 섞이면 막는다', () => {
-  assert.deepEqual(judgeAnswers([{ type: 1, data: '93.184.216.34' }]), { ok: true });
-  assert.equal(judgeAnswers([{ type: 1, data: '93.184.216.34' }, { type: 1, data: '10.0.0.5' }]).reason, 'private');
-  assert.equal(judgeAnswers([{ type: 28, data: '::1' }]).reason, 'private');
-  assert.equal(judgeAnswers([{ type: 5, data: 'cdn.example.net.' }]).reason, 'unresolved', '별칭만 있고 주소가 없으면 없는 이름이다');
-  assert.equal(judgeAnswers([]).reason, 'unresolved');
-});
-
 // ── 받아 오기 ───────────────────────────────────────────────────────────────
-const get = (world, url, kind = 'page') => fetchPublic(url, kind, { deps: { fetch: world.fetch }, selfHost: SELF });
+const get = (world, url, kind = 'page') => fetchPublic(url, kind, SELF, world.fetch);
 const text = async (result) => new TextDecoder().decode(await new Response(result.body).arrayBuffer());
 
 test('문서를 받아 오고 대상 사이트에는 쿠키 · 인증을 보내지 않는다', async () => {

@@ -1,3 +1,6 @@
+'use strict';
+// 스크립트가 그려야 본문이 나오는 문서인지 가리고, 그런 문서는 Cloudflare Browser Rendering 으로 그려 받는다.
+
 import { checkUrl } from './guard.js';
 import { LIMITS } from './plans.js';
 
@@ -198,6 +201,7 @@ export async function renderPublicPage(binding, url) {
     if (/<title[^>]*>\s*(?:Just a moment|잠시만 기다려 주세요)[. …]*<\/title>/i.test(html) && /\/cdn-cgi\/challenge-platform\/|\bid=["']challenge-(?:stage|running)["']/i.test(html)) {
       return { ok: false, reason: 'render-incomplete' };
     }
+    // UTF-8 바이트 수는 글자 수보다 작지 않다. 글자 수로 먼저 걸러 큰 문서를 바이트로 바꾸지 않는다
     if (html.length > LIMITS.pageBytes) return { ok: false, reason: 'size' };
     const bytes = new TextEncoder().encode(html);
     if (bytes.length > LIMITS.pageBytes) return { ok: false, reason: 'size' };
