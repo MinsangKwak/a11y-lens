@@ -1,7 +1,7 @@
 'use strict';
 import { read, write, readSession, writeSession, KEYS, SESSION_KEYS } from './store.js';
 import { el, tag } from './dom.js';
-import { t, locale, localPath } from './i18n.js';
+import { t, locale } from './i18n.js';
 
 const WORK_KINDS = { zip: t('ZIP 검사'), html: t('HTML 검사'), sample: t('예제 검사'), url: t('주소 검사') };
 const MAX_RECENT = 12;
@@ -71,7 +71,7 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
     row.append(counts);
     const resume = activeId === work.id;
     const link = el('a', 'work-open', resume ? t('결과 이어보기') : t('다시 검사'));
-    link.href = localPath(resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`);
+    link.href = resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`;
     link.setAttribute('aria-label', `${link.textContent} · ${work.name}`);
     row.append(link);
     list.append(row);

@@ -63,11 +63,13 @@ if (motion) {
   apply();
 }
 
-// 언어 전환. 링크는 빌드가 같은 화면의 다른 언어 주소로 이어 둔다. 고른 언어를 적어 두고, 보던 자리(검색어 · 해시)를 주소에 잇는다
+// 언어 전환. 링크는 같은 주소에 ?lang= 을 붙인 것이고 서버가 고른 언어를 적은 뒤 같은 주소로 돌려보낸다.
+// 보던 자리(검색어 · 해시)를 잃지 않게 지금 주소에 lang 만 얹어 보낸다
 for (const link of document.querySelectorAll('.lang-switch a')) {
   link.addEventListener('click', () => {
-    write(KEYS.lang, link.hreflang);
-    link.href = new URL(link.getAttribute('href'), location.origin).pathname + location.search + location.hash;
+    const next = new URL(location.href);
+    next.searchParams.set('lang', link.hreflang);
+    link.href = next.pathname + next.search + next.hash;
   });
 }
 

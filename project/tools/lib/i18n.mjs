@@ -103,7 +103,3 @@ export const translator = (dictionary) => {
   return { say, page, missing, broken };
 };
 
-// 안쪽 주소를 그 언어의 화면으로 잇는다. 파일(스크립트 · 그림 · 문서 원본)과 서버 길(/api/)은 언어와 상관없이 한 벌이다
-export const localizeLinks = (html, prefix) => html.replace(/(<(?:a\b[^>]*?\shref|form\b[^>]*?\saction)=")(\/[^"]*)"/g, (whole, head, path) => (
-  path.startsWith('/api/') || /\.[a-z0-9]+(?:[?#]|$)/i.test(path) ? whole : `${head}${prefix}${path}"`
-));

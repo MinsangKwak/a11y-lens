@@ -5,7 +5,7 @@ import { $, askInDialog, copyText } from '/lib/dom.js';
 import { agree, createShare } from '/lib/api.js';
 import { slimReport } from '/lib/share-shape.js';
 import { countsOf } from './report-export.js';
-import { t, locale, localPath } from '/lib/i18n.js';
+import { t, locale } from '/lib/i18n.js';
 
 const dialog = $('share-consent');
 const status = $('share-status');
@@ -51,7 +51,7 @@ export const init = async (account, latest) => {
       return;
     }
     // 링크의 값은 주소의 # 뒤에 둔다. 페이지 요청과 리퍼러에 실리지 않는다
-    $('share-link').value = `${location.origin}${localPath('/shared/')}#t=${made.body.token}`;
+    $('share-link').value = `${location.origin}/shared/#t=${made.body.token}`;
     $('share-badge').value = t('[![a11y-lens 자동 검사 점수]({origin}/api/share/badge?id={id})]({origin}/)', { origin: location.origin, id: made.body.id });
     status.textContent = t('공유 링크를 만들었습니다. {0} 까지 열립니다. 이 주소는 지금만 볼 수 있으니 복사해 두세요.', { 0: new Date(made.body.expiresAt).toLocaleString(locale) });
     $('share-link').focus();
