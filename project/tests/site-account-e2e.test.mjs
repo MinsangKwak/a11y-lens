@@ -425,8 +425,8 @@ test('머리: 화면을 옮겨도 로고와 메뉴가 같은 자리에 있다', 
       await page.goto(on.base + path);
       assert.deepEqual(await spots(page), expected, `${width}px ${path}`);
     }
-    // 꼬리의 글도 머리의 유리 막대와 같은 자리에서 시작한다
-    assert.equal(await page.evaluate(() => { const inner = document.querySelector('.site-footer-inner'); return inner.getBoundingClientRect().left + parseFloat(getComputedStyle(inner).paddingLeft); }), expected[0]);
+    // 꼬리의 유리 면도 머리와 같은 폭을 쓴다
+    assert.equal(await page.evaluate(() => document.querySelector('.site-footer-inner').getBoundingClientRect().left), expected[0]);
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter), 'stable');
     await page.close();
   }

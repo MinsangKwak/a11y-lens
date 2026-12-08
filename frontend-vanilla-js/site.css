@@ -24,12 +24,18 @@
   --color-success: #064a2c;
   --color-warning: #5e3700;
 }
+/* 본문 위에 겹쳐 뜨는 면(펼침 메뉴 · 동의 창 · 대화상자)은 뒤의 글자가 비쳐 읽기를 방해하지 않게 더 세게 흐리고 면을 짙게 둔다 */
 :root[data-theme='liquid-glass'] {
+  --glass-float-bg: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  --glass-float-filter: blur(24px) saturate(1.8);
+  --glass-float-shadow: var(--material-shadow), var(--shadow-float);
+  --glow-pink: rgb(236 72 153 / 22%);
   --glow-violet: rgb(124 58 237 / 38%);
   --glow-sky: rgb(14 165 233 / 32%);
   --glow-amber: rgb(251 146 60 / 30%);
 }
 :root[data-theme='liquid-glass'][data-mode='dark'] {
+  --glow-pink: rgb(14 165 233 / 20%);
   --glow-violet: rgb(124 58 237 / 42%);
   --glow-sky: rgb(14 165 233 / 26%);
   --glow-amber: rgb(236 72 153 / 22%);
@@ -38,10 +44,11 @@
   background-image:
     radial-gradient(38rem 30rem at 8% 12%, var(--glow-violet), transparent 70%),
     radial-gradient(34rem 28rem at 92% 22%, var(--glow-sky), transparent 70%),
-    radial-gradient(40rem 32rem at 70% 95%, var(--glow-amber), transparent 70%);
+    radial-gradient(40rem 32rem at 70% 95%, var(--glow-amber), transparent 70%),
+    radial-gradient(36rem 30rem at 22% 78%, var(--glow-pink), transparent 70%);
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root[data-theme='liquid-glass'], :root[data-theme='liquid-glass'][data-mode='dark'] { --material-bg: var(--color-surface); --material-bar-bg: var(--color-surface); }
+  :root[data-theme='liquid-glass'], :root[data-theme='liquid-glass'][data-mode='dark'] { --material-bg: var(--color-surface); --material-bar-bg: var(--color-surface); --glass-float-bg: var(--color-surface); }
 }
 @media print {
   :root[data-theme='liquid-glass'] { --material-bg: var(--color-surface); --material-shadow: 0 0 transparent; --material-filter: none; --material-bar-filter: none; }
@@ -116,8 +123,8 @@ fieldset:disabled { opacity: .56; }
 code, pre { font-family: var(--font-mono); font-size: var(--text-sm); }
 /* 긴 명령 한 줄이 좁은 화면에서 본문을 밀어내지 않게 자기 영역 안에서만 가로로 넘긴다 */
 pre { max-width: 100%; overflow-x: auto; }
-code { padding: var(--space-0-5) var(--space-1); background: var(--color-sunken); border-radius: var(--radius-control); }
-.snippet { overflow-x: auto; margin: var(--space-3) 0; padding: var(--space-4); background: var(--color-sunken); border-radius: var(--radius-box); font: var(--text-sm)/1.65 var(--font-mono); }
+code { padding: var(--space-0-5) var(--space-1); background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent); border-radius: var(--radius-control); }
+.snippet { overflow-x: auto; margin: var(--space-3) 0; padding: var(--space-4); background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent); border-radius: var(--radius-box); font: var(--text-sm)/1.65 var(--font-mono); }
 .swatch { display: inline-block; width: .875rem; height: .875rem; margin-right: var(--space-2); border: 1px solid var(--color-edge); vertical-align: -.1rem; }
 .work-list, .tools { list-style: none; padding: 0; margin: 0; }
 .work-row { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-6); padding: var(--space-4) 0; border-bottom: 1px solid var(--color-border); }
