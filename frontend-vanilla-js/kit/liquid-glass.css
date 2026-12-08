@@ -28,6 +28,15 @@
     radial-gradient(circle at 60% 85%, #fb923c, transparent 45%), #e0e7ff;
 }
 
+/* 밝은 유리는 채운 면이 78%만 남고 위에 빛 테두리가 얹혀, 흰 글자 명암비가 4.5 아래로 내려감 */
+/* 면을 불투명하게 하는 대신 채우는 강조색·위험색만 한 단계 짙게 씀 */
+:root[data-theme='liquid-glass']:not([data-mode='dark']) {
+  --color-brand: #4c1d95;
+  --color-brand-strong: #3f1784;
+  --color-danger: #912018;
+  --color-danger-strong: #7a1a12;
+}
+
 :root[data-theme='liquid-glass'][data-mode='dark'] {
   --material-bg: rgb(15 23 42 / 48%);
   --material-border: 1px solid rgb(255 255 255 / 22%);
