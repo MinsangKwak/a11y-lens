@@ -32,8 +32,8 @@ const typeOf = (spec, raw, say) => {
 };
 
 const table = (caption, head, rows) => `
-              <div class="scroll" role="region" aria-label="${esc(caption)}" tabindex="0">
-                <table class="table api-table">
+              <div class="kms-table-wrap" role="region" aria-label="${esc(caption)}" tabindex="0">
+                <table class="kms-table api-table">
                   <caption class="visually-hidden">${esc(caption)}</caption>
                   <thead><tr>${head.map((label) => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
                   <tbody>${rows.map((cells) => `
@@ -101,7 +101,7 @@ export const renderApiIndex = (spec, say = same) => groupsOf(spec).map((group) =
           <a href="#${group.id}">${esc(say(group.tag.name))}</a>`).join('');
 
 export const renderApiReference = (spec, say = same) => groupsOf(spec).map((group) => `
-          <section aria-labelledby="${group.id}">
+          <section class="kms-panel" aria-labelledby="${group.id}">
             <h2 id="${group.id}">${esc(say(group.tag.name))}</h2>
             <p>${esc(say(group.tag.description ?? ''))}</p>${group.operations.map(({ path, method, op }) => operation(spec, path, method, op, say)).join('')}
           </section>`).join('\n');
