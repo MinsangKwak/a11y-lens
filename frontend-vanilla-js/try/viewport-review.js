@@ -83,11 +83,17 @@ export function createViewportReview(host, getFrame) {
   const button = (text) => {
     const element = node('button', text);
     element.type = 'button';
-    element.className = 'secondary';
+    element.className = 'kms-btn kms-btn--secondary';
     return element;
   };
   const details = node('details');
-  const summary = node('summary', '화면 폭과 텍스트 간격 점검');
+  details.className = 'kms-accordion__item';
+  const summary = node('summary');
+  summary.className = 'kms-accordion__trigger';
+  const icon = node('span');
+  icon.className = 'kms-accordion__icon';
+  icon.setAttribute('aria-hidden', 'true');
+  summary.append(node('span', '화면 폭과 텍스트 간격 점검'), icon);
   const note = node('p', '320px에서 내용을 양옆으로 밀어야 하는지, 간격을 넓혔을 때 글자가 잘리거나 겹치는지 미리보기에서 확인하세요.');
   const controls = node('div');
   controls.className = 'viewport-actions';

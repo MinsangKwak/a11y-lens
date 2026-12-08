@@ -31,7 +31,7 @@ const start = async (build) => {
   servers.push(served);
   return served.base;
 };
-const SURFACE = { light: 'rgb(255, 255, 255)', dark: 'rgb(31, 30, 27)' };
+const SURFACE = { light: 'rgb(238, 240, 251)', dark: 'rgb(11, 16, 34)' };
 
 test('두 빌드의 모든 화면은 밝은 색과 어두운 색 모두에서 명암비 미달이 없다', async () => {
   for (const build of ['site', 'site-account']) {
@@ -68,7 +68,7 @@ test('화면 색은 시스템 설정을 따르고, 고른 값은 다시 열어�
   assert.equal(await toggle.textContent(), '화면 색: 밝게');
   assert.equal(await surface(), SURFACE.light);
   await page.reload();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+  assert.equal(await page.locator('html').getAttribute('data-mode'), 'light');
   assert.equal(await surface(), SURFACE.light);
   // 시스템이 밝아도 어둡게를 고르면 다른 화면에서도 어둡게 그린다
   await page.emulateMedia({ colorScheme: 'light' });
@@ -78,14 +78,15 @@ test('화면 색은 시스템 설정을 따르고, 고른 값은 다시 열어�
   assert.equal(await surface(), SURFACE.dark);
   // 한 번 더 누르면 고른 값을 지우고 시스템 설정으로 돌아간다
   await page.locator('#theme-toggle').click();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), null);
+  assert.equal(await page.locator('html').getAttribute('data-mode'), 'light');
   assert.equal(await page.evaluate(() => localStorage.getItem('a11y-lens:theme.v1')), null);
   assert.equal(await surface(), SURFACE.light);
   // 인쇄는 고른 값과 상관없이 밝은 색으로 한다
   await page.locator('#theme-toggle').click();
   await page.locator('#theme-toggle').click();
   await page.emulateMedia({ media: 'print' });
-  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--surface').trim()), '#fff');
+  await page.waitForFunction(() => document.documentElement.dataset.mode === 'light');
+  assert.equal(await surface(), 'rgb(255, 255, 255)');
   assert.deepEqual(errors, []);
   await context.close();
 });

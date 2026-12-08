@@ -77,8 +77,8 @@ const setView = (next) => {
   view = next;
   $('view-classes').setAttribute('aria-pressed', String(view === 'classes'));
   $('view-popups').setAttribute('aria-pressed', String(view === 'popups'));
-  $('view-classes').classList.toggle('secondary', view !== 'classes');
-  $('view-popups').classList.toggle('secondary', view !== 'popups');
+  $('view-classes').classList.toggle('kms-btn--secondary', view !== 'classes');
+  $('view-popups').classList.toggle('kms-btn--secondary', view !== 'popups');
   $('code-query-label').textContent = view === 'classes' ? '클래스명 검색' : '팝업 방식 검색';
   $('code-query').placeholder = view === 'classes' ? '예: btn_primary' : '예: 윈도우, 레이어';
   $('code-query').value = '';
@@ -329,7 +329,7 @@ const renderChecks = () => {
     const id = `check-${i}`;
     const label = el('label', '', name);
     label.htmlFor = id;
-    const select = el('select');
+    const select = el('select', 'kms-input kms-input--select');
     select.id = id;
     for (const v of VERDICTS) {
       const option = el('option', '', v);

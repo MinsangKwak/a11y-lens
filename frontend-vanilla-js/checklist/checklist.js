@@ -1,6 +1,6 @@
 'use strict';
 // 수동 점검표 화면. 항목과 집계 규칙은 /lib/checklist.js 에 있다
-import { $, el, copyText, download } from '/lib/dom.js';
+import { $, el, copyText, download, tag } from '/lib/dom.js';
 import { read, write, KEYS } from '/lib/store.js';
 import { ITEMS, STATES, restore, initial, summarize, toText, toMarkdown } from '/lib/checklist.js';
 
@@ -26,11 +26,11 @@ const showSummary = () => {
   $('progress-value').textContent = `${completed} / ${s.total}개 확인 · ${Math.round(100 * completed / s.total)}%`;
   const box = $('summary');
   box.replaceChildren(
-    el('span', 'chip pass', `통과 ${s.pass}`),
-    el('span', 'chip fail', `문제 있음 ${s.problem}`),
-    el('span', 'chip allowed', `해당 없음 ${s.skipped}`),
-    el('span', 'chip', `미확인 ${s.pending}`),
-    el('span', 'chip', s.rate === null ? '판정 전' : `판정한 항목 중 통과 ${s.rate}%`),
+    tag('pass', `통과 ${s.pass}`),
+    tag('fail', `문제 있음 ${s.problem}`),
+    tag('allowed', `해당 없음 ${s.skipped}`),
+    tag('', `미확인 ${s.pending}`),
+    tag('', s.rate === null ? '판정 전' : `판정한 항목 중 통과 ${s.rate}%`),
   );
 };
 
@@ -81,7 +81,7 @@ const render = () => {
     group.append(el('legend', 'visually-hidden', `${item.title} 판정`));
     for (const state of STATES) {
       const id = `${item.id}-${STATES.indexOf(state)}`;
-      const input = el('input');
+      const input = el('input', 'kms-check__input');
       input.type = 'radio';
       input.name = item.id;
       input.id = id;
@@ -105,7 +105,7 @@ const render = () => {
     const noteLabel = el('label', 'hint', '메모 (어느 화면의 어떤 요소인지)');
     noteLabel.htmlFor = noteId;
     noteLabel.id = `${noteId}-label`;
-    const note = el('textarea');
+    const note = el('textarea', 'kms-input kms-input--area');
     note.id = noteId;
     note.setAttribute('aria-labelledby', `${heading.id} ${noteLabel.id}`);
     note.rows = 1;

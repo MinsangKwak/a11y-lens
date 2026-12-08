@@ -63,7 +63,7 @@ export function createDocumentReview(getFrame) {
       row.append(el('strong', '', item.label), el('p', 'detail', item.detail));
       if (item.selector) {
         row.append(el('code', 'sel', item.selector));
-        const button = el('button', 'small secondary', '미리보기에서 찾기');
+        const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '미리보기에서 찾기');
         button.type = 'button';
         button.setAttribute('aria-label', item.label + ' 미리보기에서 찾기');
         button.addEventListener('click', () => {

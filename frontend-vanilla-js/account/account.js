@@ -64,7 +64,7 @@ const loadHistory = async () => {
     const earlier = scans.slice(index + 1).find((other) => other.host === scan.host && other.path === scan.path && other.summary);
     row.append(el('td', '', changeText(earlier?.summary, scan.summary)));
     const watchCell = el('td');
-    const watch = el('button', 'small secondary', '재검사 목록에 추가');
+    const watch = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '재검사 목록에 추가');
     watch.type = 'button';
     watch.setAttribute('aria-label', `${scan.host}${scan.path} 재검사 목록에 추가`);
     watch.addEventListener('click', async () => {
@@ -77,7 +77,7 @@ const loadHistory = async () => {
     watchCell.append(watch);
     row.append(watchCell);
     const cell = el('td');
-    const button = el('button', 'small secondary', '지우기');
+    const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '지우기');
     button.type = 'button';
     button.setAttribute('aria-label', `${scan.host}${scan.path} 기록 지우기`);
     button.addEventListener('click', async () => {
@@ -111,7 +111,7 @@ const loadFiles = async (me) => {
     row.append(el('td', '', resultOf(file.summary)));
     const source = el('td');
     if (file.keep && file.sealed) {
-      const get = el('button', 'small secondary', '내려받기');
+      const get = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '내려받기');
       get.type = 'button';
       get.setAttribute('aria-label', `${file.name} 원본 내려받기`);
       get.addEventListener('click', async () => {
@@ -135,7 +135,7 @@ const loadFiles = async (me) => {
     }
     row.append(source);
     const cell = el('td');
-    const button = el('button', 'small secondary', '지우기');
+    const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '지우기');
     button.type = 'button';
     button.setAttribute('aria-label', `${file.name} 기록 지우기`);
     button.addEventListener('click', async () => {
@@ -166,7 +166,7 @@ const simpleRows = (bodyId, emptyId, items, build) => {
 
 const actionCell = (row, label, name, run) => {
   const cell = el('td');
-  const button = el('button', 'small secondary', label);
+  const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', label);
   button.type = 'button';
   button.setAttribute('aria-label', `${name} ${label}`);
   button.addEventListener('click', run);
@@ -283,7 +283,7 @@ const refresh = async () => {
     const box = $('providers');
     box.replaceChildren();
     for (const p of me.providers) {
-      const a = el('a', 'cta', `${p.label}로 로그인`);
+      const a = el('a', 'kms-btn', `${p.label}로 로그인`);
       a.href = `/api/auth/login?provider=${encodeURIComponent(p.id)}&next=${encodeURIComponent(fromUrlScan ? '/account/#url-scan' : '/account/')}`;
       box.append(a);
     }

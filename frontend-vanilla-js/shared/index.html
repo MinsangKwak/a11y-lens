@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,7 +17,7 @@
     <title>공유받은 검사 결과 · A11y Lens</title>
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
     <main id="main">
       <header class="tool-heading" aria-labelledby="title">
@@ -25,10 +25,10 @@
         <p class="lead">다른 사람이 공유한 자동 검사 결과입니다. 읽기 전용이며 정해진 기간이 지나면 열리지 않습니다.</p>
       </header>
       <p id="shared-status" class="status" role="status" aria-live="polite">결과를 불러오는 중입니다…</p>
-      <div id="shared-empty" class="empty-state" hidden>
+      <div id="shared-empty" class="kms-panel kms-panel--sunken empty-state" hidden>
         <h2>이 링크로는 결과를 볼 수 없습니다.</h2>
         <p>주소가 잘렸거나, 기간이 지났거나, 만든 사람이 링크를 지웠습니다. 링크를 보낸 사람에게 새 링크를 요청해 주세요.</p>
-        <a class="cta" href="/try/">직접 검사해 보기</a>
+        <a class="kms-btn" href="/try/">직접 검사해 보기</a>
       </div>
       <article id="paper" class="paper" aria-labelledby="shared-source" hidden>
         <section class="cover">

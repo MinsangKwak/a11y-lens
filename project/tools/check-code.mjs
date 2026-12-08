@@ -55,20 +55,21 @@ for (const path of code.filter((file) => /^(frontend-vanilla-js|backend-cloudfla
   }
 }
 
-// 화면의 색 · 간격 · 글자 크기는 site.css 의 변수로만 쓴다. 변수를 정하는 줄(--이름: 값)만 날값을 가진다
+// 화면의 색 · 간격 · 글자 크기 · 모서리 · 그림자는 변수로만 쓴다. 변수를 정하는 줄(--이름: 값)만 날값을 가진다
+// kit/ 은 design-guide 가 만든 파일을 그대로 둔 것이라 보지 않는다
 const SPACING = /(?<![\w-])(?:margin|padding|gap|row-gap|column-gap)(?:-[a-z-]+)?\s*:\s*([^;{}]+)/g;
 const outsideParens = (value) => value.replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '');
-for (const path of tracked.filter((file) => file.endsWith('.css') && !file.endsWith('fonts.css'))) {
+for (const path of tracked.filter((file) => file.endsWith('.css') && !file.endsWith('fonts.css') && !file.startsWith('frontend-vanilla-js/kit/'))) {
   readFileSync(join(root, path), 'utf8').split('\n').forEach((line, index) => {
     const at = index + 1;
     const rule = line.replace(/--[\w-]+\s*:[^;]+;?/g, '');
-    if (/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i.test(rule)) report(path, at, '색은 site.css 의 변수로 씁니다');
+    if (/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i.test(rule)) report(path, at, '색은 변수로 씁니다');
     for (const match of rule.matchAll(SPACING)) {
-      if (/(?:^|\s)\d*\.?\d+rem\b/.test(outsideParens(match[1]))) report(path, at, '간격은 --sp-* 변수로 씁니다');
+      if (/(?:^|\s)\d*\.?\d+rem\b/.test(outsideParens(match[1]))) report(path, at, '간격은 --space-* 변수로 씁니다');
     }
-    if (/font-size:\s*\d*\.?\d+(?:rem|px)|\bfont:\s*(?:\d{3} )?\d*\.?\d+(?:rem|px)/.test(rule)) report(path, at, '글자 크기는 --fs-* 변수로 씁니다');
-    if (/border-radius:\s*(?!0\b)\S/.test(rule)) report(path, at, '모서리를 둥글리지 않습니다');
-    if (/box-shadow:\s*(?!inset 0 -?\d+px currentColor|none)\S/.test(rule)) report(path, at, '그림자를 쓰지 않습니다');
+    if (/font-size:\s*\d*\.?\d+(?:rem|px)|\bfont:\s*(?:\d{3} )?\d*\.?\d+(?:rem|px)/.test(rule)) report(path, at, '글자 크기는 --text-* 변수로 씁니다');
+    if (/border(?:-[a-z-]+)?-radius:\s*(?!0\b|inherit\b|var\(--radius-[\w-]+\)\s*[;}])\S/.test(rule)) report(path, at, '모서리는 --radius-* 변수로 씁니다');
+    if (/box-shadow:\s*(?!inset 0 -?\d+px currentColor|none\b|var\(--[\w-]+\)\s*[;}])\S/.test(rule)) report(path, at, '그림자는 변수로 씁니다');
   });
 }
 

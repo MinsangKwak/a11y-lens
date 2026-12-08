@@ -26,7 +26,7 @@ const render = () => {
     where.append(el('code', '', item.selector || '원본 결과에서 위치 확인'));
     row.append(where);
     const name = `${item.what} ${item.selector}`.trim();
-    const who = el('input');
+    const who = el('input', 'kms-input');
     who.type = 'text';
     who.maxLength = 40;
     who.value = item.assignee;
@@ -39,7 +39,7 @@ const render = () => {
     const whoCell = el('td');
     whoCell.append(who);
     row.append(whoCell);
-    const state = el('select');
+    const state = el('select', 'kms-input kms-input--select');
     state.setAttribute('aria-label', `${name} 상태`);
     for (const [value, label] of Object.entries(BOARD_STATES)) {
       const option = el('option', '', label);
@@ -55,7 +55,7 @@ const render = () => {
     stateCell.append(state);
     row.append(stateCell);
     const dropCell = el('td');
-    const drop = el('button', 'small secondary', '빼기');
+    const drop = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '빼기');
     drop.type = 'button';
     drop.setAttribute('aria-label', `${name} 보드에서 빼기`);
     drop.addEventListener('click', () => {
