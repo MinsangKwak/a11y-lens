@@ -20,8 +20,7 @@ import { configured, identityOf, supabase } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // 로그인 뒤 돌아갈 자리. 받은 주소로 그대로 보내면 남의 사이트로 넘기는 통로가 된다
-// 로그인 뒤에 돌아갈 수 있는 길. /en · /ko 아래의 화면에서 시작했으면 그 화면으로 돌아간다
-const NEXT = ['/try/', '/account/', '/account/#url-scan', '/pricing/'].flatMap((path) => [path, `/en${path}`, `/ko${path}`]);
+const NEXT = ['/try/', '/account/', '/account/#url-scan', '/pricing/'];
 
 const headersWith = (fields, cookies) => {
   const headers = new Headers(fields);
@@ -100,12 +99,10 @@ const callback = async (request, url, db) => {
   const [verifier, next] = (parseCookies(request.headers.get('cookie'))[COOKIE.pkce] ?? '').split('|');
   const back = NEXT.includes(next) ? next : '/try/';
   const forget = cookie(COOKIE.pkce, '', 0);
-  // 실패 안내도 로그인을 시작한 화면의 언어로 돌려보낸다
-  const home = /^\/(en|ko)\//.exec(back)?.[0].slice(0, -1) ?? '';
-  const failed = `${home}/account/?login=failed${back.endsWith('#url-scan') ? '#url-scan' : ''}`;
+  const failed = back === '/account/#url-scan' ? '/account/?login=failed#url-scan' : '/account/?login=failed';
   const code = url.searchParams.get('code');
   // 다른 계정에 이미 이어진 제공자를 이으려 하면 제공자에서 돌아올 때 오류가 실려 온다
-  if (!code || !verifier) return redirect(url.searchParams.get('error_code') === 'identity_already_exists' ? `${home}/account/?link=taken` : failed, [forget]);
+  if (!code || !verifier) return redirect(url.searchParams.get('error_code') === 'identity_already_exists' ? '/account/?link=taken' : failed, [forget]);
   const res = await db.exchangeCode(code, verifier).catch(() => null);
   const tokens = res?.ok ? await res.json().catch(() => null) : null;
   const cookies = sessionCookies(tokens);
@@ -582,12 +579,38 @@ const movedTo = (request, url, env) => {
   return target.origin + url.pathname + url.search;
 };
 
-// 처음 보이는 언어(SITE_LANG)의 화면은 / 아래에 있다. 그 언어의 이름을 단 옛 주소(/en/try/)로 오면 같은 화면으로 옮긴다
+// 화면 언어. 주소는 언어와 상관없이 하나이고, 고른 언어는 쿠키에 둔다. 처음 보이는 언어(SITE_LANG)의 화면은 자산의 / 아래에,
+// 다른 언어의 화면은 /<언어>/ 아래에 있다. SITE_LANG 이 비어 있으면 언어를 고르지 않고 자산을 그대로 낸다
+const LANGS = ['en', 'ko'];
+const LANG_COOKIE = 'a11y-lens-lang';
+const reading = (request) => request.method === 'GET' || request.method === 'HEAD';
+
+// 언어 이름을 단 옛 주소(/ko/try/ · /en/try/)로 오면 같은 화면의 주소로 옮긴다
 const unprefixed = (request, url, env) => {
-  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
-  const first = env.SITE_LANG;
-  if (!first || !url.pathname.startsWith(`/${first}/`)) return null;
-  return url.pathname.slice(first.length + 1) + url.search;
+  if (!reading(request) || !LANGS.includes(env.SITE_LANG)) return null;
+  const code = LANGS.find((each) => url.pathname.startsWith(`/${each}/`));
+  return code ? url.pathname.slice(code.length + 1) + url.search : null;
+};
+
+// 언어 전환 링크(?lang=ko)를 받으면 고른 언어를 쿠키에 적고 같은 주소로 돌려보낸다. 스크립트도 지울 수 있게 HttpOnly 를 붙이지 않는다
+const chosen = (request, url, env) => {
+  const code = url.searchParams.get('lang');
+  if (!reading(request) || !LANGS.includes(env.SITE_LANG) || !LANGS.includes(code)) return null;
+  const clean = new URL(url);
+  clean.searchParams.delete('lang');
+  return new Response(null, { status: 302, headers: { location: clean.pathname + clean.search, 'set-cookie': `${LANG_COOKIE}=${code}; Path=/; Secure; SameSite=Lax; Max-Age=31536000`, 'cache-control': 'no-store' } });
+};
+
+// 화면을 고른 언어의 것으로 낸다. 같은 주소가 언어에 따라 달리 나가므로 중간 저장소가 섞어 쓰지 않게 알린다
+const page = async (request, url, env) => {
+  if (!reading(request) || !LANGS.includes(env.SITE_LANG) || !url.pathname.endsWith('/')) return env.ASSETS.fetch(request);
+  const code = parseCookies(request.headers.get('cookie'))[LANG_COOKIE];
+  const other = LANGS.includes(code) && code !== env.SITE_LANG;
+  const found = await env.ASSETS.fetch(other ? new Request(new URL(`/${code}${url.pathname}`, url), request) : request);
+  const headers = new Headers(found.headers);
+  headers.append('vary', 'Cookie');
+  headers.set('cache-control', 'private, no-cache');
+  return new Response(found.body, { status: found.status, headers });
 };
 
 // outbound 는 바깥(Supabase · DNS · 검사 대상)으로 나가는 fetch 다. 시험은 여기에 가짜를 끼운다.
@@ -597,6 +620,10 @@ export const handle = async (request, env, { fetch: outbound = fetch, waitUntil 
   const moved = movedTo(request, url, env) ?? unprefixed(request, url, env);
   if (moved) return new Response(null, { status: 301, headers: { location: moved, 'cache-control': 'public, max-age=3600' } });
   const db = configured(env) ? supabase(env, outbound) : null;
+  if (!url.pathname.startsWith('/api/')) {
+    const switched = chosen(request, url, env);
+    if (switched) return switched;
+  }
   if (url.pathname.startsWith('/api/')) {
     try {
       return await api(request, url, env, db, outbound);
@@ -611,7 +638,7 @@ export const handle = async (request, env, { fetch: outbound = fetch, waitUntil 
     const counted = Promise.resolve().then(() => db.rpc(undefined, 'web_count_visit', { p_path: visit.path, p_source: visit.source })).catch(() => null);
     waitUntil?.(counted);
   }
-  return env.ASSETS.fetch(request);
+  return page(request, url, env);
 };
 
 export default { fetch: (request, env, ctx) => handle(request, env, { waitUntil: (promise) => ctx.waitUntil(promise) }) };

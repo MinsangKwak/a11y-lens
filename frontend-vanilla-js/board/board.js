@@ -4,7 +4,7 @@ import { $, el, copyText, download } from '/lib/dom.js';
 import { currentWork } from '/lib/work.js';
 import { read, write, KEYS } from '/lib/store.js';
 import { boardItems, mergeBoard, boardMarkdown, boardCsv, BOARD_STATES, BOARD_MAX } from '/lib/board.js';
-import { t, localPath } from '/lib/i18n.js';
+import { t } from '/lib/i18n.js';
 
 const status = $('board-status');
 let items = mergeBoard([], read(KEYS.board, [])).items;
@@ -94,7 +94,7 @@ if (new URLSearchParams(location.search).get('import') === '1') {
   } else {
     note = t('이 탭에 남은 검사 결과가 없어 옮길 항목이 없습니다. ');
   }
-  history.replaceState(null, '', localPath('/board/'));
+  history.replaceState(null, '', '/board/');
 }
 render();
 status.textContent = note + count();

@@ -14,9 +14,10 @@
     // /api/ 는 자산을 찾아보기 전에 Worker 가 먼저 받는다. 이 줄이 없으면 주소창으로 여는 요청(로그인 시작,
     // 로그인 뒤 돌아오는 callback)은 자산 쪽이 먼저 받아 404 안내 페이지로 답한다 — fetch 로 부르는 /api/me 는
     // 되는데 로그인만 안 되는 꼴이 된다. 2026-11-23 첫 배포에서 그렇게 깨졌다
-    // 화면 주소도 Worker 가 먼저 받아 방문을 한 번 세고 자산으로 넘긴다(backend-cloudflare-workers/lib/visits.js 의 PAGES 와 같은 목록. 다른 언어의 화면은 /en/* · /ko/* 로 한꺼번에 적는다).
+    // 화면 주소도 Worker 가 먼저 받아 방문을 한 번 세고 자산으로 넘긴다(backend-cloudflare-workers/lib/visits.js 의 PAGES 와 같은 목록).
+    // Worker 는 화면을 고른 언어의 것으로 내보내기도 하므로 세지 않는 운영 현황(/admin/)과 옛 언어별 주소(/en/* · /ko/*)도 먼저 받는다.
     // 스크립트 · 스타일 · 글꼴 같은 나머지 자산은 Worker 를 거치지 않는다
-    "run_worker_first": ["/api/*", "/", "/try/", "/contrast/", "/checklist/", "/reference/", "/first-click/", "/history/", "/guide/", "/about/", "/pricing/", "/account/", "/privacy/", "/terms/", "/developers/", "/board/", "/report/", "/shared/", "/demo/", "/changelog/", "/en/*", "/ko/*"]
+    "run_worker_first": ["/api/*", "/", "/try/", "/contrast/", "/checklist/", "/reference/", "/first-click/", "/history/", "/guide/", "/about/", "/pricing/", "/account/", "/privacy/", "/terms/", "/developers/", "/board/", "/report/", "/shared/", "/demo/", "/changelog/", "/admin/", "/en/*", "/ko/*"]
   },
   // 로그인 · 주소 검사 · 사용량은 아래 두 값이 모두 있을 때만 켜진다. 비어 있으면 빌드가 그 화면과 문구를 뺀다.
   // 둘 다 공개해도 되는 값이다(격리는 RLS 가 한다). service_role · secret 키는 여기에도 어디에도 넣지 않는다(작업 지침)
@@ -24,7 +25,7 @@
     // 사이트의 대표 주소. 빌드가 canonical · 링크 미리보기 · sitemap · robots 에 쓰고, Worker 는 workers.dev 로 온 요청을 이 주소로 옮긴다.
     // 도메인을 바꾸면 이 줄과 Supabase 의 Site URL · Redirect URLs 를 함께 고친다(project/docs/DEPLOY.md)
     "SITE_ORIGIN": "https://a11y-lens.minsangkwak.com",
-    // 처음 보이는 언어(en · ko). 이 언어의 화면이 / 아래에, 다른 언어는 /<언어>/ 아래에 놓인다. Worker 는 이 언어의 이름을 단 옛 주소(/en/…)를 / 아래로 옮긴다
+    // 처음 보이는 언어(en · ko). 주소는 하나이고, 언어 전환(KO · EN)을 누르지 않은 브라우저에는 이 언어의 화면이 나간다. 고른 언어는 쿠키에 둔다
     "SITE_LANG": "en",
     // Google Analytics 4 측정 ID. 공개해도 되는 값이다. 비우면 빌드가 동의 창과 분석 코드를 통째로 뺀다.
     // 동의한 방문자에게만 불러오고, 내 계정 · 최근 작업 · 운영 현황 · 공유받은 결과에는 넣지 않는다(project/tools/build-site.mjs)

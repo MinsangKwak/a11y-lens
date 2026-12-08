@@ -16,8 +16,6 @@ export const KEYS = {
   motion: 'motion.v1',
   // 고른 화면 색(light · dark). 시스템 설정을 따를 때는 두지 않는다(theme.js 가 같은 이름으로 읽는다)
   theme: 'theme.v1',
-  // 고른 언어(ko · en). 언어 전환을 누른 적이 없으면 두지 않는다(theme.js 가 같은 이름으로 읽는다)
-  lang: 'lang.v1',
   // 주소별 지난 검사의 지문과 점수. 선택자와 글귀는 두지 않는다(baseline.js)
   baselines: 'baselines.v1',
   // 개선 보드. 보낸 항목의 규칙 · 선택자와 직접 적은 담당자 · 상태가 남는다(board.js)
@@ -99,6 +97,8 @@ export const clear = () => {
   try {
     for (const key of Object.values(KEYS)) localStorage.removeItem(storageKey(key));
     for (const key of Object.values(SESSION_KEYS)) sessionStorage.removeItem(storageKey(key));
+    // 고른 언어는 서버가 읽어야 해서 쿠키에 있다(backend-cloudflare-workers/index.js 의 LANG_COOKIE)
+    if (typeof document !== 'undefined') document.cookie = 'a11y-lens-lang=; Path=/; Secure; SameSite=Lax; Max-Age=0';
     return true;
   } catch {
     return false;

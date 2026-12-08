@@ -15,7 +15,7 @@ import { badgeSvg } from '/lib/badge.js';
 import { countsOf, kwcagRows } from './report-export.js';
 import { currentWork, rememberWork } from '/lib/work.js';
 import { createDocumentReview } from './document-review.js';
-import { t, locale, localPath } from '/lib/i18n.js';
+import { t, locale } from '/lib/i18n.js';
 
 // 예제 화면. 결과 수치는 엔진이 매번 다시 잰다 — 여기 적힌 기대값은 없다
 // 수정 후 예제는 일부러 덜 고친 자리(.note)와 구조를 바꾼 자리(.card 의 작은 글씨)를 남겨 대조의 네 갈래를 모두 보여 준다
@@ -725,7 +725,7 @@ const paintReport = (report, before, probe) => {
   renderDiff(before, report, probe);
   latest = report;
   const manual = $('step-next').querySelector('a[href*="/checklist/"]');
-  manual.href = `${localPath('/checklist/')}#target=${encodeURIComponent(report.source)}`;
+  manual.href = `/checklist/#target=${encodeURIComponent(report.source)}`;
   indexResultRows(report.scope);
   filterResults();
 };
@@ -1168,7 +1168,7 @@ for (const [id, path] of [['open-report', '/report/'], ['to-board', '/board/?imp
       status.textContent = t('브라우저 저장 공간이 막혀 있어 결과를 넘기지 못했습니다. HTML 보고서를 받아 주세요.');
       return;
     }
-    location.href = localPath(path);
+    location.href = path;
   });
 }
 $('download-badge').addEventListener('click', () => {

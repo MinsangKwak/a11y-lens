@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { renderApiIndex, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
 import { renderChanges } from './lib/changelog.mjs';
-import { translator, localizeLinks } from './lib/i18n.mjs';
+import { translator } from './lib/i18n.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -62,8 +62,8 @@ const daum = (() => {
 
 // 화면의 언어. 한국어로 쓴 화면이 원본이고, 다른 언어는 번역 사전(frontend-vanilla-js/locales/pages.<언어>.json)으로 옮겨 /<언어>/ 아래에 한 벌 더 만든다.
 // 스크립트가 쓰는 문구는 화면이 /locales/<언어>.js 를 받아 옮긴다(frontend-vanilla-js/lib/i18n.js)
-// 처음 보이는 언어. 그 언어의 화면이 / 아래에, 다른 언어는 /<언어>/ 아래에 놓인다. wrangler.jsonc 의 SITE_LANG 이 정하고,
-// 시험은 환경 변수로 바꿔 두 배치를 모두 만든다
+// 처음 보이는 언어. 주소는 언어와 상관없이 하나다. 그 언어의 화면을 / 아래에 두고, 다른 언어의 화면은 /<언어>/ 아래에 둔다.
+// /<언어>/ 는 밖에서 여는 주소가 아니라 Worker 가 고른 언어(쿠키)에 맞춰 같은 주소로 내보내는 벌이다. wrangler.jsonc 의 SITE_LANG 이 정하고, 시험은 환경 변수로 바꾼다
 const first = process.env.SITE_LANG ?? setting('SITE_LANG');
 const LOCALES = [
   { code: 'ko', name: '한국어', short: 'KO', og: 'ko_KR' },
@@ -133,17 +133,15 @@ const shareHtml = (html, here, locale, say) => {
   const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? 'A11y Lens';
   const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
   if (!locale.prefix) indexed.push(here);
+  // 언어가 달라도 주소는 하나라 대표 주소도 하나다
   const lines = [
-    `<link rel="canonical" href="${origin}${locale.prefix}${here}" />`,
-    // 같은 화면의 다른 언어 주소. 검색 엔진이 언어마다 맞는 주소를 보여 준다
-    ...LOCALES.map((other) => `<link rel="alternate" hreflang="${other.code}" href="${origin}${other.prefix}${here}" />`),
-    `<link rel="alternate" hreflang="x-default" href="${origin}${here}" />`,
+    `<link rel="canonical" href="${origin}${here}" />`,
     '<meta property="og:type" content="website" />',
     '<meta property="og:site_name" content="A11y Lens" />',
     `<meta property="og:locale" content="${locale.og}" />`,
     `<meta property="og:title" content="${title}" />`,
     description ? `<meta property="og:description" content="${description}" />` : '',
-    `<meta property="og:url" content="${origin}${locale.prefix}${here}" />`,
+    `<meta property="og:url" content="${origin}${here}" />`,
     `<meta property="og:image" content="${origin}${SHARE_IMAGE}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
@@ -157,7 +155,7 @@ const shareHtml = (html, here, locale, say) => {
       '@graph': [
         { '@type': 'WebSite', '@id': `${origin}/#site`, url: `${origin}/`, name: 'A11y Lens', inLanguage: LOCALES.map((each) => each.code) },
         {
-          '@type': 'WebApplication', '@id': `${origin}/#app`, url: `${origin}${locale.prefix}/`, name: 'A11y Lens', alternateName: say('웹 접근성 검사'),
+          '@type': 'WebApplication', '@id': `${origin}/#app`, url: `${origin}/`, name: 'A11y Lens', alternateName: say('웹 접근성 검사'),
           description, inLanguage: locale.code, applicationCategory: 'DeveloperApplication', operatingSystem: 'Web', browserRequirements: say('JavaScript 필요'),
           image: `${origin}${SHARE_IMAGE}`, isAccessibleForFree: true,
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
@@ -206,8 +204,8 @@ const preloadHtml = async (html) => {
   }
   return html.replace('  </head>', preloads.map((dep) => `    <link rel="modulepreload" href="${dep}" />\n`).join('') + '  </head>');
 };
-// 언어 전환. 같은 화면의 언어별 주소를 나란히 두고 지금 언어를 표시한다. 링크라서 스크립트 없이도 눌린다
-const switchHtml = (locale, here) => `<div class="kms-segmented lang-switch" role="group" aria-label="Language">${LOCALES.map((other) => `<span><a class="kms-segmented__item" href="${other.prefix}${here ?? '/'}" hreflang="${other.code}" lang="${other.code}" aria-label="${other.short} ${other.name}"${other === locale ? ' aria-current="true"' : ''}>${other.short}</a></span>`).join('')}</div>`;
+// 언어 전환. 같은 주소에 ?lang= 을 붙인 링크다. Worker 가 고른 언어를 쿠키에 적고 같은 주소로 돌려보낸다. 스크립트 없이도 눌린다
+const switchHtml = (locale, here) => `<div class="kms-segmented lang-switch" role="group" aria-label="Language">${LOCALES.map((other) => `<span><a class="kms-segmented__item" href="${here ?? '/'}?lang=${other.code}" hreflang="${other.code}" lang="${other.code}" aria-label="${other.short} ${other.name}"${other === locale ? ' aria-current="true"' : ''}>${other.short}</a></span>`).join('')}</div>`;
 const changes = JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'changelog', 'changes.json'), 'utf8'));
 const core = JSON.parse(await readFile(join(root, 'project', 'engine-typescript', 'core', 'package.json'), 'utf8'));
 if (changes[0].version !== core.version) throw new Error(`변경 기록의 맨 위 버전(${changes[0].version})이 엔진 버전(${core.version})과 다릅니다.`);
@@ -225,7 +223,6 @@ for (const file of pages) {
     const say = words ? words.say : (text) => text;
     let html = gate(source.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
     if (words) html = words.page(html).replace('<html lang="ko"', `<html lang="${locale.code}"`);
-    if (locale.prefix) html = localizeLinks(html, locale.prefix);
     // 변경 기록과 API 문서는 원본(changes.json · openapi.json) 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다.
     // 화면의 글을 옮긴 뒤에 끼운다. 원본의 문장은 만들면서 하나씩 옮기고, 판마다 바뀌는 숫자(규칙 수 · 버전)는 사전의 열쇠에 들어가지 않는다
     if (name === 'changelog/index.html') html = html.replace('<!-- @changes -->', renderChanges(changes, say));
@@ -260,10 +257,9 @@ for (const [code, words] of Object.entries(pageWords)) {
 // 검색 로봇에게 주는 안내. 대표 주소가 있을 때만 만든다. 서버 길과 본인 전용 화면은 훑지 않게 한다
 if (origin) {
   indexed.sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
-  // 화면마다 언어별 주소를 한 줄씩 싣는다
-  const entries = indexed.flatMap((path) => { const day = changedOn(path); return LOCALES.map((locale) => `  <url><loc>${origin}${locale.prefix}${path}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`); });
+  const entries = indexed.map((path) => { const day = changedOn(path); return `  <url><loc>${origin}${path}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`; });
   await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`);
-  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${LOCALES.flatMap((locale) => PRIVATE_PAGES.map((path) => `Disallow: ${locale.prefix}${path}\n`)).join('')}\nSitemap: ${origin}/sitemap.xml\n${daum ? `#DaumWebMasterTool:${daum}\n` : ''}`);
+  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${PRIVATE_PAGES.map((path) => `Disallow: ${path}\n`).join('')}\nSitemap: ${origin}/sitemap.xml\n${daum ? `#DaumWebMasterTool:${daum}\n` : ''}`);
   // API 문서 원본의 서버 주소도 대표 주소로 적는다. 원본 파일에는 같은 출처('/')로 두어 주소를 한 곳에서만 관리한다
   if (login) {
     const specPath = join(out, 'developers', 'openapi.json');
