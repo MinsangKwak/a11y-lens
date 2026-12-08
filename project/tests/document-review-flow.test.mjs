@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../tools/serve-site.mjs';
+import { launchBrowser } from './browser.mjs';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 const { base, server } = await serve({ root: fileURLToPath(new URL('../../dist/site/', import.meta.url)) });
 test.after(async () => { await browser.close(); server.close(); });
 

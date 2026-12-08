@@ -10,6 +10,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../tools/serve-site.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../../dist/site-account/', import.meta.url));
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
@@ -18,8 +19,7 @@ const walk = (dir) => readdirSync(dir).flatMap((name) => {
 });
 const paths = walk(root).filter((path) => path.endsWith('index.html')).map((path) => path.slice(root.length - 1).replace(/index\.html$/, ''));
 
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 const served = await serve({ root });
 after(async () => {
   await browser.close();

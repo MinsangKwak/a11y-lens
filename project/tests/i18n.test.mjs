@@ -13,6 +13,7 @@ import { translator } from '../tools/lib/i18n.mjs';
 import { serve } from '../tools/serve-site.mjs';
 import { createWorld, ENV } from './fake-supabase.mjs';
 import words from '../../frontend-vanilla-js/locales/en.js';
+import { launchBrowser } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const HANGUL = /[가-힣]/;
@@ -101,8 +102,7 @@ test('영어가 처음 보이는 빌드: / 아래가 영어이고, 주소와 sit
   assert.equal(/\/(en|ko)\//.test(sitemap), false);
 });
 
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 const world = createWorld();
 // 한국어가 처음 보이는 빌드(로그인 끔)와, 운영과 같이 영어가 처음 보이는 빌드(로그인 켬)
 const koreanFirst = await serve({ root: join(root, 'dist', 'site'), env: { SITE_LANG: 'ko' } });

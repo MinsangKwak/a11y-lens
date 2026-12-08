@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { forAll } from '../engine-typescript/core/test/property.mjs';
 import { serve } from '../tools/serve-site.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
 const BUILDS = ['site', 'site-account'];
@@ -78,8 +79,7 @@ test('주소창으로 여는 /api/ 와 집계하는 화면은 Worker 가 자산�
   for (const name of ['Strict-Transport-Security', 'X-Content-Type-Options', 'Permissions-Policy', 'Content-Security-Policy']) assert.ok(headers.includes(name), name);
 });
 
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 const hits = [];
 const site = await serve({ root: join(dist, 'site') });
 site.server.prependListener('request', (req) => { if (req.url.includes('pwned')) hits.push(req.url); });

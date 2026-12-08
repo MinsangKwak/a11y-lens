@@ -7,6 +7,7 @@ import { serve } from '../tools/serve-site.mjs';
 import { handle } from '../../backend-cloudflare-workers/index.js';
 import { CONSENT_VERSION, FREE, LIMITS } from '../../backend-cloudflare-workers/lib/plans.js';
 import { createWorld, ENV, html } from './fake-supabase.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const site = 'https://site.example.com';
 const target = site + '/app?theme=light';
@@ -43,8 +44,7 @@ function scenario(binding) {
 }
 
 test('느린 해시 화면의 주소를 한 번 제출하면 렌더링과 명암비 검사까지 끝난다', { timeout: 30000 }, async () => {
-  const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-  const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchBrowser();
   const calls = [];
   const binding = {
     async quickAction(action, options) {

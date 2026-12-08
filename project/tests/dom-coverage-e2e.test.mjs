@@ -4,13 +4,13 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../tools/serve-site.mjs';
 import { createWorld, ENV, html } from './fake-supabase.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const shell = '<!doctype html><html lang="ko"><head><title>별자리</title><script type="module" src="/app.js"></script></head><body><div id="root" role="main" aria-label="운세"></div><button hidden>로그인</button><noscript>스크립트를 켜 주세요.</noscript></body></html>';
 const world = createWorld();
 world.pages.set('https://site.example.com/', html(shell));
 const { base, server } = await serve({ root: fileURLToPath(new URL('../../dist/site-account/', import.meta.url)), env: ENV, fetch: world.fetch });
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 
 test.after(async () => {
   await browser.close();

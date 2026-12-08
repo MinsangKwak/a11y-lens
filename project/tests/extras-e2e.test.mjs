@@ -9,6 +9,7 @@ import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../tools/serve-site.mjs';
 import { createWorld, ENV, SUPABASE, html } from './fake-supabase.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const dist = (name) => fileURLToPath(new URL(`../../dist/${name}/`, import.meta.url));
 for (const name of ['site', 'site-account']) {
@@ -23,8 +24,7 @@ world.pages.set('https://site.example.com/sitemap.xml', html('<urlset><url><loc>
 
 const on = await serve({ root: dist('site-account'), env: ENV, fetch: world.fetch });
 const off = await serve({ root: dist('site'), env: { SUPABASE_URL: '', SUPABASE_PUBLISHABLE_KEY: '' }, fetch: world.fetch });
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 
 test.after(async () => {
   await browser.close();

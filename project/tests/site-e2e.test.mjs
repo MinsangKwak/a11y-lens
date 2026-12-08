@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { makeZip } from './make-zip.mjs';
 import { serve } from '../tools/serve-site.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../../dist/site/', import.meta.url));
 if (!(await stat(join(root, 'index.html')).catch(() => null))) {
@@ -18,10 +19,7 @@ if (!(await stat(join(root, 'index.html')).catch(() => null))) {
 // 다른 브라우저 시험과 같은 서버를 쓴다. 로그인은 꺼진 채다
 const { server, base } = await serve({ root });
 
-// 작업 공간이 설치한 playwright 를 이름으로 부른다 — 특정 기기의 경로를 적지 않는다(작업 지침)
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const chromium = (pw.default ?? pw).chromium;
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 
 test.after(async () => {
   await browser.close();

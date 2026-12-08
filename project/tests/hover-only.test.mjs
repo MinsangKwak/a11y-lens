@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOVER_MEDIA, hoverOnly } from '../tools/lib/hover-only.mjs';
 import { serve } from '../tools/serve-site.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const dist = fileURLToPath(new URL('../../dist/site/', import.meta.url));
 
@@ -61,8 +62,7 @@ test('내려보내는 모든 스타일시트에서 :hover 는 올려 둘 수 있
   assert.ok(wrapped > 20, `감싼 규칙 ${wrapped}개`);
 });
 
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 const served = await serve({ root: dist });
 after(async () => {
   await browser.close();
