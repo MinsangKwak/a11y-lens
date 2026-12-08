@@ -11,7 +11,7 @@
 .notes li.warn { color: var(--color-warning); }
 
 /* 동의 창은 키트의 kms-dialog 다. 읽을 글이 길어 폭만 넓힌다 */
-dialog.consent { width: min(35rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); background: var(--color-surface); }
+dialog.consent { width: min(35rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); background: var(--glass-float-bg); backdrop-filter: var(--glass-float-filter); }
 dialog.consent h2 { margin-bottom: var(--space-4); font-size: var(--text-xl); }
 dialog.consent dl { margin: 0 0 var(--space-4); }
 dialog.consent dt { font-weight: 700; margin-top: var(--space-3); }

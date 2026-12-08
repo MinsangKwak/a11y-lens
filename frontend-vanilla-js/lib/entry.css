@@ -2,8 +2,10 @@
 .masthead { position: sticky; top: 0; z-index: 10; padding: var(--space-3) var(--gutter) 0; }
 /* 세로 스크롤 막대가 있는 화면과 없는 화면 사이를 오갈 때 전체가 옆으로 밀리지 않게 막대 자리를 늘 비워 둔다 */
 html { scrollbar-gutter: stable; }
-.masthead-inner { width: min(100%, calc(var(--frame) - 2 * var(--gutter))); margin-inline: auto; gap: var(--space-2) var(--space-4); }
-.site-footer-inner { width: min(100%, var(--frame)); margin-inline: auto; padding-inline: var(--gutter); }
+.masthead-inner { width: min(100%, calc(var(--frame) - 2 * var(--gutter))); margin-inline: auto; gap: var(--space-2) var(--space-4); background: none; backdrop-filter: none; }
+/* 유리 면을 가상 요소에 깔아야 그 안의 펼침 메뉴가 제 뒤의 본문을 따로 흐릴 수 있다 */
+.masthead-inner::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--material-bar-bg); backdrop-filter: var(--material-bar-filter); }
+.site-footer-inner { width: min(100%, calc(var(--frame) - 2 * var(--gutter))); margin-inline: auto; }
 .masthead-brand { gap: var(--space-2); white-space: nowrap; }
 .masthead-brand svg { color: var(--color-brand-text); }
 .masthead-nav { margin-left: auto; }
@@ -47,13 +49,14 @@ html { scrollbar-gutter: stable; }
   left: 0;
   min-width: 12rem;
   padding: var(--space-2);
-  border: 1px solid var(--color-border);
+  border: var(--material-border);
   border-radius: var(--radius-box);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-float);
+  background: var(--glass-float-bg);
+  box-shadow: var(--glass-float-shadow);
+  backdrop-filter: var(--glass-float-filter);
 }
 .masthead .masthead-flyout a { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-3); border-radius: var(--radius-box); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
-.masthead .masthead-flyout a:hover { color: var(--color-text); background: var(--color-sunken); }
+.masthead .masthead-flyout a:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent); }
 .masthead .masthead-flyout a[aria-current] { color: var(--color-brand-text); background: var(--color-brand-subtle); }
 .masthead .masthead-account > .masthead-flyout { left: auto; right: 0; width: min(20rem, 90vw); padding: var(--space-4); }
 .masthead .plan-usage p { margin: 0; }
@@ -63,9 +66,15 @@ html { scrollbar-gutter: stable; }
 .masthead-menu, .masthead-menu:not([open]) .menu-close-word { display: none; }
 .masthead-menu summary::after { display: none; }
 
-/* 꼬리는 소개와 링크 묶음을 위에, 제작 표시와 화면 설정을 맨 아래 작은 줄에 둔다 */
-.site-footer { margin-top: auto; }
+/* 꼬리도 머리처럼 떠 있는 유리 면이다. 소개와 링크 묶음을 위에, 제작 표시와 화면 설정을 맨 아래 작은 줄에 둔다 */
+.site-footer { margin-top: auto; padding: var(--space-8) var(--gutter) var(--space-4); border: 0; }
 .site-footer-inner {
+  padding: var(--space-8) clamp(1.25rem, 3vw, 2.5rem) var(--space-4);
+  border: var(--material-border);
+  border-radius: var(--radius-panel);
+  background: var(--material-bg);
+  box-shadow: var(--material-shadow);
+  backdrop-filter: var(--material-filter);
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   align-items: start;
@@ -194,7 +203,7 @@ html { scrollbar-gutter: stable; }
 }
 
 
-/* 방문 분석 동의는 화면 아래에 떠 있는 패널이다. 본문 위에 겹치므로 뒤가 비치지 않는 면을 쓴다 */
+/* 방문 분석 동의는 화면 아래에 떠 있는 유리 패널이다. 본문 위에 겹치므로 뒤를 더 세게 흐리고 면을 짙게 둔다 */
 .analytics-consent { position: fixed; inset: auto 0 0; z-index: 20; padding: 0 var(--gutter) var(--space-4); pointer-events: none; }
 .analytics-consent-inner {
   display: flex;
@@ -202,9 +211,9 @@ html { scrollbar-gutter: stable; }
   gap: var(--space-4) var(--space-8);
   width: min(100%, calc(var(--frame) - 2 * var(--gutter)));
   margin-inline: auto;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-float);
-  backdrop-filter: none;
+  background: var(--glass-float-bg);
+  box-shadow: var(--glass-float-shadow);
+  backdrop-filter: var(--glass-float-filter);
   pointer-events: auto;
 }
 .analytics-consent-copy { flex: 1 1 24rem; min-width: 0; }
