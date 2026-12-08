@@ -349,7 +349,8 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   await guest.page.locator('#denied').waitFor({ state: 'visible' });
   assert.equal(await guest.page.locator('#board').isVisible(), false);
   assert.equal(await guest.page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
-  assert.equal(await guest.page.locator('a[href="/admin/"]').count(), 0);
+  // 메뉴와 본문 어디에도 운영 현황으로 가는 길이 없다. 언어 전환은 지금 화면의 주소를 가리키므로 뺀다
+  assert.equal(await guest.page.locator('a[href="/admin/"]:not([hreflang])').count(), 0);
   await guest.page.close();
 
   const before = world.visits.reduce((sum, visit) => sum + visit.hits, 0);

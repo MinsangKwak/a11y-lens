@@ -20,7 +20,8 @@
     "core:build": "node --disable-warning=ExperimentalWarning tools/build-core.mjs",
     "site:build": "pnpm core:build && node tools/build-site.mjs",
     "site:build:account": "SITE_LOGIN=on SITE_OUT=site-account node tools/build-site.mjs",
-    "site:test": "SITE_LOGIN=off pnpm site:build && pnpm site:build:account && node --test tests/*.test.mjs",
+    "site:build:english": "SITE_LANG=en SITE_LOGIN=on SITE_OUT=site-english node tools/build-site.mjs",
+    "site:test": "SITE_LANG=ko SITE_LOGIN=off pnpm site:build && SITE_LANG=ko pnpm site:build:account && pnpm site:build:english && node --test tests/*.test.mjs",
     "site:deploy": "pnpm site:build && npx --yes wrangler@4.156.0 deploy --config ../backend-cloudflare-workers/wrangler.jsonc"
   },
   "devDependencies": {
