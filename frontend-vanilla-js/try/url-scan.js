@@ -7,6 +7,7 @@ import { watchUrlLogin } from './url-login.js';
 import { agree, fetchMe, fetchPage, fetchStyle, finishScan, readSitemap, rememberStatus, watches } from '/lib/api.js';
 import { countsOf } from './report-export.js';
 import { decode, failureText, sniffCharset } from '/lib/remote.js';
+import { sha256Hex } from '/lib/digest.js';
 import { t, locale } from '/lib/i18n.js';
 
 const MAX_STYLES = 12;
@@ -66,9 +67,7 @@ async function comparisonKey(target) {
     comparisonSalt = readSession(SESSION_KEYS.urlSalt, null) || crypto.randomUUID();
     writeSession(SESSION_KEYS.urlSalt, comparisonSalt);
   }
-  const encoded = new TextEncoder().encode(comparisonSalt + target.href);
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoded));
-  return base + '/' + Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return base + '/' + await sha256Hex(comparisonSalt + target.href);
 }
 
 const cancel = () => {

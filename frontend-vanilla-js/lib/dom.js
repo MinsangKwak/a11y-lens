@@ -31,6 +31,30 @@ export const termRows = (target, rows) => {
   }));
 };
 
+// 끌어다 놓기. 놓을 수 있는 자리라는 것을 테두리로 알리고, 놓으면 고른 것과 같은 길로 보낸다
+export const droppable = (zone, onDrop) => {
+  let depth = 0;
+  const leave = () => {
+    depth = 0;
+    zone.classList.remove('over');
+  };
+  zone.addEventListener('dragenter', (event) => {
+    event.preventDefault();
+    depth++;
+    zone.classList.add('over');
+  });
+  zone.addEventListener('dragover', (event) => event.preventDefault());
+  // 자식 위를 지날 때마다 leave 가 오므로 들어온 횟수로 센다
+  zone.addEventListener('dragleave', () => {
+    if (--depth <= 0) leave();
+  });
+  zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    leave();
+    if (event.dataTransfer) onDrop(event.dataTransfer);
+  });
+};
+
 // 동의 창을 띄우고 답을 기다린다. Esc 로 닫으면 동의하지 않은 것이다.
 // 첫 버튼이 아니라 제목에서 읽기 시작하게 한다. 내용을 듣기 전에 동의 버튼에 닿지 않게 하려는 것이다
 export const askInDialog = (dialog, yes, no, title) => new Promise((done) => {
