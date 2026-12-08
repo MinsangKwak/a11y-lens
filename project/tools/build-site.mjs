@@ -10,6 +10,7 @@ import { renderApiIndex, renderApiReference, renderSchemas } from './lib/api-ref
 import { renderChanges } from './lib/changelog.mjs';
 import { translator } from './lib/i18n.mjs';
 import { hoverOnly } from './lib/hover-only.mjs';
+import { escapeHtml } from './lib/escape-html.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -95,7 +96,6 @@ await writeFile(join(out, 'site.css'), sheets.join('\n'));
 // 만든 사람의 GitHub 주소와 문의 이메일은 frontend-vanilla-js/author.json 한 곳에서 받는다. 비어 있는 값은 그 문장째 싣지 않는다 —
 // 정해지지 않은 연락처를 "등록 예정" 같은 자리표시로 내보내지 않으려는 것이다
 const author = JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'author.json'), 'utf8'));
-const escapeHtml = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const email = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(author.email ?? '') ? author.email : '';
 const httpsUrl = (raw) => {
   try { return new URL(raw).protocol === 'https:' ? new URL(raw).href : ''; } catch { return ''; }
