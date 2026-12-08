@@ -6,7 +6,8 @@
 export const lang = typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'ko';
 
 // 스크립트가 쓰는 문구의 사전. 정적인 화면 글은 빌드가 옮기므로 여기에는 스크립트 문구만 있다
-const words = lang === 'en' ? (await import('/locales/en.js')).default : {};
+// 주소를 값으로 넘긴다. 글자 그대로 적으면 Worker 를 묶는 도구가 화면 전용 파일인 사전을 찾다가 멈춘다(Worker 는 늘 한국어로 돈다)
+const words = lang === 'en' ? (await import(`/locales/${lang}.js`)).default : {};
 
 // 사전을 받아 문구를 옮기는 함수를 만든다. 원문의 {이름} 자리에는 values 의 값을 넣는다. 사전에 없으면 원문을 쓴다.
 // 바깥 값을 쓰지 않는다 — portable 이 이 함수의 소스를 다른 문서로 보낸다
