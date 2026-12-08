@@ -4,9 +4,9 @@ import {
   AUDIT, RUN_AXE, AXE_RULES, AXE_SKIPPED, toIssues, diff, diffIssues, recheck,
   suggestColor, suggestBacking, AA, VISIBLE_ONLY, fixExample,
 } from '/engine/index.js';
-import { $, el, swatch, copyText, download, termRows, tag } from '/lib/dom.js';
+import { $, el, swatch, copyText, download, droppable, termRows, tag } from '/lib/dom.js';
 import { LIMITS, sizeText } from '/lib/limits.js';
-import { listZip, readEntry, ZipError } from '/lib/zip.js';
+import { decodeText, listZip, readEntry, ZipError } from '/lib/zip.js';
 import { pagesOf, baseOf, findSheet } from '/lib/zip-site.js';
 import { fetchNotes } from '/lib/remote.js';
 import { SESSION_KEYS, takeSession, writeSession } from '/lib/store.js';
@@ -912,40 +912,11 @@ $('pick-zip').addEventListener('change', async (event) => {
   if (file) await pickZip(file);
   event.target.value = '';
 });
-{
-  const zone = $('drop-zip');
-  let depth = 0;
-  const leave = () => {
-    depth = 0;
-    zone.classList.remove('over');
-  };
-  zone.addEventListener('dragenter', (event) => {
-    event.preventDefault();
-    depth++;
-    zone.classList.add('over');
-  });
-  zone.addEventListener('dragover', (event) => event.preventDefault());
-  // 자식 위를 지날 때마다 leave 가 오므로 들어온 횟수로 센다
-  zone.addEventListener('dragleave', () => {
-    if (--depth <= 0) leave();
-  });
-  zone.addEventListener('drop', (event) => {
-    event.preventDefault();
-    leave();
-    const file = event.dataTransfer?.files[0];
-    if (file) pickZip(file);
-  });
-}
+droppable($('drop-zip'), (dropped) => {
+  if (dropped.files[0]) pickZip(dropped.files[0]);
+});
 
-// 한국 공공·금융 사이트에는 아직 EUC-KR 파일이 남아 있다. UTF-8 로 엄격히 읽어 보고 깨지면 EUC-KR 로 다시 읽는다
-const textOf = async (entry) => {
-  const bytes = await readEntry(zip.bytes, entry);
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder('euc-kr').decode(bytes);
-  }
-};
+const textOf = async (entry) => decodeText(await readEntry(zip.bytes, entry));
 
 // ZIP 의 화면 하나를 검사할 문서로 만든다. 화면이 부르는 스타일시트를 같은 ZIP 에서 찾아 함께 넘긴다
 const zipDoc = async (page) => {
@@ -967,6 +938,27 @@ const zipDoc = async (page) => {
 };
 
 const count = (report, verdict) => report.findings.filter((f) => f.verdict === verdict).length;
+
+// 화면 목록의 한 줄. 이름 버튼과 건수 칸을 채우고 버튼을 돌려준다. ZIP 과 주소 여러 개 검사가 같은 표를 쓴다
+const fillPageRow = (row, head, doc, report) => {
+  const open = el('button', 'kms-btn kms-btn--secondary kms-btn--small', doc.source);
+  open.type = 'button';
+  open.addEventListener('click', async () => {
+    if (busy) return;
+    for (const b of $('pages').tBodies[0].querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === open));
+    setBusy(true, t('선택한 화면의 상세 결과를 확인하고 있습니다.'));
+    try { await show(doc); } finally { setBusy(false); }
+  });
+  head.append(open);
+  const cell = (text, cls) => row.append(el('td', cls || '', text));
+  cell(report.scope.contrast ? report.checks.contrast ? String(report.scanned) : t('실행 실패') : '–');
+  cell(report.scope.contrast && report.checks.contrast ? String(count(report, 'fail')) : '–');
+  cell(report.scope.contrast && report.checks.contrast ? String(count(report, 'undeterminable')) : '–');
+  cell(report.scope.axe ? report.axe ? String(report.axe.issues.filter((x) => x.verdict === 'fail').length) : t('실행 실패') : '–');
+  const missed = doc.fetch.stylesFound - doc.fetch.stylesApplied;
+  cell(doc.fetch.stylesFound ? t('{stylesApplied} / {stylesFound}개 반영{0}', { stylesApplied: doc.fetch.stylesApplied, stylesFound: doc.fetch.stylesFound, 0: missed ? t(' · 수치 주의') : '' }) : t('바깥 스타일시트 없음'), missed ? 'warn' : '');
+  return open;
+};
 
 // ZIP 은 화면을 모두 한 번씩 재어 표로 보여 주고, 첫 화면의 상세를 연다. 표에서 고르면 그 화면을 다시 잰다 —
 // 미리보기 프레임이 하나라 상세를 보려면 그 화면을 다시 그려야 한다
@@ -993,25 +985,10 @@ const runZip = async () => {
       const job = { source: doc.source, options: options(false), scope: { ...scope }, fetch: doc.fetch };
       const { report, errors } = reportOf(await scanFrame(doc, job), job);
       history.set(doc.key, { report, generation, before: previousReport(doc.key) });
-      const open = el('button', 'kms-btn kms-btn--secondary kms-btn--small', page.path);
-      open.type = 'button';
+      const open = fillPageRow(row, head, doc, report);
       open.disabled = busy;
-      open.addEventListener('click', async () => {
-        if (busy) return;
-        for (const b of body.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === open));
-        setBusy(true, t('선택한 화면의 상세 결과를 확인하고 있습니다.'));
-        try { await show(doc); } finally { setBusy(false); }
-      });
-      head.append(open);
-      const cell = (text, cls) => row.append(el('td', cls || '', text));
-      cell(scope.contrast ? report.checks.contrast ? String(report.scanned) : t('실행 실패') : '–');
-      cell(scope.contrast && report.checks.contrast ? String(count(report, 'fail')) : '–');
-      cell(scope.contrast && report.checks.contrast ? String(count(report, 'undeterminable')) : '–');
-      cell(scope.axe ? report.axe ? String(report.axe.issues.filter((x) => x.verdict === 'fail').length) : t('실행 실패') : '–');
-      const missed = doc.fetch.stylesFound - doc.fetch.stylesApplied;
-      cell(doc.fetch.stylesFound ? t('{stylesApplied} / {stylesFound}개 반영{0}', { stylesApplied: doc.fetch.stylesApplied, stylesFound: doc.fetch.stylesFound, 0: missed ? t(' · 수치 주의') : '' }) : t('바깥 스타일시트 없음'), missed ? 'warn' : '');
       if (report.coverage === 'initial-document-only') head.append(el('span', 'hint', t(' · 초기 문서만 검사됨')));
-      if (errors.length) cell(t('검사 일부 실패'), 'warn');
+      if (errors.length) row.append(el('td', 'warn', t('검사 일부 실패')));
       docs.push({ doc, open, report });
     } catch (error) {
       head.textContent = page.path;
@@ -1049,22 +1026,7 @@ const listScanned = (note, entries) => {
       row.append(cell);
       continue;
     }
-    const open = el('button', 'kms-btn kms-btn--secondary kms-btn--small', doc.source);
-    open.type = 'button';
-    open.addEventListener('click', async () => {
-      if (busy) return;
-      for (const b of body.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === open));
-      setBusy(true, t('선택한 화면의 상세 결과를 확인하고 있습니다.'));
-      try { await show(doc); } finally { setBusy(false); }
-    });
-    head.append(open);
-    const cell = (text, cls) => row.append(el('td', cls || '', text));
-    cell(report.scope.contrast ? report.checks.contrast ? String(report.scanned) : t('실행 실패') : '–');
-    cell(report.scope.contrast && report.checks.contrast ? String(count(report, 'fail')) : '–');
-    cell(report.scope.contrast && report.checks.contrast ? String(count(report, 'undeterminable')) : '–');
-    cell(report.scope.axe ? report.axe ? String(report.axe.issues.filter((x) => x.verdict === 'fail').length) : t('실행 실패') : '–');
-    const missed = doc.fetch.stylesFound - doc.fetch.stylesApplied;
-    cell(doc.fetch.stylesFound ? t('{stylesApplied} / {stylesFound}개 반영{0}', { stylesApplied: doc.fetch.stylesApplied, stylesFound: doc.fetch.stylesFound, 0: missed ? t(' · 수치 주의') : '' }) : t('바깥 스타일시트 없음'), missed ? 'warn' : '');
+    fillPageRow(row, head, doc, report);
   }
   // 지금 결과 칸에 보이는 것은 마지막으로 검사한 화면이다
   const opens = body.querySelectorAll('button');

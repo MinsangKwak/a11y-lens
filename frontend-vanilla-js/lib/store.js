@@ -26,23 +26,27 @@ export const KEYS = {
 
 export const SESSION_KEYS = { work: 'work.v1', urlStart: 'url-start.v1', urlSalt: 'url-salt.v1', compared: 'compared.v1' };
 
-export const read = (key, fallback) => {
+// 오래 두는 기록(localStorage)과 탭을 닫으면 사라지는 기록(sessionStorage)을 같은 방식으로 읽고 쓴다.
+// 저장소는 꺼내는 것부터 막힐 수 있어 이름으로 받아 try 안에서 꺼낸다
+const reader = (area) => (key, fallback) => {
   try {
-    const raw = localStorage.getItem(storageKey(key));
+    const raw = globalThis[area].getItem(storageKey(key));
     return raw === null ? fallback : JSON.parse(raw);
   } catch {
     return fallback;
   }
 };
-
-export const write = (key, value) => {
+const writer = (area) => (key, value) => {
   try {
-    localStorage.setItem(storageKey(key), JSON.stringify(value));
+    globalThis[area].setItem(storageKey(key), JSON.stringify(value));
     return true;
   } catch {
     return false;
   }
 };
+
+export const read = reader('localStorage');
+export const write = writer('localStorage');
 
 // 한 기록만 지운다. 고른 설정을 시스템 값으로 되돌릴 때 쓴다
 export const remove = (key) => {
@@ -54,23 +58,8 @@ export const remove = (key) => {
   }
 };
 
-export const readSession = (key, fallback) => {
-  try {
-    const raw = sessionStorage.getItem(storageKey(key));
-    return raw === null ? fallback : JSON.parse(raw);
-  } catch {
-    return fallback;
-  }
-};
-
-export const writeSession = (key, value) => {
-  try {
-    sessionStorage.setItem(storageKey(key), JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-};
+export const readSession = reader('sessionStorage');
+export const writeSession = writer('sessionStorage');
 
 export const takeSession = (key) => {
   const value = readSession(key, null);

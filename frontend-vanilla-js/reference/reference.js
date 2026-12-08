@@ -1,9 +1,9 @@
 'use strict';
 // 레퍼런스 분석 화면. 분석 규칙은 /lib/code-scan.js · /lib/image-compare.js 에 있고 여기서는 파일 읽기와 그리기만 한다
-import { $, el, termRows } from '/lib/dom.js';
+import { $, droppable, el, termRows } from '/lib/dom.js';
 import { scanSources, pickFiles, isSkippedDir, sizeText, LIMITS, SAMPLE_SOURCES } from '/lib/code-scan.js';
 import { comparePixels, sameAspect, fitSize, percentText, checklistRate, IMAGE_LIMITS } from '/lib/image-compare.js';
-import { listZip, readEntry, ZipError } from '/lib/zip.js';
+import { decodeText, listZip, readEntry, ZipError } from '/lib/zip.js';
 import { t, locale } from '/lib/i18n.js';
 
 // ── 탭 ───────────────────────────────────────────────────────────────────────
@@ -86,16 +86,6 @@ const setView = (next) => {
   renderCode();
 };
 
-// 한국 공공·금융 사이트에는 아직 EUC-KR 파일이 남아 있다. UTF-8 로 엄격히 읽어 보고 깨지면 EUC-KR 로 다시 읽는다
-const readText = async (source) => {
-  const bytes = await source.read();
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder('euc-kr').decode(bytes);
-  }
-};
-
 termRows('code-limits', [
   [t('형식'), t('ZIP 또는 HTML · HTM · JS · MJS · CJS (UTF-8 우선, 실패하면 EUC-KR)')],
   [t('개수'), t('분석할 파일 {files}개까지', { files: LIMITS.files })],
@@ -171,7 +161,7 @@ const readFiles = async (list, origin) => {
     const seen = new Map();
     for (const [i, f] of picked.files.entries()) {
       codeStatus.textContent = t('{length}개 중 {0}번째 파일을 읽는 중입니다…', { length: picked.files.length, 0: i + 1 });
-      const content = await readText(f);
+      const content = decodeText(await f.read());
       if (token !== generation) return;
       // 파일 선택으로 다른 폴더의 같은 이름을 함께 고르면 경로가 겹친다. 순번을 붙여 구별한다
       const nth = (seen.get(f.path) || 0) + 1;
@@ -200,30 +190,6 @@ for (const id of ['pick-files', 'pick-folder']) {
     event.target.value = '';
   });
 }
-
-// 끌어다 놓기. 놓을 수 있는 자리라는 것을 테두리로 알리고, 놓으면 고른 것과 같은 길로 보낸다
-const droppable = (zone, onDrop) => {
-  let depth = 0;
-  const leave = () => {
-    depth = 0;
-    zone.classList.remove('over');
-  };
-  zone.addEventListener('dragenter', (event) => {
-    event.preventDefault();
-    depth++;
-    zone.classList.add('over');
-  });
-  zone.addEventListener('dragover', (event) => event.preventDefault());
-  // 자식 위를 지날 때마다 leave 가 오므로 들어온 횟수로 센다
-  zone.addEventListener('dragleave', () => {
-    if (--depth <= 0) leave();
-  });
-  zone.addEventListener('drop', (event) => {
-    event.preventDefault();
-    leave();
-    if (event.dataTransfer) onDrop(event.dataTransfer);
-  });
-};
 
 droppable($('drop-code'), async (data) => {
   // 폴더는 files 에 내용이 없다. 항목 API 가 있으면 그쪽으로 훑는다

@@ -16,15 +16,17 @@ const fail = (message) => {
   throw new ZipError(message);
 };
 
-// 이름에 UTF-8 표시(비트 11)가 없으면 Windows 에서 만든 EUC-KR 이름일 수 있다. UTF-8 로 엄격히 읽고 깨지면 EUC-KR 로 읽는다
-const decodeName = (bytes, utf8) => {
-  if (utf8) return new TextDecoder('utf-8').decode(bytes);
+// 한국 공공·금융 사이트에는 아직 EUC-KR 파일이 남아 있다. UTF-8 로 엄격히 읽어 보고 깨지면 EUC-KR 로 다시 읽는다
+export const decodeText = (bytes) => {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
     return new TextDecoder('euc-kr').decode(bytes);
   }
 };
+
+// 이름에 UTF-8 표시(비트 11)가 없으면 Windows 에서 만든 EUC-KR 이름일 수 있다
+const decodeName = (bytes, utf8) => (utf8 ? new TextDecoder('utf-8').decode(bytes) : decodeText(bytes));
 
 // ZIP 의 파일 목록. 풀지 않고 이름 · 선언된 크기 · 위치만 돌려준다
 export const listZip = (bytes) => {
