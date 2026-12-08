@@ -1,7 +1,8 @@
 'use strict';
+import { t } from '../lib/i18n.js';
 // 검사 프레임에서 단독 실행하므로 외부 함수나 DOM 상태를 참조하지 않는다.
 export function collectForms(doc) {
-  const section = { title: '폼 입력 항목', total: 0, items: [] };
+  const section = { title: t('폼 입력 항목'), total: 0, items: [] };
   if (!doc.body) return section;
   const roles = new Set(['textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch', 'slider', 'spinbutton', 'listbox', 'button']);
   const controlSelector = 'input, textarea, select, output, option, [contenteditable]:not([contenteditable="false" i]), [role="textbox" i], [role="searchbox" i], [role="combobox" i], [role="spinbutton" i]';
@@ -83,33 +84,33 @@ export function collectForms(doc) {
     const sources = [
       ['aria-labelledby', refs.text],
       ['aria-label', normalize(field.getAttribute('aria-label'))],
-      ['연결된 label', concise(labels.join(' '))],
+      [t('연결된 label'), concise(labels.join(' '))],
     ];
     if (tag === 'input' && field.type === 'image') sources.push(['alt', normalize(field.getAttribute('alt'))]);
-    if (tag === 'button' || role === 'button') sources.push(['버튼 문구', safeText(field)]);
+    if (tag === 'button' || role === 'button') sources.push([t('버튼 문구'), safeText(field)]);
     sources.push(['title', normalize(field.getAttribute('title'))]);
     const source = sources.find((entry) => entry[1]);
-    let label = source ? concise(source[1]) : '이름 없음';
+    let label = source ? concise(source[1]) : t('이름 없음');
     if (source) detail.push(source[0]);
-    if (labels.length && source?.[0] !== '연결된 label') detail.push('연결된 label 있음');
-    if (refs.present && !refs.text) detail.push('aria-labelledby 이름 확인 필요');
-    if (refs.missing) detail.push('aria-labelledby 연결 누락');
+    if (labels.length && source?.[0] !== t('연결된 label')) detail.push(t('연결된 label 있음'));
+    if (refs.present && !refs.text) detail.push(t('aria-labelledby 이름 확인 필요'));
+    if (refs.missing) detail.push(t('aria-labelledby 연결 누락'));
     if (!source && tag === 'input' && ['submit', 'reset', 'button'].includes(field.type)) {
-      label = '입력 버튼';
-      detail.push('value 문구는 수집하지 않음');
+      label = t('입력 버튼');
+      detail.push(t('value 문구는 수집하지 않음'));
     } else if (!source && normalize(field.getAttribute('placeholder'))) {
-      label = 'placeholder에만 의존';
-      detail.push('표시 레이블 확인 필요');
+      label = t('placeholder에만 의존');
+      detail.push(t('표시 레이블 확인 필요'));
     }
 
     const description = fromIds(field, 'aria-describedby');
     if (description.present) {
-      detail.push(description.text ? '설명 · ' + description.text : 'aria-describedby 설명 확인 필요');
-      if (description.missing) detail.push('aria-describedby 연결 누락');
+      detail.push(description.text ? t('설명 · {text}', { text: description.text }) : t('aria-describedby 설명 확인 필요'));
+      if (description.missing) detail.push(t('aria-describedby 연결 누락'));
     }
-    if (field.hasAttribute('required') || field.getAttribute('aria-required')?.toLowerCase() === 'true') detail.push('필수');
+    if (field.hasAttribute('required') || field.getAttribute('aria-required')?.toLowerCase() === 'true') detail.push(t('필수'));
     const invalid = normalize(field.getAttribute('aria-invalid')).toLowerCase();
-    if (invalid && invalid !== 'false') detail.push(['grammar', 'spelling'].includes(invalid) ? 'aria-invalid · ' + invalid : 'aria-invalid 오류 표시');
+    if (invalid && invalid !== 'false') detail.push(['grammar', 'spelling'].includes(invalid) ? 'aria-invalid · ' + invalid : t('aria-invalid 오류 표시'));
     if (invalid === 'false') detail.push('aria-invalid · false');
     section.items.push({ label, detail: detail.join(' · '), selector: pathOf(field) });
   }

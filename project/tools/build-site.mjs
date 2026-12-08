@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { renderApiIndex, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
 import { renderChanges } from './lib/changelog.mjs';
+import { translator, localizeLinks } from './lib/i18n.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -59,6 +60,13 @@ const daum = (() => {
   return /^[A-Za-z0-9:+/=_-]{8,200}$/.test(value) ? value : '';
 })();
 
+// 화면의 언어. 한국어로 쓴 화면이 원본이고, 다른 언어는 번역 사전(frontend-vanilla-js/locales/pages.<언어>.json)으로 옮겨 /<언어>/ 아래에 한 벌 더 만든다.
+// 스크립트가 쓰는 문구는 화면이 /locales/<언어>.js 를 받아 옮긴다(frontend-vanilla-js/lib/i18n.js)
+const LOCALES = [
+  { code: 'ko', prefix: '', name: '한국어', og: 'ko_KR' },
+  { code: 'en', prefix: '/en', name: 'English', og: 'en_US' },
+];
+
 // <!-- @login --> … <!-- @/login --> 는 켜진 빌드에만, @nologin 은 꺼진 빌드에만 남긴다
 const block = (name) => new RegExp(`[ \\t]*<!-- @${name} -->\\n?([\\s\\S]*?)[ \\t]*<!-- @/${name} -->\\n?`, 'g');
 const gate = (html) => html.replace(block(login ? 'login' : 'nologin'), '$1').replace(block(login ? 'nologin' : 'login'), '');
@@ -75,7 +83,8 @@ const { AXE_RULES } = await import('../engine-typescript/core/dist/axe.js');
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, 'assets'), { recursive: true });
 await cp(join(root, 'frontend-vanilla-js'), out, { recursive: true });
-const sharedStyles = ['assets/fonts.css', 'site.css', 'lib/entry.css'];
+// design-guide 키트(토큰 · 테마 · 컴포넌트)를 앞에 두고 이 사이트의 틀을 뒤에 둔다. 한 파일로 모아 첫 화면의 요청을 줄인다
+const sharedStyles = ['assets/fonts.css', 'kit/tokens.css', 'kit/liquid-glass.css', 'kit/components.css', 'site.css', 'lib/entry.css'];
 const sheets = await Promise.all(sharedStyles.map((file) => readFile(join(out, file), 'utf8')));
 await writeFile(join(out, 'site.css'), sheets.join('\n'));
 // 만든 사람의 GitHub 주소와 문의 이메일은 frontend-vanilla-js/author.json 한 곳에서 받는다. 비어 있는 값은 그 문장째 싣지 않는다 —
@@ -103,29 +112,38 @@ const authorHtml = (html) => {
 const nav = await readFile(join(root, 'frontend-vanilla-js', '_partials', 'nav.html'), 'utf8');
 const footer = await readFile(join(root, 'frontend-vanilla-js', '_partials', 'footer.html'), 'utf8');
 await rm(join(out, '_partials'), { recursive: true, force: true });
+await rm(join(out, 'kit'), { recursive: true, force: true });
 await rm(join(out, 'author.json'), { force: true });
+const pageWords = Object.fromEntries(await Promise.all(LOCALES.slice(1).map(async ({ code }) => {
+  const file = `pages.${code}.json`;
+  await rm(join(out, 'locales', file), { force: true });
+  return [code, translator(JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'locales', file), 'utf8')))];
+})));
 const indexed = [];
 // 화면마다 대표 주소와 링크 미리보기 표시를 넣는다. 제목과 설명은 그 화면의 것을 그대로 쓴다
-const shareHtml = (html, here) => {
+const shareHtml = (html, here, locale, say) => {
   if (!origin || !here) return html;
   if (PRIVATE_PAGES.includes(here) || html.includes('name="robots"')) {
     return html.includes('name="robots"') ? html : html.replace('  </head>', '    <meta name="robots" content="noindex, nofollow" />\n  </head>');
   }
   const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? 'A11y Lens';
   const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
-  indexed.push(here);
+  if (!locale.prefix) indexed.push(here);
   const lines = [
-    `<link rel="canonical" href="${origin}${here}" />`,
+    `<link rel="canonical" href="${origin}${locale.prefix}${here}" />`,
+    // 같은 화면의 다른 언어 주소. 검색 엔진이 언어마다 맞는 주소를 보여 준다
+    ...LOCALES.map((other) => `<link rel="alternate" hreflang="${other.code}" href="${origin}${other.prefix}${here}" />`),
+    `<link rel="alternate" hreflang="x-default" href="${origin}${here}" />`,
     '<meta property="og:type" content="website" />',
     '<meta property="og:site_name" content="A11y Lens" />',
-    '<meta property="og:locale" content="ko_KR" />',
+    `<meta property="og:locale" content="${locale.og}" />`,
     `<meta property="og:title" content="${title}" />`,
     description ? `<meta property="og:description" content="${description}" />` : '',
-    `<meta property="og:url" content="${origin}${here}" />`,
+    `<meta property="og:url" content="${origin}${locale.prefix}${here}" />`,
     `<meta property="og:image" content="${origin}${SHARE_IMAGE}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="A11y Lens, 웹 접근성 검사" />',
+    `<meta property="og:image:alt" content="${say('A11y Lens, 웹 접근성 검사')}" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
   ].filter(Boolean);
   // 첫 화면에는 검색 엔진이 읽는 구조화 데이터(schema.org)를 넣는다. 실행되지 않는 자료 블록이라 화면의 보안 정책과 부딪치지 않는다
@@ -133,10 +151,10 @@ const shareHtml = (html, here) => {
     const data = {
       '@context': 'https://schema.org',
       '@graph': [
-        { '@type': 'WebSite', '@id': `${origin}/#site`, url: `${origin}/`, name: 'A11y Lens', inLanguage: 'ko' },
+        { '@type': 'WebSite', '@id': `${origin}/#site`, url: `${origin}/`, name: 'A11y Lens', inLanguage: LOCALES.map((each) => each.code) },
         {
-          '@type': 'WebApplication', '@id': `${origin}/#app`, url: `${origin}/`, name: 'A11y Lens', alternateName: '웹 접근성 검사',
-          description, inLanguage: 'ko', applicationCategory: 'DeveloperApplication', operatingSystem: 'Web', browserRequirements: 'JavaScript 필요',
+          '@type': 'WebApplication', '@id': `${origin}/#app`, url: `${origin}${locale.prefix}/`, name: 'A11y Lens', alternateName: say('웹 접근성 검사'),
+          description, inLanguage: locale.code, applicationCategory: 'DeveloperApplication', operatingSystem: 'Web', browserRequirements: say('JavaScript 필요'),
           image: `${origin}${SHARE_IMAGE}`, isAccessibleForFree: true,
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
         },
@@ -184,46 +202,64 @@ const preloadHtml = async (html) => {
   }
   return html.replace('  </head>', preloads.map((dep) => `    <link rel="modulepreload" href="${dep}" />\n`).join('') + '  </head>');
 };
-for (const file of await readdir(out, { recursive: true })) {
-  if (!file.endsWith('.html')) continue;
-  const path = join(out, file);
-  let html = await readFile(path, 'utf8');
-  if (!html.includes('<!-- @nav -->')) continue;
+// 언어 전환 링크. 같은 화면의 다른 언어 주소로 잇는다. 스크립트 없이도 눌린다
+const switchHtml = (locale, here) => LOCALES.filter((other) => other !== locale)
+  .map((other) => `<a class="kms-btn kms-btn--outline kms-btn--small lang-switch" href="${other.prefix}${here ?? '/'}" hreflang="${other.code}" lang="${other.code}">${other.name}</a>`).join('');
+const changes = JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'changelog', 'changes.json'), 'utf8'));
+const core = JSON.parse(await readFile(join(root, 'project', 'engine-typescript', 'core', 'package.json'), 'utf8'));
+if (changes[0].version !== core.version) throw new Error(`변경 기록의 맨 위 버전(${changes[0].version})이 엔진 버전(${core.version})과 다릅니다.`);
+const spec = JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'developers', 'openapi.json'), 'utf8'));
+// 만든 화면을 다시 읽지 않도록 원본 목록을 먼저 정해 두고, 언어마다 한 벌씩 만든다
+const pages = (await readdir(out, { recursive: true })).filter((file) => file.endsWith('.html'));
+for (const file of pages) {
+  const source = await readFile(join(out, file), 'utf8');
+  if (!source.includes('<!-- @nav -->')) continue;
   const name = file.split('\\').join('/');
   const here = name === 'index.html' ? '/' : name.endsWith('/index.html') ? '/' + name.slice(0, -'index.html'.length) : null;
   const marked = here ? nav.replace(`href="${here}">`, `href="${here}" aria-current="page">`) : nav;
-  if (name === 'try/index.html') html = html.replace('<!-- @rule-count -->', String(AXE_RULES.length));
-  // 변경 기록은 changes.json 한 벌에서 만들고, 지금 엔진의 버전은 core 의 package.json 에서 읽는다
-  if (name === 'changelog/index.html') {
-    const changes = JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'changelog', 'changes.json'), 'utf8'));
-    const core = JSON.parse(await readFile(join(root, 'project', 'engine-typescript', 'core', 'package.json'), 'utf8'));
-    if (changes[0].version !== core.version) throw new Error(`변경 기록의 맨 위 버전(${changes[0].version})이 엔진 버전(${core.version})과 다릅니다.`);
-    html = html.replace('<!-- @engine-version -->', core.version).replace('<!-- @changes -->', renderChanges(changes));
-  }
-  // API 문서는 OpenAPI 원본 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다
-  if (name === 'developers/index.html') {
-    const spec = JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'developers', 'openapi.json'), 'utf8'));
-    html = html.replace('<!-- @api-version -->', spec.info.version).replace('<!-- @api-index -->', renderApiIndex(spec)).replace('<!-- @api-reference -->', renderApiReference(spec)).replace('<!-- @api-schemas -->', renderSchemas(spec));
-  }
-  html = shareHtml(authorHtml(gate(html.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer))), here);
-  if (here === '/' && naver) html = html.replace('  </head>', `    <meta name="naver-site-verification" content="${naver}" />\n  </head>`);
-  if (login) {
-    // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
-    if (!html.includes('href="/lib/account.css"')) {
-      html = html.replace('  </head>', '    <link rel="stylesheet" href="/lib/account.css" />\n  </head>');
+  for (const locale of LOCALES) {
+    const words = pageWords[locale.code];
+    const say = words ? words.say : (text) => text;
+    let html = gate(source.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
+    if (words) html = localizeLinks(words.page(html), locale.prefix).replace('<html lang="ko"', `<html lang="${locale.code}"`);
+    // 변경 기록과 API 문서는 원본(changes.json · openapi.json) 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다.
+    // 화면의 글을 옮긴 뒤에 끼운다. 원본의 문장은 만들면서 하나씩 옮기고, 판마다 바뀌는 숫자(규칙 수 · 버전)는 사전의 열쇠에 들어가지 않는다
+    if (name === 'changelog/index.html') html = html.replace('<!-- @changes -->', renderChanges(changes, say));
+    if (name === 'developers/index.html') html = html.replace('<!-- @api-index -->', renderApiIndex(spec, say)).replace('<!-- @api-reference -->', renderApiReference(spec, say)).replace('<!-- @api-schemas -->', renderSchemas(spec, say));
+    html = html.replace('<!-- @lang-switch -->', switchHtml(locale, here))
+      .replace('<!-- @rule-count -->', String(AXE_RULES.length)).replace('<!-- @engine-version -->', core.version).replace('<!-- @api-version -->', spec.info.version);
+    html = shareHtml(authorHtml(html), here, locale, say);
+    if (here === '/' && naver) html = html.replace('  </head>', `    <meta name="naver-site-verification" content="${naver}" />\n  </head>`);
+    if (login) {
+      // 사용량 표시는 모든 페이지의 메뉴에 붙으므로 그 스타일도 빌드에서 한 번에 끼운다
+      if (!html.includes('href="/lib/account.css"')) {
+        html = html.replace('  </head>', '    <link rel="stylesheet" href="/lib/account.css" />\n  </head>');
+      }
+      // 서버를 부르는 페이지만 같은 출처로의 연결을 연다. 나머지는 'none' 그대로라 고른 파일이 서버로 갈 길이 없다
+      if (html.includes('name="a11y-lens-api"')) html = html.replace("connect-src 'none'", "connect-src 'self'");
     }
-    // 서버를 부르는 페이지만 같은 출처로의 연결을 연다. 나머지는 'none' 그대로라 고른 파일이 서버로 갈 길이 없다
-    if (html.includes('name="a11y-lens-api"')) html = html.replace("connect-src 'none'", "connect-src 'self'");
+    // 옮긴 화면의 스크립트는 사전을 받아야 문구를 그린다. 다른 모듈과 함께 미리 받게 한다
+    if (words) html = html.replace('  </head>', `    <link rel="modulepreload" href="/locales/${locale.code}.js" />\n  </head>`);
+    html = await preloadHtml(analyticsHtml(html, here));
+    await mkdir(join(out, locale.prefix, name, '..'), { recursive: true });
+    await writeFile(join(out, locale.prefix, name), html);
   }
-  html = await preloadHtml(analyticsHtml(html, here));
-  await writeFile(path, html);
+}
+// 사전에 없는 문장은 원문 그대로 나간다. 빌드는 멈추지 않고 알리기만 하고, 빠진 문장이 없는지는 시험(project/tests/i18n.test.mjs)이 본다.
+// 번역이 원문의 태그를 바꾼 문장은 스크립트가 찾는 요소를 없앨 수 있으므로 빌드를 멈춘다
+for (const [code, words] of Object.entries(pageWords)) {
+  if (words.broken.size) throw new Error(`pages.${code}.json 의 번역이 원문과 태그가 다릅니다:\n${[...words.broken].join('\n')}`);
+  if (words.missing.size) console.warn(`pages.${code}.json 에 없는 문장 ${words.missing.size}개는 한국어로 나갑니다.`);
+  if (process.env.I18N_MISSING) await writeFile(process.env.I18N_MISSING, JSON.stringify([...words.missing], null, 1));
 }
 
 // 검색 로봇에게 주는 안내. 대표 주소가 있을 때만 만든다. 서버 길과 본인 전용 화면은 훑지 않게 한다
 if (origin) {
   indexed.sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
-  await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexed.map((path) => { const day = changedOn(path); return `  <url><loc>${origin}${path}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`; }).join('\n')}\n</urlset>\n`);
-  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${PRIVATE_PAGES.map((path) => `Disallow: ${path}\n`).join('')}\nSitemap: ${origin}/sitemap.xml\n${daum ? `#DaumWebMasterTool:${daum}\n` : ''}`);
+  // 화면마다 언어별 주소를 한 줄씩 싣는다
+  const entries = indexed.flatMap((path) => { const day = changedOn(path); return LOCALES.map((locale) => `  <url><loc>${origin}${locale.prefix}${path}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`); });
+  await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`);
+  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${LOCALES.flatMap((locale) => PRIVATE_PAGES.map((path) => `Disallow: ${locale.prefix}${path}\n`)).join('')}\nSitemap: ${origin}/sitemap.xml\n${daum ? `#DaumWebMasterTool:${daum}\n` : ''}`);
   // API 문서 원본의 서버 주소도 대표 주소로 적는다. 원본 파일에는 같은 출처('/')로 두어 주소를 한 곳에서만 관리한다
   if (login) {
     const specPath = join(out, 'developers', 'openapi.json');

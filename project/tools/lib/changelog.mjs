@@ -22,12 +22,13 @@ export const checkChanges = (changes) => {
   return changes;
 };
 
-export const renderChanges = (changes) => checkChanges(changes).map((entry) => `          <li>
-            <p class="change-when"><strong>엔진 ${esc(entry.version)}</strong><time datetime="${esc(entry.date)}">${esc(entry.date)}</time> · ${esc(entry.kind)}</p>
+// 다른 언어의 화면을 만들 때는 문구를 옮기는 함수(say)를 받는다
+export const renderChanges = (changes, say = (text) => text) => checkChanges(changes).map((entry) => `          <li>
+            <p class="change-when"><strong>${say('엔진')} ${esc(entry.version)}</strong><time datetime="${esc(entry.date)}">${esc(entry.date)}</time> · ${esc(say(entry.kind))}</p>
             <div>
-              <h3>${esc(entry.title)}</h3>
+              <h3>${esc(say(entry.title))}</h3>
               <ul>
-${entry.items.map((item) => `                <li>${esc(item)}</li>`).join('\n')}
+${entry.items.map((item) => `                <li>${esc(say(item))}</li>`).join('\n')}
               </ul>
             </div>
           </li>`).join('\n');

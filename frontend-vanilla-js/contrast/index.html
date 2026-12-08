@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,7 +14,7 @@
     <script type="module" src="/contrast/contrast.js"></script>
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
@@ -23,7 +23,7 @@
         <p class="lead">글자색과 바탕색을 고르면 명암비를 계산합니다. 기준에 미달하면 같은 바탕에서 쓸 수 있는 글자색을 제안합니다.</p>
       </header>
 
-      <section aria-labelledby="calc-title">
+      <section class="kms-panel" aria-labelledby="calc-title">
         <h2 id="calc-title" class="visually-hidden">색 입력과 결과</h2>
         <div class="calc">
           <form id="form" class="calc-form" novalidate aria-labelledby="colors-title">
@@ -32,21 +32,21 @@
               <label for="fg">글자색</label>
               <div class="color-row">
                 <input id="fg-pick" type="color" value="#767676" aria-label="글자색 고르기" />
-                <input id="fg" type="text" value="#767676" autocomplete="off" spellcheck="false" aria-describedby="color-help" />
+                <input class="kms-input" id="fg" type="text" value="#767676" autocomplete="off" spellcheck="false" aria-describedby="color-help" />
               </div>
             </div>
             <div class="field">
               <label for="bg">바탕색</label>
               <div class="color-row">
                 <input id="bg-pick" type="color" value="#ffffff" aria-label="바탕색 고르기" />
-                <input id="bg" type="text" value="#FFFFFF" autocomplete="off" spellcheck="false" aria-describedby="color-help" />
+                <input class="kms-input" id="bg" type="text" value="#FFFFFF" autocomplete="off" spellcheck="false" aria-describedby="color-help" />
               </div>
             </div>
             <p id="color-help" class="hint">#RGB, #RRGGBB, rgb(148, 148, 148) 꼴로 적습니다.</p>
             <div class="row-actions">
-              <button id="example" type="button" class="secondary">미달 예시 넣기</button>
-              <button id="swap" type="button" class="secondary">글자색과 바탕색 바꾸기</button>
-              <button id="share" type="button" class="secondary">이 계산의 주소 복사</button>
+              <button id="example" type="button" class="kms-btn kms-btn--secondary">미달 예시 넣기</button>
+              <button id="swap" type="button" class="kms-btn kms-btn--secondary">글자색과 바탕색 바꾸기</button>
+              <button id="share" type="button" class="kms-btn kms-btn--secondary">이 계산의 주소 복사</button>
             </div>
             <p id="status" class="status" role="status" aria-live="polite"></p>
           </form>
@@ -58,8 +58,8 @@
               <p class="big">큰 글씨 24px 가나다 Aa</p>
               <p>본문 16px. 우대 금리는 조건을 충족하면 적용됩니다.</p>
             </div>
-            <div class="tool-scroll" role="region" aria-label="기준별 판정" tabindex="0">
-              <table class="table">
+            <div class="kms-table-wrap" role="region" aria-label="기준별 판정" tabindex="0">
+              <table class="kms-table">
                 <caption class="visually-hidden">기준별 판정</caption>
                 <thead><tr><th scope="col">기준</th><th scope="col">필요</th><th scope="col">판정</th><th scope="col">고칠 글자색</th></tr></thead>
                 <tbody id="verdicts"></tbody>
@@ -70,7 +70,7 @@
         </div>
       </section>
 
-      <section aria-labelledby="note-title">
+      <section class="kms-panel" aria-labelledby="note-title">
         <h2 id="note-title">이 계산이 맞지 않는 경우</h2>
         <ul class="plain">
           <li>바탕이 그림이나 그라데이션이면 위치마다 밝기가 달라 한 가지 값으로 계산할 수 없습니다. 글자 뒤의 가장 불리한 지점을 직접 재야 합니다.</li>

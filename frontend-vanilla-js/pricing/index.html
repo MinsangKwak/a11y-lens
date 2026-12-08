@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/lib/tools.css" />
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
@@ -23,10 +23,10 @@
         <p class="lead">HTML 검사와 브라우저 도구는 횟수 제한 없이 무료입니다. 회원은 ZIP 파일과 사이트 주소도 검사할 수 있습니다.</p>
       </header>
 
-      <section aria-labelledby="plans-title">
+      <section class="kms-panel" aria-labelledby="plans-title">
         <h2 id="plans-title">플랜 비교</h2>
         <p class="dim">결제할 수 있는 요금제는 아직 없습니다. 플러스·팀 플랜과 추가 검사권의 내용은 출시 전에 바뀔 수 있습니다.</p>
-        <div class="scroll" role="region" aria-label="플랜별 이용 한도 비교" tabindex="0">
+        <div class="kms-table-wrap scroll" role="region" aria-label="플랜별 이용 한도 비교" tabindex="0">
           <table class="plans">
             <caption class="visually-hidden">플랜별 이용 한도</caption>
             <thead>
@@ -110,12 +110,12 @@
         <p class="dim">브라우저 도구는 HTML 붙여넣기 검사 · 재검수 비교 · 명암비 계산 · 수동 점검표 · 첫클릭 테스트 · 레퍼런스 분석입니다. 서버를 쓰지 않아 비용이 들지 않으므로 어느 플랜에서도 막지 않습니다.</p>
       </section>
 
-      <section aria-labelledby="bonus-title">
+      <section class="kms-panel" aria-labelledby="bonus-title">
         <h2 id="bonus-title">추가 검사권 <span class="tag-soon">준비 중</span></h2>
         <p>납품 검수가 몰리는 날처럼 하루 한도만 잠깐 모자랄 때를 위한 횟수 묶음입니다. 구독 없이 한 번 사서, 하루 한도를 다 쓴 뒤에만 한 번씩 줄어들게 할 계획입니다.</p>
       </section>
 
-      <section aria-labelledby="count-title">
+      <section class="kms-panel" aria-labelledby="count-title">
         <h2 id="count-title">횟수는 이렇게 셉니다</h2>
         <ul class="plain">
           <li>주소 검사 한 번은 서버가 그 주소의 문서를 받아 온 때에 한 번 셉니다. 주소가 틀렸거나 사이트가 응답하지 않아 받지 못한 검사는 세지 않습니다.</li>
@@ -126,8 +126,8 @@
           <li>한 번의 검사에서 문서는 2MB, 스타일시트는 12장(장마다 512KB)까지 받습니다.</li>
         </ul>
         <p class="cta-row">
-          <a class="cta" href="/try/">검사 시작하기</a>
-          <a class="cta quiet" href="/account/">내 사용량 보기</a>
+          <a class="kms-btn" href="/try/">검사 시작하기</a>
+          <a class="kms-btn kms-btn--secondary" href="/account/">내 사용량 보기</a>
         </p>
       </section>
     </main>

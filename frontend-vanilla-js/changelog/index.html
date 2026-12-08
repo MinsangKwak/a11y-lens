@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,14 +14,14 @@
     <title>변경 기록 · A11y Lens</title>
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
     <main id="main">
       <header class="tool-heading" aria-labelledby="title">
         <h1 id="title">변경 기록</h1>
         <p class="lead">같은 화면의 결과가 달라졌다면 엔진이나 기준이 바뀐 날을 여기에서 확인하세요. 지금 엔진은 <strong><!-- @engine-version --></strong> 입니다.</p>
       </header>
-      <section aria-labelledby="changes-title">
+      <section class="kms-panel" aria-labelledby="changes-title">
         <h2 id="changes-title">엔진과 기준의 변화</h2>
         <p class="hint">판정 결과나 점수, 서버에 남는 범위에 영향을 주는 변화만 적습니다. 화면 모양만 바뀐 변경은 적지 않습니다.</p>
         <ol class="change-list" reversed>

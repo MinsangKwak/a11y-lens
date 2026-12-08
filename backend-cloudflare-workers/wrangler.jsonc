@@ -16,7 +16,7 @@
     // 되는데 로그인만 안 되는 꼴이 된다. 2026-11-23 첫 배포에서 그렇게 깨졌다
     // 화면 주소도 Worker 가 먼저 받아 방문을 한 번 세고 자산으로 넘긴다(backend-cloudflare-workers/lib/visits.js 의 PAGES 와 같은 목록).
     // 스크립트 · 스타일 · 글꼴 같은 나머지 자산은 Worker 를 거치지 않는다
-    "run_worker_first": ["/api/*", "/", "/try/", "/contrast/", "/checklist/", "/reference/", "/first-click/", "/history/", "/guide/", "/about/", "/pricing/", "/account/", "/privacy/", "/terms/", "/developers/", "/board/", "/report/", "/shared/", "/demo/", "/changelog/"]
+    "run_worker_first": ["/api/*", "/", "/try/", "/contrast/", "/checklist/", "/reference/", "/first-click/", "/history/", "/guide/", "/about/", "/pricing/", "/account/", "/privacy/", "/terms/", "/developers/", "/board/", "/report/", "/shared/", "/demo/", "/changelog/", "/en/", "/en/try/", "/en/contrast/", "/en/checklist/", "/en/reference/", "/en/first-click/", "/en/history/", "/en/guide/", "/en/about/", "/en/pricing/", "/en/account/", "/en/privacy/", "/en/terms/", "/en/developers/", "/en/board/", "/en/report/", "/en/shared/", "/en/demo/", "/en/changelog/"]
   },
   // 로그인 · 주소 검사 · 사용량은 아래 두 값이 모두 있을 때만 켜진다. 비어 있으면 빌드가 그 화면과 문구를 뺀다.
   // 둘 다 공개해도 되는 값이다(격리는 RLS 가 한다). service_role · secret 키는 여기에도 어디에도 넣지 않는다(작업 지침)

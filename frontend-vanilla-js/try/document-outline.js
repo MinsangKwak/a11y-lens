@@ -1,19 +1,20 @@
 'use strict';
+import { t } from '../lib/i18n.js';
 // 현재 검사 문서의 구조를 DOM 순서로 수집한다. iframe 안에서 단독으로 실행할 수 있다.
 export function collectOutline(doc) {
   const limit = 80;
   const section = (title) => ({ title, total: 0, items: [] });
-  const headings = section('제목 구조');
-  const landmarks = section('랜드마크');
-  const images = section('이미지 대체 텍스트');
+  const headings = section(t('제목 구조'));
+  const landmarks = section(t('랜드마크'));
+  const images = section(t('이미지 대체 텍스트'));
   const sections = [headings, landmarks, images];
   if (!doc.body) return { sections };
 
   const normalize = (value) => (value || '').replace(/\s+/g, ' ').trim();
   const concise = (value) => value.length > 160 ? value.slice(0, 159) + '…' : value;
   const landmarkNames = {
-    banner: '페이지 머리말', navigation: '탐색', main: '본문', complementary: '보조 콘텐츠',
-    contentinfo: '페이지 바닥글', search: '검색', form: '양식', region: '영역',
+    banner: t('페이지 머리말'), navigation: t('탐색'), main: t('본문'), complementary: t('보조 콘텐츠'),
+    contentinfo: t('페이지 바닥글'), search: t('검색'), form: t('양식'), region: t('영역'),
   };
   const nativeLandmarks = { nav: 'navigation', main: 'main', aside: 'complementary', search: 'search', section: 'region', form: 'form' };
   const sectioning = 'article,aside,main,nav,section,[role="article"],[role="complementary"],[role="main"],[role="navigation"],[role="region"]';
@@ -103,8 +104,8 @@ export function collectOutline(doc) {
 
     if (heading) append(headings, node, () => {
       const level = normalize(node.getAttribute('aria-level')) || (nativeHeading ? tag.slice(1) : '');
-      const levelText = /^[1-9]\d*$/.test(level) ? level + '단계' : level ? '잘못된 수준 값' : '수준 미지정';
-      const label = ariaName(node).text || contentName(node) || normalize(node.getAttribute('title')) || '이름 없는 제목';
+      const levelText = /^[1-9]\d*$/.test(level) ? t('{level}단계', { level }) : level ? t('잘못된 수준 값') : t('수준 미지정');
+      const label = ariaName(node).text || contentName(node) || normalize(node.getAttribute('title')) || t('이름 없는 제목');
       return { label, detail: levelText + ' · ' + (nativeHeading ? tag.toUpperCase() : 'role="heading"') };
     });
     if (landmark) {
@@ -118,13 +119,13 @@ export function collectOutline(doc) {
       const name = ariaName(node);
       const title = normalize(node.getAttribute('title')) || (tag === 'svg' ? normalize(node.querySelector('title')?.textContent) : '');
       const states = [];
-      if (tag === 'img') states.push(alt === null ? 'alt 없음' : alt === '' ? '빈 alt' : normalize(alt) ? 'alt 있음' : '공백 alt');
+      if (tag === 'img') states.push(alt === null ? t('alt 없음') : alt === '' ? t('빈 alt') : normalize(alt) ? t('alt 있음') : t('공백 alt'));
       else states.push('role="img"');
-      if (name.from) states.push(name.from + ' 이름');
-      if (!name.text && !normalize(alt) && title) states.push('title 이름');
-      if (role === 'presentation' || role === 'none') states.push('표현용 역할');
-      if (name.text && normalize(alt) && name.text !== normalize(alt)) states.push('alt 문구 ‘' + concise(normalize(alt)) + '’');
-      return { label: name.text || normalize(alt) || title || '이름 없는 이미지', detail: states.join(' · ') };
+      if (name.from) states.push(t('{from} 이름', { from: name.from }));
+      if (!name.text && !normalize(alt) && title) states.push(t('title 이름'));
+      if (role === 'presentation' || role === 'none') states.push(t('표현용 역할'));
+      if (name.text && normalize(alt) && name.text !== normalize(alt)) states.push(t('alt 문구 ‘{0}’', { 0: concise(normalize(alt)) }));
+      return { label: name.text || normalize(alt) || title || t('이름 없는 이미지'), detail: states.join(' · ') };
     });
   }
   return { sections };

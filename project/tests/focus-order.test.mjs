@@ -2,6 +2,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { collectFocusOrder } from '../../frontend-vanilla-js/try/focus-order.js';
+import { portable } from '../../frontend-vanilla-js/lib/i18n.js';
 
 const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
@@ -10,7 +11,7 @@ test.after(() => browser.close());
 async function inspect(page) {
   const doc = await page.evaluateHandle(() => document);
   try {
-    return await page.evaluate(collectFocusOrder, doc);
+    return await page.evaluate(([source, target]) => new Function('return ' + source)()(target), [portable(collectFocusOrder), doc]);
   } finally {
     await doc.dispose();
   }

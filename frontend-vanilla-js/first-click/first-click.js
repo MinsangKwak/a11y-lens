@@ -3,6 +3,7 @@
 import { $, el } from '/lib/dom.js';
 import { read, write, KEYS } from '/lib/store.js';
 import { restore, boxFrom, validBox, summarize, withQuestion, withBox, withPoint, clamp } from '/lib/first-click.js';
+import { t } from '/lib/i18n.js';
 
 const screen = $('screen');
 const status = $('status');
@@ -15,7 +16,7 @@ let corner = null;
 let cursor = [0.5, 0.5];
 
 const save = () => {
-  if (!write(KEYS.firstClick, data)) status.textContent = '이 브라우저가 저장을 막고 있어 기록은 이 창에서만 유지됩니다.';
+  if (!write(KEYS.firstClick, data)) status.textContent = t('이 브라우저가 저장을 막고 있어 기록은 이 창에서만 유지됩니다.');
 };
 
 const pct = (n) => `${(n * 100).toFixed(2)}%`;
@@ -57,7 +58,7 @@ const draw = () => {
   ['b0', 'b1', 'b2', 'b3'].forEach((id, i) => { $(id).value = String(Math.round(data.box[i] * 100)); });
 };
 
-const LABEL = { setup: '테스트 설정', try: '참여 화면', result: '응답 결과' };
+const LABEL = { setup: t('테스트 설정'), try: t('참여 화면'), result: t('응답 결과') };
 
 const go = (next, focus = true) => {
   stage = next;
@@ -65,7 +66,7 @@ const go = (next, focus = true) => {
   corner = null;
   cursor = [0.5, 0.5];
   $('stage-label').textContent = LABEL[stage];
-  $('stage-title').textContent = stage === 'try' ? data.question : stage === 'result' ? '첫클릭 결과' : '목표 영역과 질문';
+  $('stage-title').textContent = stage === 'try' ? data.question : stage === 'result' ? t('첫클릭 결과') : t('목표 영역과 질문');
   $('setup').hidden = stage !== 'setup';
   $('numbers').hidden = stage !== 'setup';
   $('prompt').hidden = stage !== 'try';
@@ -75,9 +76,9 @@ const go = (next, focus = true) => {
   $('back').hidden = stage === 'setup';
   $('show-result').hidden = stage !== 'setup' || data.points.length === 0;
   $('aim').setAttribute('aria-pressed', 'false');
-  $('aim').textContent = '목표 영역 다시 그리기';
+  $('aim').textContent = t('목표 영역 다시 그리기');
   screen.disabled = stage !== 'try';
-  screen.setAttribute('aria-label', stage === 'try' ? `${data.question} 화면에서 한 곳을 선택하세요` : '테스트 화면');
+  screen.setAttribute('aria-label', stage === 'try' ? t('{question} 화면에서 한 곳을 선택하세요', { question: data.question }) : t('테스트 화면'));
   status.textContent = '';
   draw();
   // 단계가 바뀌면 화면 읽기 프로그램이 새 제목부터 읽도록 초점을 옮긴다
@@ -94,13 +95,13 @@ const choose = (point) => {
   if (!aiming) return;
   if (!corner) {
     corner = point;
-    status.textContent = '반대쪽 모서리를 선택하세요.';
+    status.textContent = t('반대쪽 모서리를 선택하세요.');
     return;
   }
   const box = boxFrom(corner, point);
   corner = null;
   if (!box) {
-    status.textContent = '영역이 너무 작습니다. 첫 번째 모서리부터 다시 선택하세요.';
+    status.textContent = t('영역이 너무 작습니다. 첫 번째 모서리부터 다시 선택하세요.');
     return;
   }
   data = withBox(data, box);
@@ -108,8 +109,8 @@ const choose = (point) => {
   aiming = false;
   screen.disabled = true;
   $('aim').setAttribute('aria-pressed', 'false');
-  $('aim').textContent = '목표 영역 다시 그리기';
-  status.textContent = '목표 영역을 바꿨습니다. 이전 선택 집계는 비웠습니다.';
+  $('aim').textContent = t('목표 영역 다시 그리기');
+  status.textContent = t('목표 영역을 바꿨습니다. 이전 선택 집계는 비웠습니다.');
   $('show-result').hidden = true;
   draw();
 };
@@ -134,14 +135,14 @@ $('question').value = data.question;
 $('question').addEventListener('change', () => {
   const question = $('question').value.trim();
   if (!question) {
-    status.textContent = '질문을 입력하세요.';
+    status.textContent = t('질문을 입력하세요.');
     $('question').value = data.question;
     return;
   }
   const before = data.points.length;
   data = withQuestion(data, question);
   save();
-  status.textContent = before && !data.points.length ? '질문을 바꿔 이전 선택 집계를 비웠습니다.' : '';
+  status.textContent = before && !data.points.length ? t('질문을 바꿔 이전 선택 집계를 비웠습니다.') : '';
   $('show-result').hidden = data.points.length === 0;
 });
 
@@ -150,8 +151,8 @@ $('aim').addEventListener('click', () => {
   corner = null;
   screen.disabled = !aiming;
   $('aim').setAttribute('aria-pressed', String(aiming));
-  $('aim').textContent = aiming ? '영역 그리기 취소' : '목표 영역 다시 그리기';
-  status.textContent = aiming ? '화면에서 목표 영역의 첫 번째 모서리를 선택하세요.' : '';
+  $('aim').textContent = aiming ? t('영역 그리기 취소') : t('목표 영역 다시 그리기');
+  status.textContent = aiming ? t('화면에서 목표 영역의 첫 번째 모서리를 선택하세요.') : '';
   draw();
   if (aiming) screen.focus();
 });
@@ -161,13 +162,13 @@ $('aim').addEventListener('click', () => {
     const box = [...data.box];
     box[i] = clamp(Number($(id).value) / 100);
     if (!validBox(box)) {
-      status.textContent = '왼쪽은 오른쪽보다, 위쪽은 아래쪽보다 1.5% 이상 작아야 합니다.';
+      status.textContent = t('왼쪽은 오른쪽보다, 위쪽은 아래쪽보다 1.5% 이상 작아야 합니다.');
       draw();
       return;
     }
     data = withBox(data, box);
     save();
-    status.textContent = '목표 영역을 바꿨습니다. 이전 선택 집계는 비웠습니다.';
+    status.textContent = t('목표 영역을 바꿨습니다. 이전 선택 집계는 비웠습니다.');
     $('show-result').hidden = true;
     draw();
   });
@@ -175,7 +176,7 @@ $('aim').addEventListener('click', () => {
 
 $('start').addEventListener('click', () => {
   if (!data.question.trim()) {
-    status.textContent = '질문을 입력하세요.';
+    status.textContent = t('질문을 입력하세요.');
     return;
   }
   go('try');

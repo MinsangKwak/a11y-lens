@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,7 +14,7 @@
     <script type="module" src="/first-click/first-click.js"></script>
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
@@ -24,18 +24,18 @@
       </header>
 
       <div class="study">
-        <section class="panel" aria-labelledby="stage-title">
+        <section class="kms-panel" aria-labelledby="stage-title">
           <p class="eyebrow" id="stage-label">테스트 설정</p>
           <h2 id="stage-title" tabindex="-1">목표 영역과 질문</h2>
 
           <div id="setup">
             <div class="field">
               <label for="question">참여자에게 보여 줄 질문</label>
-              <input id="question" type="text" maxlength="180" autocomplete="off" />
+              <input class="kms-input" id="question" type="text" maxlength="180" autocomplete="off" />
               <p class="hint">질문이나 목표 영역을 바꾸면 이전 선택 집계를 비우고 새로 셉니다.</p>
             </div>
             <div class="row-actions">
-              <button id="aim" type="button" class="secondary" aria-pressed="false">목표 영역 다시 그리기</button>
+              <button id="aim" type="button" class="kms-btn kms-btn--secondary" aria-pressed="false">목표 영역 다시 그리기</button>
             </div>
           </div>
 
@@ -55,27 +55,27 @@
           </button>
           <p id="screen-help" class="hint">키보드로는 방향키로 십자 표시를 옮기고 Enter 로 선택합니다. Shift 를 함께 누르면 크게 움직입니다.</p>
 
-          <details id="numbers" class="numbers">
-            <summary>좌표로 목표 영역 정하기</summary>
+          <details id="numbers" class="kms-accordion__item numbers">
+            <summary class="kms-accordion__trigger"><span>좌표로 목표 영역 정하기</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
             <div class="grid4">
-              <label>왼쪽 (%)<input id="b0" type="number" min="0" max="100" /></label>
-              <label>위쪽 (%)<input id="b1" type="number" min="0" max="100" /></label>
-              <label>오른쪽 (%)<input id="b2" type="number" min="0" max="100" /></label>
-              <label>아래쪽 (%)<input id="b3" type="number" min="0" max="100" /></label>
+              <label>왼쪽 (%)<input class="kms-input" id="b0" type="number" min="0" max="100" /></label>
+              <label>위쪽 (%)<input class="kms-input" id="b1" type="number" min="0" max="100" /></label>
+              <label>오른쪽 (%)<input class="kms-input" id="b2" type="number" min="0" max="100" /></label>
+              <label>아래쪽 (%)<input class="kms-input" id="b3" type="number" min="0" max="100" /></label>
             </div>
           </details>
 
           <p id="status" class="status" role="status" aria-live="polite"></p>
 
           <div class="row-actions">
-            <button id="start" type="button">참여 화면 열기</button>
-            <button id="again" type="button" hidden>한 번 더 참여</button>
-            <button id="back" type="button" class="secondary" hidden>설정으로 돌아가기</button>
-            <button id="show-result" type="button" class="secondary" hidden>지난 결과 보기</button>
+            <button class="kms-btn" id="start" type="button">참여 화면 열기</button>
+            <button class="kms-btn" id="again" type="button" hidden>한 번 더 참여</button>
+            <button id="back" type="button" class="kms-btn kms-btn--secondary" hidden>설정으로 돌아가기</button>
+            <button id="show-result" type="button" class="kms-btn kms-btn--secondary" hidden>지난 결과 보기</button>
           </div>
         </section>
 
-        <aside class="study-guide" aria-labelledby="side-title">
+        <aside class="study-guide kms-panel" aria-labelledby="side-title">
           <h2 id="side-title">목표 선택률 읽는 법</h2>
           <p>목표 영역은 참여자가 처음 누르기를 기대하는 자리입니다. 샘플은 "이용약관 전문 보기"를 목표로 둡니다.</p>
           <p>선택률이 낮으면 문구·위치·대비 중 무엇이 찾기를 막는지 봅니다. 숫자는 어디가 문제인지 가리킬 뿐, 원인을 말하지 않습니다.</p>

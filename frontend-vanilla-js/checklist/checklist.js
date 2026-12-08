@@ -1,8 +1,9 @@
 'use strict';
 // 수동 점검표 화면. 항목과 집계 규칙은 /lib/checklist.js 에 있다
-import { $, el, copyText, download } from '/lib/dom.js';
+import { $, el, copyText, download, tag } from '/lib/dom.js';
 import { read, write, KEYS } from '/lib/store.js';
-import { ITEMS, STATES, restore, initial, summarize, toText, toMarkdown } from '/lib/checklist.js';
+import { ITEMS, STATES, STATE_WORDS, restore, initial, summarize, toText, toMarkdown } from '/lib/checklist.js';
+import { t } from '/lib/i18n.js';
 
 const status = $('status');
 const saved = read(KEYS.checklist, null);
@@ -13,7 +14,7 @@ const incoming = new URLSearchParams(location.hash.slice(1)).get('target')?.trim
 let nextTarget = null;
 
 const save = () => {
-  if (!write(KEYS.checklist, { ...data, filter: filter.value })) status.textContent = '이 브라우저가 저장을 막고 있어 기록은 이 창에서만 유지됩니다.';
+  if (!write(KEYS.checklist, { ...data, filter: filter.value })) status.textContent = t('이 브라우저가 저장을 막고 있어 기록은 이 창에서만 유지됩니다.');
 };
 
 const STATE_CLASS = { 미확인: 'empty', 통과: 'pass', '문제 있음': 'fail', '해당 없음': 'allowed' };
@@ -23,14 +24,14 @@ const showSummary = () => {
   const completed = s.total - s.pending;
   $('review-progress').max = s.total;
   $('review-progress').value = completed;
-  $('progress-value').textContent = `${completed} / ${s.total}개 확인 · ${Math.round(100 * completed / s.total)}%`;
+  $('progress-value').textContent = t('{completed} / {total}개 확인 · {0}%', { completed, total: s.total, 0: Math.round(100 * completed / s.total) });
   const box = $('summary');
   box.replaceChildren(
-    el('span', 'chip pass', `통과 ${s.pass}`),
-    el('span', 'chip fail', `문제 있음 ${s.problem}`),
-    el('span', 'chip allowed', `해당 없음 ${s.skipped}`),
-    el('span', 'chip', `미확인 ${s.pending}`),
-    el('span', 'chip', s.rate === null ? '판정 전' : `판정한 항목 중 통과 ${s.rate}%`),
+    tag('pass', t('통과 {pass}', { pass: s.pass })),
+    tag('fail', t('문제 있음 {problem}', { problem: s.problem })),
+    tag('allowed', t('해당 없음 {skipped}', { skipped: s.skipped })),
+    tag('', t('미확인 {pending}', { pending: s.pending })),
+    tag('', s.rate === null ? t('판정 전') : t('판정한 항목 중 통과 {rate}%', { rate: s.rate })),
   );
 };
 
@@ -43,8 +44,9 @@ const applyFilter = (editing = null) => {
     else if (row === editing) deferred = true;
     row.hidden = !matched && row !== editing;
   }
-  const text = matches ? `${filter.value} 항목 ${matches}개` : `${filter.value} 항목이 없습니다.`;
-  $('filter-status').textContent = deferred ? text + ' · 지금 바꾼 항목은 메모를 마치고 이동하면 숨겨집니다.' : text;
+  const value = STATE_WORDS[filter.value] ?? t('전체');
+  const text = matches ? t('{value} 항목 {matches}개', { value, matches }) : t('{value} 항목이 없습니다.', { value });
+  $('filter-status').textContent = deferred ? t('{text} · 지금 바꾼 항목은 메모를 마치고 이동하면 숨겨집니다.', { text }) : text;
 };
 
 filter.addEventListener('change', () => {
@@ -64,13 +66,13 @@ const render = () => {
     heading.id = `${item.id}-heading`;
     li.append(heading);
     const procedure = el('details', 'review-procedure');
-    const toggle = el('summary', '', '점검 방법');
-    toggle.setAttribute('aria-label', `${item.title} 점검 방법`);
+    const toggle = el('summary', '', t('점검 방법'));
+    toggle.setAttribute('aria-label', t('{title} 점검 방법', { title: item.title }));
     const steps = el('ol');
     for (const step of item.steps) steps.append(el('li', '', step));
     procedure.append(toggle, steps);
     const expected = el('p', 'detail');
-    expected.append(el('strong', '', '기대 결과 '), item.expected);
+    expected.append(el('strong', '', t('기대 결과 ')), item.expected);
     li.append(procedure, expected);
     li.addEventListener('focusout', (event) => {
       if (!li.contains(event.relatedTarget) && filter.value !== '전체' && data.entries[item.id].state !== filter.value) applyFilter();
@@ -78,10 +80,10 @@ const render = () => {
 
     // 상태는 라디오 묶음으로 둔다. 선택 상자보다 한 번에 보이고 방향키로 바꿀 수 있다
     const group = el('fieldset', 'states');
-    group.append(el('legend', 'visually-hidden', `${item.title} 판정`));
+    group.append(el('legend', 'visually-hidden', t('{title} 판정', { title: item.title })));
     for (const state of STATES) {
       const id = `${item.id}-${STATES.indexOf(state)}`;
-      const input = el('input');
+      const input = el('input', 'kms-check__input');
       input.type = 'radio';
       input.name = item.id;
       input.id = id;
@@ -94,7 +96,7 @@ const render = () => {
         showSummary();
         applyFilter(li.contains(document.activeElement) ? li : null);
       });
-      const label = el('label', '', state);
+      const label = el('label', '', STATE_WORDS[state]);
       label.htmlFor = id;
       label.prepend(input);
       group.append(label);
@@ -102,10 +104,10 @@ const render = () => {
     li.append(group);
 
     const noteId = `${item.id}-note`;
-    const noteLabel = el('label', 'hint', '메모 (어느 화면의 어떤 요소인지)');
+    const noteLabel = el('label', 'hint', t('메모 (어느 화면의 어떤 요소인지)'));
     noteLabel.htmlFor = noteId;
     noteLabel.id = `${noteId}-label`;
-    const note = el('textarea');
+    const note = el('textarea', 'kms-input kms-input--area');
     note.id = noteId;
     note.setAttribute('aria-labelledby', `${heading.id} ${noteLabel.id}`);
     note.rows = 1;
@@ -126,11 +128,11 @@ $('target').addEventListener('input', () => {
   data.target = $('target').value;
   save();
 });
-$('copy').addEventListener('click', () => copyText(toText(data), status, '점검 결과를 복사했습니다.'));
+$('copy').addEventListener('click', () => copyText(toText(data), status, t('점검 결과를 복사했습니다.')));
 
 $('download-review').addEventListener('click', () => {
   download('a11y-lens-manual-review.md', toMarkdown(data), 'text/markdown;charset=utf-8');
-  status.textContent = '전체 점검 결과와 메모를 Markdown 파일로 준비했습니다.';
+  status.textContent = t('전체 점검 결과와 메모를 Markdown 파일로 준비했습니다.');
 });
 
 const confirming = (on) => {
@@ -141,11 +143,11 @@ const confirming = (on) => {
 };
 $('reset').addEventListener('click', () => {
   nextTarget = null;
-  status.textContent = '판정과 메모를 모두 지웁니다. 되돌릴 수 없습니다.';
+  status.textContent = t('판정과 메모를 모두 지웁니다. 되돌릴 수 없습니다.');
   confirming(true);
 });
 $('reset-cancel').addEventListener('click', () => {
-  status.textContent = '지우지 않았습니다.';
+  status.textContent = t('지우지 않았습니다.');
   confirming(false);
 });
 $('reset-confirm').addEventListener('click', () => {
@@ -155,7 +157,7 @@ $('reset-confirm').addEventListener('click', () => {
   save();
   render();
   confirming(false);
-  status.textContent = nextTarget ? `${nextTarget} 점검을 시작합니다. 이전 판정과 메모는 비웠습니다.` : '점검표를 처음 상태로 돌렸습니다.';
+  status.textContent = nextTarget ? t('{nextTarget} 점검을 시작합니다. 이전 판정과 메모는 비웠습니다.', { nextTarget }) : t('점검표를 처음 상태로 돌렸습니다.');
   if (nextTarget) {
     $('incoming-note').hidden = true;
     $('apply-incoming').hidden = true;
@@ -169,13 +171,13 @@ if (incoming && incoming !== data.target) {
   if (fresh) { data.target = incoming; save(); }
   else {
     $('incoming-note').hidden = false;
-    $('incoming-note').textContent = `이번 자동 검사 대상은 “${incoming}”입니다. 현재 점검표는 이전 기록을 유지하고 있습니다.`;
+    $('incoming-note').textContent = t('이번 자동 검사 대상은 “{incoming}”입니다. 현재 점검표는 이전 기록을 유지하고 있습니다.', { incoming });
     $('apply-incoming').hidden = false;
   }
 }
 $('apply-incoming').addEventListener('click', () => {
   nextTarget = incoming;
-  status.textContent = '현재 점검표의 판정과 메모를 비우고 이번 검사 대상으로 시작합니다. 되돌릴 수 없습니다.';
+  status.textContent = t('현재 점검표의 판정과 메모를 비우고 이번 검사 대상으로 시작합니다. 되돌릴 수 없습니다.');
   confirming(true);
 });
 render();

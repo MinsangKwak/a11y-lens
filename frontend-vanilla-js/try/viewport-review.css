@@ -1,9 +1,9 @@
-#viewport-review { margin-block: var(--sp-8) var(--sp-16); }
-#viewport-review details { border-block: 1px solid var(--line); padding-block: var(--sp-8); }
-#viewport-review summary { cursor: pointer; font-weight: 700; }
-#viewport-review details > p, #viewport-review ul { margin-block: var(--sp-8); overflow-wrap: anywhere; }
+#viewport-review { margin-block: var(--space-2) var(--space-4); }
+#viewport-review details > p, #viewport-review ul { margin-block: var(--space-2); overflow-wrap: anywhere; }
+#viewport-review details > :not(summary) { margin-inline: var(--space-4); }
+#viewport-review details > :last-child { margin-bottom: var(--space-4); }
 #viewport-review ul:empty { display: none; }
-.viewport-actions { display: flex; gap: var(--sp-6); flex-wrap: wrap; }
-.viewport-actions button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -2px currentColor; }
+.viewport-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.viewport-actions .kms-btn[aria-pressed="true"] { --btn-bg: color-mix(in srgb, var(--color-brand-subtle) var(--fill-strength), transparent); --btn-border: 1px solid var(--color-brand-text); }
 .preview:has(.viewport-review-narrow) { overflow-x: auto; }
-.preview iframe.viewport-review-narrow { box-sizing: content-box; width: 320px; min-width: 320px; max-width: none; border: 0; outline: 1px solid var(--line); outline-offset: -1px; }
+.preview iframe.viewport-review-narrow { box-sizing: content-box; width: 320px; min-width: 320px; max-width: none; border: 0; outline: 1px solid var(--color-border); outline-offset: -1px; }

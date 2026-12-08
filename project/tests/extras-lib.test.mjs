@@ -15,6 +15,7 @@ import { checkChanges, renderChanges } from '../tools/lib/changelog.mjs';
 import { collectReadingOrder } from '../../frontend-vanilla-js/try/reading-order.js';
 import { collectAltQuality } from '../../frontend-vanilla-js/try/alt-quality.js';
 import { collectSmallTargets } from '../../frontend-vanilla-js/try/target-review.js';
+import { portable } from '../../frontend-vanilla-js/lib/i18n.js';
 
 const report = (extra = {}) => ({
   tool: 'a11y-lens', source: 'C:\\work\\고객사\\main.html?draft=1', scannedAt: '2026-11-30T01:00:00.000Z', status: 'complete',
@@ -185,7 +186,7 @@ const collect = async (markup, collector, arg) => {
     await page.setContent(markup);
     const doc = await page.evaluateHandle(() => document);
     // 검사 프레임과 같이 함수를 글자로 넘겨 단독으로 실행한다
-    return await page.evaluate(([source, d, a]) => new Function('return ' + source)()(d, a), [collector.toString(), doc, arg]);
+    return await page.evaluate(([source, d, a]) => new Function('return ' + source)()(d, a), [portable(collector), doc, arg]);
   } finally {
     await page.close();
   }

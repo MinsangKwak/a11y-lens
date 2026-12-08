@@ -1,7 +1,8 @@
 'use strict';
+import { t } from '../lib/i18n.js';
 // 검사 문서에 초점을 보내지 않고 현재 DOM에서 순방향 Tab 이동 후보를 읽는다.
 export function collectFocusOrder(doc) {
-  const title = '예상 Tab 순서';
+  const title = t('예상 Tab 순서');
   const win = doc.defaultView;
   if (!win || !doc.body) return { title, total: 0, items: [] };
 
@@ -88,21 +89,21 @@ export function collectFocusOrder(doc) {
     if (element.matches('input[type="button"], input[type="submit"], input[type="reset"]')) {
       const text = clean(element.getAttribute('value'));
       if (text) return text;
-      if (element.type === 'submit') return '제출';
-      if (element.type === 'reset') return '초기화';
+      if (element.type === 'submit') return t('제출');
+      if (element.type === 'reset') return t('초기화');
     }
     if (element.matches('button, a, area, summary, [role="button"], [role="link"], [role="tab"]')) {
       const text = nodeText(element);
       if (text) return text;
     }
-    return clean(element.getAttribute('title')) || '이름 확인 필요';
+    return clean(element.getAttribute('title')) || t('이름 확인 필요');
   };
   const descriptor = (element) => {
-    const roles = { a: '링크', area: '링크', button: '버튼', textarea: '여러 줄 입력', select: '선택 목록', summary: '펼침 항목', iframe: '프레임', audio: '오디오', video: '동영상' };
-    const types = { radio: '라디오 버튼', checkbox: '체크박스', button: '버튼', image: '이미지 버튼', submit: '제출 버튼', reset: '초기화 버튼' };
-    if (element.getAttribute('role')) return '역할 ' + element.getAttribute('role').slice(0, 40);
-    if (element.localName === 'input') return types[element.type] || '입력란';
-    return roles[element.localName] || (element.isContentEditable ? '편집 영역' : '초점 대상');
+    const roles = { a: t('링크'), area: t('링크'), button: t('버튼'), textarea: t('여러 줄 입력'), select: t('선택 목록'), summary: t('펼침 항목'), iframe: t('프레임'), audio: t('오디오'), video: t('동영상') };
+    const types = { radio: t('라디오 버튼'), checkbox: t('체크박스'), button: t('버튼'), image: t('이미지 버튼'), submit: t('제출 버튼'), reset: t('초기화 버튼') };
+    if (element.getAttribute('role')) return t('역할 {0}', { 0: element.getAttribute('role').slice(0, 40) });
+    if (element.localName === 'input') return types[element.type] || t('입력란');
+    return roles[element.localName] || (element.isContentEditable ? t('편집 영역') : t('초점 대상'));
   };
   const selectorOf = (element) => {
     const path = [];
@@ -123,8 +124,8 @@ export function collectFocusOrder(doc) {
   const items = stops.slice(0, 80).map(({ element, tab }) => {
     const info = [descriptor(element)];
     if (tab) info.push('tabindex ' + tab);
-    if (element.closest('[aria-hidden="true" i]')) info.push('보조기기에서 숨김');
-    if (element.closest('[aria-disabled="true" i]')) info.push('사용 불가로 안내됨');
+    if (element.closest('[aria-hidden="true" i]')) info.push(t('보조기기에서 숨김'));
+    if (element.closest('[aria-disabled="true" i]')) info.push(t('사용 불가로 안내됨'));
     return { label: nameOf(element), detail: info.join(' · '), selector: selectorOf(element) };
   });
   return { title, total: stops.length, items };

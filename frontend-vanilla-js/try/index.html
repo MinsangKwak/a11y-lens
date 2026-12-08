@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -30,7 +30,7 @@
 <!-- @/login -->
   </head>
   <body class="shell wide">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main" class="try">
@@ -39,71 +39,71 @@
           <h1 id="title">검사 시작</h1>
           <p>검사 범위와 대상을 고르고, 수정할 위치를 확인하세요.</p>
         </div>
-        <ol id="steps" class="stepbar" aria-label="검사 순서">
-          <li data-step="scope" aria-current="step"><span>범위 선택</span></li>
-          <li data-step="source"><span>대상 입력</span></li>
-          <li data-step="result"><span>검사 결과</span></li>
-          <li data-step="next"><span>수동 확인</span></li>
+        <ol id="steps" class="stepbar kms-stepper kms-stepper--flow" aria-label="검사 순서">
+          <li class="kms-stepper__step kms-stepper__step--current" data-step="scope" aria-current="step"><span class="kms-stepper__marker" aria-hidden="true">1</span><span class="kms-stepper__label">범위 선택</span></li>
+          <li class="kms-stepper__step" data-step="source"><span class="kms-stepper__marker" aria-hidden="true">2</span><span class="kms-stepper__label">대상 입력</span></li>
+          <li class="kms-stepper__step" data-step="result"><span class="kms-stepper__marker" aria-hidden="true">3</span><span class="kms-stepper__label">검사 결과</span></li>
+          <li class="kms-stepper__step" data-step="next"><span class="kms-stepper__marker" aria-hidden="true">4</span><span class="kms-stepper__label">수동 확인</span></li>
         </ol>
       </header>
 
-      <section id="step-scope" class="step" aria-labelledby="step-scope-title">
+      <section id="step-scope" class="step kms-panel" aria-labelledby="step-scope-title">
         <h2 id="step-scope-title" tabindex="-1">어떤 항목을 검사할까요?</h2>
         <p class="step-intro">한 가지 이상 선택하세요. 두 항목을 함께 검사할 수 있습니다.</p>
-        <fieldset class="choices">
-          <legend>검사 항목</legend>
-          <label class="choice">
-            <input id="scope-contrast" type="checkbox" checked />
-            <span>
+        <fieldset class="kms-checks choices">
+          <legend class="kms-checks__legend">검사 항목</legend>
+          <label class="kms-check choice">
+            <input class="kms-check__input" id="scope-contrast" type="checkbox" checked />
+            <span class="kms-check__text">
               <strong>명암비</strong>
-              <span class="hint">글자와 배경의 대비를 측정하고 수정할 색을 제안합니다. 기본 기준은 WCAG AA입니다.</span>
+              <span class="kms-check__desc">글자와 배경의 대비를 측정하고 수정할 색을 제안합니다. 기본 기준은 WCAG AA입니다.</span>
             </span>
           </label>
-          <label class="choice">
-            <input id="scope-axe" type="checkbox" checked />
-            <span>
+          <label class="kms-check choice">
+            <input class="kms-check__input" id="scope-axe" type="checkbox" checked />
+            <span class="kms-check__text">
               <strong>접근성 규칙 <!-- @rule-count -->개</strong>
-              <span class="hint">대체 텍스트 유무, 입력 필드·버튼의 이름, 제목 구조를 확인합니다.</span>
+              <span class="kms-check__desc">대체 텍스트 유무, 입력 필드·버튼의 이름, 제목 구조를 확인합니다.</span>
             </span>
           </label>
         </fieldset>
-        <details class="disclose scope-settings">
-          <summary>명암비 기준과 예외 색 설정</summary>
-          <fieldset id="level-box" class="choices">
-            <legend>명암비 기준</legend>
-            <label class="choice"><input type="radio" name="level" value="aa" checked />
-              <span><strong>WCAG AA</strong><span class="hint" id="level-aa"></span></span></label>
-            <label class="choice"><input type="radio" name="level" value="visible" />
-              <span><strong>거의 보이지 않는 글자만</strong><span class="hint" id="level-visible"></span></span></label>
+        <details class="kms-accordion__item disclose scope-settings">
+          <summary class="kms-accordion__trigger"><span>명암비 기준과 예외 색 설정</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
+          <fieldset id="level-box" class="kms-checks choices">
+            <legend class="kms-checks__legend">명암비 기준</legend>
+            <label class="kms-check choice"><input class="kms-check__input" type="radio" name="level" value="aa" checked />
+              <span class="kms-check__text"><strong>WCAG AA</strong><span class="kms-check__desc" id="level-aa"></span></span></label>
+            <label class="kms-check choice"><input class="kms-check__input" type="radio" name="level" value="visible" />
+              <span class="kms-check__text"><strong>거의 보이지 않는 글자만</strong><span class="kms-check__desc" id="level-visible"></span></span></label>
           </fieldset>
           <div class="field">
             <label for="allowed">예외로 합의한 글자색</label>
-            <input id="allowed" type="text" aria-describedby="allowed-note" autocomplete="off" spellcheck="false" placeholder="예: #ff6b00" />
+            <input class="kms-input" id="allowed" type="text" aria-describedby="allowed-note" autocomplete="off" spellcheck="false" placeholder="예: #ff6b00" />
             <p id="allowed-note" class="hint">쉼표로 구분하세요. 등록한 색은 기준에 미달해도 위반 건수에서 제외합니다.</p>
           </div>
         </details>
         <div class="actions">
-          <button id="to-source" type="button">검사 대상 선택</button>
+          <button class="kms-btn" id="to-source" type="button">검사 대상 선택</button>
           <p id="scope-status" class="status" role="status" aria-live="polite"></p>
         </div>
         <p class="scope-note">자동으로 판단하기 어려운 항목은 검사 후 <a href="/checklist/">수동 점검표</a>에서 확인하세요. <a href="/guide/#scope">검사 범위 안내</a></p>
       </section>
 
-      <section id="step-source" class="step" aria-labelledby="step-source-title" hidden>
+      <section id="step-source" class="step kms-panel" aria-labelledby="step-source-title" hidden>
         <h2 id="step-source-title" tabindex="-1">무엇을 검사할까요?</h2>
         <p id="recheck-context" class="source-caption" hidden></p>
         <p id="scope-recap" class="recap"></p>
         <fieldset class="kinds">
           <legend>검사 대상</legend>
-          <label><input type="radio" name="kind" value="zip" checked /><span>ZIP 파일</span></label>
-          <label><input type="radio" name="kind" value="url" /><span>사이트 주소</span></label>
-          <label><input type="radio" name="kind" value="html" /><span>HTML 붙여넣기</span></label>
-          <label><input type="radio" name="kind" value="sample" /><span>예제 화면</span></label>
+          <label><input class="kms-check__input" type="radio" name="kind" value="zip" checked /><span>ZIP 파일</span></label>
+          <label><input class="kms-check__input" type="radio" name="kind" value="url" /><span>사이트 주소</span></label>
+          <label><input class="kms-check__input" type="radio" name="kind" value="html" /><span>HTML 붙여넣기</span></label>
+          <label><input class="kms-check__input" type="radio" name="kind" value="sample" /><span>예제 화면</span></label>
         </fieldset>
 
         <div id="kind-zip" class="kind-panel">
-          <div id="drop-zip" class="drop">
-            <p class="drop-title">사이트 ZIP을 끌어다 놓거나 파일을 선택하세요</p>
+          <div id="drop-zip" class="kms-drop">
+            <p class="kms-drop__title">사이트 ZIP을 끌어다 놓거나 파일을 선택하세요</p>
 <!-- @nologin -->
             <p class="dim">ZIP 안의 HTML 화면을 찾아, 같은 ZIP 에 든 스타일시트를 입혀 한 화면씩 검사합니다. 서버로 올라가지 않습니다.</p>
 <!-- @/nologin -->
@@ -111,72 +111,72 @@
             <p class="dim">ZIP 안의 HTML 화면을 찾아, 같은 ZIP 에 든 스타일시트를 입혀 한 화면씩 검사합니다. 아래의 "계정에 저장"을 켜지 않으면 서버로 올라가지 않습니다. ZIP 파일 검사는 회원가입 후 사용할 수 있습니다.</p>
 <!-- @/login -->
             <div class="file-pick">
-              <label class="file">ZIP 선택<input id="pick-zip" class="visually-hidden" type="file" accept=".zip" /></label>
+              <label class="kms-btn kms-btn--secondary file">ZIP 선택<input id="pick-zip" class="visually-hidden" type="file" accept=".zip" /></label>
             </div>
           </div>
           <dl id="zip-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
           <div id="zip-picked" class="usage" hidden>
             <p id="zip-name" class="usage-origin"></p>
-            <label>검사할 화면 <span id="zip-pages-text"></span><progress id="zip-pages" value="0" max="1"></progress></label>
-            <label>ZIP 용량 <span id="zip-bytes-text"></span><progress id="zip-bytes" value="0" max="1"></progress></label>
+            <label>검사할 화면 <span id="zip-pages-text"></span><progress class="kms-progress__bar" id="zip-pages" value="0" max="1"></progress></label>
+            <label>ZIP 용량 <span id="zip-bytes-text"></span><progress class="kms-progress__bar" id="zip-bytes" value="0" max="1"></progress></label>
           </div>
         </div>
 
         <div id="kind-url" class="kind-panel" hidden>
 <!-- @nologin -->
-          <div class="pending-box">
-            <p class="drop-title">주소 검사는 준비 중입니다</p>
+          <div class="kms-panel kms-panel--sunken pending-box">
+            <p class="kms-drop__title">주소 검사는 준비 중입니다</p>
             <p>주소로 검사하려면 서버가 그 화면을 대신 받아 와야 해서, 계정과 함께 열 예정입니다. 지금은 사이트를 ZIP 으로 묶어 올리거나 HTML 을 붙여넣어 검사할 수 있습니다.</p>
           </div>
 <!-- @/nologin -->
 <!-- @login -->
-          <div id="url-gate" class="pending-box">
-            <p class="drop-title">주소 검사는 로그인한 계정으로 합니다</p>
+          <div id="url-gate" class="kms-panel kms-panel--sunken pending-box">
+            <p class="kms-drop__title">주소 검사는 로그인한 계정으로 합니다</p>
             <p>공개 사이트의 주소를 입력하면 본문과 스타일을 가져옵니다. 로딩 후에 본문이 나타나는 사이트는 클라우드 브라우저에서 화면을 그려 검사합니다.</p>
-            <p><a id="url-login" class="cta" href="/account/#url-scan" target="_blank" rel="noopener noreferrer">로그인하기 (새 탭)</a></p>
+            <p><a id="url-login" class="kms-btn" href="/account/#url-scan" target="_blank" rel="noopener noreferrer">로그인하기 (새 탭)</a></p>
             <p id="url-login-note" class="hint" hidden>입력한 주소는 이 탭에 남습니다. 로그인 후 이 탭으로 돌아오세요.</p>
-            <button id="url-login-refresh" class="secondary" type="button" hidden>로그인 상태 확인</button>
+            <button id="url-login-refresh" class="kms-btn kms-btn--secondary" type="button" hidden>로그인 상태 확인</button>
           </div>
           <form id="url-form" class="url-form" novalidate hidden>
             <div class="field">
               <label for="url">검사할 주소</label>
-              <input id="url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://" aria-describedby="url-note" />
+              <input class="kms-input" id="url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://" aria-describedby="url-note" />
             </div>
-            <button id="run-url" type="submit">주소로 검사하기</button>
+            <button class="kms-btn" id="run-url" type="submit">주소로 검사하기</button>
           </form>
           <p id="url-note" class="hint">검사할 화면의 전체 주소를 넣으세요. React 등 스크립트로 본문을 그리는 사이트는 로그인하지 않은 클라우드 브라우저에서 엽니다. 검사한 사이트·경로와 결과 수치는 계정에 남습니다.</p>
           <p id="url-status" class="status" role="status" aria-live="polite"></p>
-          <details id="sitemap" class="disclose" hidden>
-            <summary>사이트맵으로 여러 페이지 검사</summary>
+          <details id="sitemap" class="kms-accordion__item disclose" hidden>
+            <summary class="kms-accordion__trigger"><span>사이트맵으로 여러 페이지 검사</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
             <p class="hint">위 칸에 사이트 주소나 sitemap.xml 주소를 넣고 목록을 읽으세요. 같은 사이트의 페이지만 고를 수 있고, 페이지 하나가 오늘의 주소 검사 한 번을 씁니다. 한 번에 <span id="sitemap-max">5</span>개까지 검사합니다.</p>
-            <button id="sitemap-read" type="button" class="secondary">사이트맵 읽기</button>
-            <fieldset id="sitemap-box" class="choices" hidden>
+            <button id="sitemap-read" type="button" class="kms-btn kms-btn--secondary">사이트맵 읽기</button>
+            <fieldset id="sitemap-box" class="kms-checks choices" hidden>
               <legend>검사할 페이지</legend>
               <div id="sitemap-list"></div>
             </fieldset>
-            <button id="sitemap-run" type="button" hidden>고른 페이지 검사하기</button>
+            <button class="kms-btn" id="sitemap-run" type="button" hidden>고른 페이지 검사하기</button>
             <p id="sitemap-status" class="status" role="status" aria-live="polite"></p>
           </details>
-          <div id="watch-due" class="pending-box" hidden>
-            <p class="drop-title">다시 검사할 때가 된 주소</p>
+          <div id="watch-due" class="kms-panel kms-panel--sunken pending-box" hidden>
+            <p class="kms-drop__title">다시 검사할 때가 된 주소</p>
             <ul id="watch-due-list" class="plain"></ul>
           </div>
 <!-- @/login -->
-          <p class="source-alternative">특정 조작 후의 화면을 검사하려면 <button id="url-rendered-import" type="button" class="secondary">렌더링된 화면 가져오기</button></p>
+          <p class="source-alternative">특정 조작 후의 화면을 검사하려면 <button id="url-rendered-import" type="button" class="kms-btn kms-btn--secondary">렌더링된 화면 가져오기</button></p>
         </div>
 
         <div id="kind-html" class="kind-panel" hidden>
-          <details id="rendered-import-help" class="disclose capture-help">
-            <summary>브라우저에 보이는 화면 가져오기</summary>
+          <details id="rendered-import-help" class="kms-accordion__item disclose capture-help">
+            <summary class="kms-accordion__trigger"><span>브라우저에 보이는 화면 가져오기</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
             <p>React처럼 로딩 후 내용이 나타나는 페이지는, 검사할 화면을 연 상태에서 HTML로 저장해 가져올 수 있습니다. 공개해도 되는 화면에서 사용하세요.</p>
             <ol>
-              <li><a id="capture-bookmark" hidden>화면 HTML 저장</a> 링크를 북마크 바에 끌어 놓으세요. 키보드로는 <button id="copy-capture-bookmark" class="secondary" type="button" disabled>북마크 주소 복사</button> 후 북마크 관리자의 새 북마크 주소 칸에 붙여넣으세요.</li>
+              <li><a id="capture-bookmark" hidden>화면 HTML 저장</a> 링크를 북마크 바에 끌어 놓으세요. 키보드로는 <button id="copy-capture-bookmark" class="kms-btn kms-btn--secondary" type="button" disabled>북마크 주소 복사</button> 후 북마크 관리자의 새 북마크 주소 칸에 붙여넣으세요.</li>
               <li>대상 사이트에서 원하는 화면을 연 뒤 저장한 북마크를 실행하세요. 현재 문구와 요소에 적용된 스타일이 HTML 파일로 저장됩니다.</li>
               <li>이 탭으로 돌아와 파일을 선택하고, 아래의 ‘검사하기’를 누르세요.</li>
             </ol>
             <p id="capture-bookmark-status" class="status" role="status"></p>
             <div class="file-pick">
-              <label class="file">저장한 화면 HTML 선택<input id="capture-file" class="visually-hidden" type="file" accept=".html,.htm,text/html" aria-describedby="capture-file-note" /></label>
+              <label class="kms-btn kms-btn--secondary file">저장한 화면 HTML 선택<input id="capture-file" class="visually-hidden" type="file" accept=".html,.htm,text/html" aria-describedby="capture-file-note" /></label>
             </div>
             <p id="capture-file-note" class="hint">화면에 보이는 개인정보도 파일에 들어갈 수 있습니다. 현재 화면의 텍스트와 구조를 검사하며, 캔버스·내장 프레임의 내용은 별도로 확인하세요.</p>
             <p id="capture-file-status" class="status" role="status"></p>
@@ -184,7 +184,7 @@
           </details>
           <div class="field">
             <label for="html">검사할 HTML</label>
-            <textarea id="html" rows="12" spellcheck="false" aria-describedby="html-note"></textarea>
+            <textarea class="kms-input kms-input--area kms-input--code" id="html" rows="12" spellcheck="false" aria-describedby="html-note"></textarea>
             <p id="html-note" class="hint">붙여넣은 HTML 의 스크립트는 실행하지 않고, 외부 그림 · 글꼴 · 스타일시트도 불러오지 않습니다. 스타일은 문서 안의 &lt;style&gt;과 style 속성만 반영됩니다.</p>
           </div>
         </div>
@@ -192,7 +192,7 @@
         <div id="kind-sample" class="kind-panel" hidden>
           <div class="field">
             <label for="sample">예제</label>
-            <select id="sample">
+            <select class="kms-input kms-input--select" id="sample">
               <option value="before">외주 납품 화면 · 수정 전</option>
               <option value="after">같은 화면 · 수정 후</option>
             </select>
@@ -205,38 +205,38 @@
           <div id="save-box" class="save-box" hidden>
             <p id="save-gate" class="hint"><a href="/account/">로그인</a>하면 이 검사의 결과 요약과 넣은 원본을 계정에 저장해 나중에 다시 볼 수 있습니다.</p>
             <div id="save-choice" hidden>
-              <label class="choice"><input id="save-on" type="checkbox" aria-describedby="save-note" />
-                <span><strong>이 검사를 내 계정에 저장</strong><span class="hint">결과 요약(이름 · 시각 · 건수)과 넣은 원본(ZIP 또는 HTML)이 서버에 남습니다.</span></span></label>
+              <label class="kms-check choice"><input class="kms-check__input" id="save-on" type="checkbox" aria-describedby="save-note" />
+                <span class="kms-check__text"><strong>이 검사를 내 계정에 저장</strong><span class="kms-check__desc">결과 요약(이름 · 시각 · 건수)과 넣은 원본(ZIP 또는 HTML)이 서버에 남습니다.</span></span></label>
               <p id="save-note" class="hint" role="status" aria-live="polite"></p>
             </div>
           </div>
         </div>
 <!-- @/login -->
         <div class="actions">
-          <button id="back-scope" type="button" class="secondary">범위로 돌아가기</button>
-          <button id="run" type="button">검사하기</button>
+          <button id="back-scope" type="button" class="kms-btn kms-btn--secondary">범위로 돌아가기</button>
+          <button class="kms-btn" id="run" type="button">검사하기</button>
           <p id="source-status" class="status" role="status" aria-live="polite"></p>
         </div>
       </section>
 
-      <section id="step-result" class="step" aria-labelledby="step-result-title" hidden>
+      <section id="step-result" class="step kms-panel" aria-labelledby="step-result-title" hidden>
         <div class="result-heading">
           <h2 id="step-result-title" tabindex="-1">검사 결과</h2>
           <div class="actions">
-            <button id="again" type="button">수정본으로 다시 검사</button>
-            <button id="to-next" type="button" class="secondary">수동 확인 이어가기</button>
+            <button class="kms-btn" id="again" type="button">수정본으로 다시 검사</button>
+            <button id="to-next" type="button" class="kms-btn kms-btn--secondary">수동 확인 이어가기</button>
           </div>
         </div>
         <p id="result-recap" class="recap"></p>
         <div class="result-actions" role="group" aria-label="보고서 내보내기">
-          <button id="copy-request" type="button" class="secondary" disabled>수정 요청서 복사</button>
-          <button id="download-html" type="button" class="secondary" disabled>HTML 보고서 받기</button>
-          <button id="download" type="button" class="secondary" disabled>JSON 보고서 받기</button>
-          <button id="open-report" type="button" class="secondary" disabled>PDF 리포트 만들기</button>
-          <button id="to-board" type="button" class="secondary" disabled>개선 보드로 보내기</button>
-          <button id="download-badge" type="button" class="secondary" disabled>점수 배지 받기</button>
+          <button id="copy-request" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled>수정 요청서 복사</button>
+          <button id="download-html" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled>HTML 보고서 받기</button>
+          <button id="download" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled>JSON 보고서 받기</button>
+          <button id="open-report" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled>PDF 리포트 만들기</button>
+          <button id="to-board" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled>개선 보드로 보내기</button>
+          <button id="download-badge" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled>점수 배지 받기</button>
 <!-- @login -->
-          <button id="share-open" type="button" class="secondary" disabled hidden>공유 링크 만들기</button>
+          <button id="share-open" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled hidden>공유 링크 만들기</button>
 <!-- @/login -->
         </div>
 <!-- @login -->
@@ -244,13 +244,13 @@
           <p id="share-status" class="status" role="status" aria-live="polite"></p>
           <div class="field">
             <label for="share-link">읽기 전용 공유 주소</label>
-            <input id="share-link" type="text" readonly />
+            <input class="kms-input" id="share-link" type="text" readonly />
           </div>
           <div class="field">
             <label for="share-badge">README 에 붙일 배지(Markdown)</label>
-            <input id="share-badge" type="text" readonly />
+            <input class="kms-input" id="share-badge" type="text" readonly />
           </div>
-          <button id="share-copy" type="button" class="secondary small">공유 주소 복사</button>
+          <button id="share-copy" type="button" class="kms-btn kms-btn--secondary kms-btn--small">공유 주소 복사</button>
         </div>
 <!-- @/login -->
         <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -259,7 +259,7 @@
           <h3 id="scan-label">검사를 진행하고 있습니다.</h3>
           <p>원본은 격리된 미리보기에서 읽습니다. 검사할 수 없는 항목은 따로 남깁니다.</p>
           <div class="scan-line" aria-hidden="true"></div>
-          <progress id="scan-progress" aria-label="검사를 진행한 화면 수" max="1" value="0" hidden></progress>
+          <progress class="kms-progress__bar" id="scan-progress" aria-label="검사를 진행한 화면 수" max="1" value="0" hidden></progress>
         </div>
 <!-- @login -->
         <p id="save-status" class="status" role="status" aria-live="polite"></p>
@@ -268,8 +268,8 @@
         <div id="pages-box" hidden>
           <h3 id="pages-title">화면별 결과</h3>
           <p id="pages-note" class="hint"></p>
-          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pages-title">
-            <table id="pages" class="table" aria-labelledby="pages-title">
+          <div class="kms-table-wrap" tabindex="0" role="region" aria-labelledby="pages-title">
+            <table id="pages" class="kms-table" aria-labelledby="pages-title">
               <thead><tr><th scope="col">화면</th><th scope="col">검사한 글자</th><th scope="col">명암비 미달</th><th scope="col">판단 불가</th><th scope="col">규칙 위반</th><th scope="col">스타일시트</th></tr></thead>
               <tbody></tbody>
             </table>
@@ -277,11 +277,11 @@
         </div>
 
         <ul id="source-notes" class="notes" aria-label="이 화면에서 반영하지 못한 것"></ul>
-        <details id="document-review" class="document-review" hidden>
-          <summary>문서 구조·키보드·입력 서식 살펴보기</summary>
+        <details id="document-review" class="kms-accordion__item document-review" hidden>
+          <summary class="kms-accordion__trigger"><span>문서 구조·키보드·입력 서식 살펴보기</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
           <p class="hint">현재 미리보기를 기준으로 목록을 만듭니다. 키보드 조작과 스크린리더의 실제 읽기 순서는 원래 화면에서 확인하세요.</p>
           <label for="review-kind">살펴볼 항목</label>
-          <select id="review-kind" aria-describedby="review-help">
+          <select class="kms-input kms-input--select" id="review-kind" aria-describedby="review-help">
             <option value="headings">제목 순서와 수준</option>
             <option value="landmarks">랜드마크 영역</option>
             <option value="images">이미지 대체 텍스트</option>
@@ -297,10 +297,10 @@
           <p id="review-status" role="status"></p>
           <ol id="review-items" class="list"></ol>
           <div id="review-pages" class="actions" hidden>
-            <button id="review-prev" class="secondary small" type="button">이전 항목</button>
-            <button id="review-next" class="secondary small" type="button">다음 항목</button>
+            <button id="review-prev" class="kms-btn kms-btn--secondary kms-btn--small" type="button">이전 항목</button>
+            <button id="review-next" class="kms-btn kms-btn--secondary kms-btn--small" type="button">다음 항목</button>
           </div>
-          <button id="review-marks" class="secondary small" type="button" aria-pressed="false" hidden>미리보기에 번호 표시</button>
+          <button id="review-marks" class="kms-btn kms-btn--secondary kms-btn--small" type="button" aria-pressed="false" hidden>미리보기에 번호 표시</button>
           <p id="review-location" class="hint" role="status"></p>
         </details>
 
@@ -309,12 +309,12 @@
             <h3 id="result-title" tabindex="-1">발견한 항목</h3>
             <div id="summary" class="summary"></div>
             <a class="jump-preview" href="#preview-title">검사 대상 미리보기로 이동</a>
-            <div class="result-search field"><label for="result-query">검사 항목 검색</label><input id="result-query" type="search" autocomplete="off" placeholder="문구, 선택자, 규칙 이름으로 찾기" /></div>
-            <div id="result-filters" class="result-filters" role="group" aria-label="검사 항목 분류">
-              <button type="button" data-filter="all" aria-pressed="true">전체</button>
-              <button type="button" data-filter="fail" aria-pressed="false">기준 미달</button>
-              <button type="button" data-filter="undeterminable" aria-pressed="false">판단 불가</button>
-              <button type="button" data-filter="allowed" aria-pressed="false">합의된 예외</button>
+            <div class="result-search field"><label for="result-query">검사 항목 검색</label><input class="kms-input" id="result-query" type="search" autocomplete="off" placeholder="문구, 선택자, 규칙 이름으로 찾기" /></div>
+            <div id="result-filters" class="result-filters kms-segmented" role="group" aria-label="검사 항목 분류">
+              <button class="kms-segmented__item" type="button" data-filter="all" aria-pressed="true">전체</button>
+              <button class="kms-segmented__item" type="button" data-filter="fail" aria-pressed="false">기준 미달</button>
+              <button class="kms-segmented__item" type="button" data-filter="undeterminable" aria-pressed="false">판단 불가</button>
+              <button class="kms-segmented__item" type="button" data-filter="allowed" aria-pressed="false">합의된 예외</button>
             </div>
             <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
             <div id="baseline" class="compare" hidden>
@@ -323,11 +323,11 @@
               <div id="baseline-counts" class="summary"></div>
               <ul id="baseline-list" class="list changes"></ul>
             </div>
-            <details id="kwcag" class="disclose kwcag">
-              <summary>KWCAG 2.2 항목별 결과</summary>
+            <details id="kwcag" class="kms-accordion__item disclose kwcag">
+              <summary class="kms-accordion__trigger"><span>KWCAG 2.2 항목별 결과</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
               <p id="kwcag-note" class="hint"></p>
-              <div class="table-wrap" tabindex="0" role="region" aria-labelledby="kwcag-caption">
-                <table class="table">
+              <div class="kms-table-wrap" tabindex="0" role="region" aria-labelledby="kwcag-caption">
+                <table class="kms-table">
                   <caption id="kwcag-caption">KWCAG 2.2 검사항목별 자동 검사 결과</caption>
                   <thead><tr><th scope="col">번호</th><th scope="col">원칙</th><th scope="col">검사항목</th><th scope="col">결과</th></tr></thead>
                   <tbody id="kwcag-rows"></tbody>
@@ -357,7 +357,7 @@
             <div id="viewport-review" hidden></div>
             <div class="vision field">
               <label for="vision">색각 시뮬레이션</label>
-              <select id="vision" aria-describedby="vision-note">
+              <select class="kms-input kms-input--select" id="vision" aria-describedby="vision-note">
                 <option value="">끔</option>
                 <option value="protan">적색맹(제1색각 이상)</option>
                 <option value="deutan">녹색맹(제2색각 이상)</option>
@@ -386,14 +386,14 @@
             <li><h4><a href="/reference/">레퍼런스 분석</a></h4><p>같은 ZIP 을 넣어 기존 버튼 클래스와 팝업 구현을 찾고, 고친 화면을 시안 이미지와 대조합니다.</p></li>
             <li><h4><a href="/contrast/">명암비 계산</a></h4><p>추천받은 색을 바꾸기 전에 두 색만 따로 재 봅니다.</p></li>
           </ul>
-          <button id="restart" type="button" class="secondary">새 검사 시작</button>
+          <button id="restart" type="button" class="kms-btn kms-btn--secondary">새 검사 시작</button>
           <p class="hint">상세 결과와 대조는 같은 탭에만 남습니다. 원본은 보관하지 않으며, 탭을 닫으면 상세 결과는 사라집니다. 최근 작업에는 이 브라우저의 검사 요약만 남습니다. 검사 범위의 한계는 <a href="/guide/#scope">사용 안내</a>에 있습니다.</p>
         </section>
       </section>
 
 <!-- @login -->
-      <dialog id="consent" class="consent" aria-labelledby="consent-title">
-        <h2 id="consent-title" tabindex="-1">주소 검사 전에 확인해 주세요</h2>
+      <dialog id="consent" class="kms-dialog consent" aria-labelledby="consent-title">
+        <h2 id="consent-title" class="kms-dialog__title" tabindex="-1">주소 검사 전에 확인해 주세요</h2>
         <p>주소로 검사하면 ZIP · HTML 검사와 달리 서버를 거칩니다. 무엇이 가고 무엇이 남는지 적었습니다.</p>
         <dl>
           <dt>서버로 가는 것</dt>
@@ -407,14 +407,14 @@
           <dt>동의하지 않으면</dt>
           <dd>주소 검사만 쓸 수 없습니다. ZIP · HTML 검사와 나머지 도구는 그대로 쓸 수 있습니다.</dd>
         </dl>
-        <div class="row-actions">
-          <button id="consent-yes" type="button">동의하고 검사하기</button>
-          <button id="consent-no" type="button" class="secondary">동의하지 않음</button>
+        <div class="kms-dialog__actions">
+          <button class="kms-btn" id="consent-yes" type="button">동의하고 검사하기</button>
+          <button id="consent-no" type="button" class="kms-btn kms-btn--secondary">동의하지 않음</button>
         </div>
       </dialog>
 
-      <dialog id="share-consent" class="consent" aria-labelledby="share-consent-title">
-        <h2 id="share-consent-title" tabindex="-1">공유 링크를 만들기 전에 확인해 주세요</h2>
+      <dialog id="share-consent" class="kms-dialog consent" aria-labelledby="share-consent-title">
+        <h2 id="share-consent-title" class="kms-dialog__title" tabindex="-1">공유 링크를 만들기 전에 확인해 주세요</h2>
         <p>공유 링크를 만들면 이 검사 결과의 일부가 서버에 남고, 주소를 아는 사람은 로그인 없이 볼 수 있습니다.</p>
         <dl>
           <dt>서버에 남는 것</dt>
@@ -430,31 +430,31 @@
         </dl>
         <div class="field">
           <label for="share-days">공유 기간</label>
-          <select id="share-days">
+          <select class="kms-input kms-input--select" id="share-days">
             <option value="1">1일</option>
             <option value="7" selected>7일</option>
             <option value="30">30일</option>
           </select>
         </div>
-        <div class="row-actions">
-          <button id="share-yes" type="button">동의하고 링크 만들기</button>
-          <button id="share-no" type="button" class="secondary">만들지 않음</button>
+        <div class="kms-dialog__actions">
+          <button class="kms-btn" id="share-yes" type="button">동의하고 링크 만들기</button>
+          <button id="share-no" type="button" class="kms-btn kms-btn--secondary">만들지 않음</button>
         </div>
       </dialog>
 
-      <dialog id="member-gate" class="consent" aria-labelledby="member-gate-title">
-        <h2 id="member-gate-title" tabindex="-1">회원가입 후 사용할 수 있습니다</h2>
+      <dialog id="member-gate" class="kms-dialog consent" aria-labelledby="member-gate-title">
+        <h2 id="member-gate-title" class="kms-dialog__title" tabindex="-1">회원가입 후 사용할 수 있습니다</h2>
         <p>ZIP 파일 검사는 회원만 쓸 수 있습니다. 회원가입하시겠어요? 가입은 로그인 한 번으로 끝나고, 마치면 이 검사 화면으로 돌아옵니다.</p>
         <p class="hint">HTML 붙여넣기와 예제 화면은 가입 없이 지금처럼 쓸 수 있습니다.</p>
         <p class="hint">가입하면 <a href="/terms/">이용약관</a>과 <a href="/privacy/">개인정보 처리방침</a>에 동의하게 됩니다.</p>
-        <div class="row-actions">
-          <a id="member-gate-yes" class="cta" href="/account/">회원가입하기</a>
-          <button id="member-gate-no" type="button" class="secondary">나중에</button>
+        <div class="kms-dialog__actions">
+          <a id="member-gate-yes" class="kms-btn" href="/account/">회원가입하기</a>
+          <button id="member-gate-no" type="button" class="kms-btn kms-btn--secondary">나중에</button>
         </div>
       </dialog>
 
-      <dialog id="save-consent" class="consent" aria-labelledby="save-consent-title">
-        <h2 id="save-consent-title" tabindex="-1">계정에 저장하기 전에 확인해 주세요</h2>
+      <dialog id="save-consent" class="kms-dialog consent" aria-labelledby="save-consent-title">
+        <h2 id="save-consent-title" class="kms-dialog__title" tabindex="-1">계정에 저장하기 전에 확인해 주세요</h2>
         <p>저장을 켜면 넣은 파일이 서버로 올라갑니다. 무엇이 가고 어떻게 다루는지 적었습니다.</p>
         <dl>
           <dt>서버에 남는 것</dt>
@@ -470,9 +470,9 @@
           <dt>동의하지 않으면</dt>
           <dd>저장만 하지 않습니다. 검사는 지금처럼 이 브라우저 안에서만 하고 아무것도 서버로 가지 않습니다.</dd>
         </dl>
-        <div class="row-actions">
-          <button id="save-consent-yes" type="button">동의하고 저장 켜기</button>
-          <button id="save-consent-no" type="button" class="secondary">동의하지 않음</button>
+        <div class="kms-dialog__actions">
+          <button class="kms-btn" id="save-consent-yes" type="button">동의하고 저장 켜기</button>
+          <button id="save-consent-no" type="button" class="kms-btn kms-btn--secondary">동의하지 않음</button>
         </div>
       </dialog>
 <!-- @/login -->

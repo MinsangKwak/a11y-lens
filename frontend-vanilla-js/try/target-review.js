@@ -1,9 +1,10 @@
 'use strict';
+import { t } from '../lib/i18n.js';
 // 검사 프레임에서 단독으로 실행한다. 기본 미리보기의 조작 영역만 측정한다.
 // minimum 은 한 변의 최소 CSS px 이다. 24(WCAG 2.2 AA 2.5.8)가 기본이고, 터치 화면 점검은 44(WCAG 2.5.5)를 넘긴다
 export function collectSmallTargets(doc, minimum) {
   const min = minimum === 44 ? 44 : 24;
-  const section = { title: min === 44 ? '44px 보다 작은 터치 대상 후보' : '작은 조작 대상 후보', total: 0, items: [] };
+  const section = { title: min === 44 ? t('44px 보다 작은 터치 대상 후보') : t('작은 조작 대상 후보'), total: 0, items: [] };
   const win = doc.defaultView;
   if (!win || !doc.body) return section;
   const roles = new Set(['button', 'link', 'tab', 'checkbox', 'radio', 'switch', 'option', 'combobox', 'listbox', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'treeitem']);
@@ -30,7 +31,7 @@ export function collectSmallTargets(doc, minimum) {
     const ids = (element.getAttribute('aria-labelledby') || '').trim().split(/\s+/).slice(0, 40);
     const fromIds = trim(ids.map((id) => safeText(doc.getElementById(id))).join(' '));
     const label = trim(Array.from(element.labels || [], safeText).join(' '));
-    return fromIds || trim(element.getAttribute('aria-label')) || label || safeText(element) || trim(element.getAttribute('alt') || element.getAttribute('title')) || '이름 확인 필요';
+    return fromIds || trim(element.getAttribute('aria-label')) || label || safeText(element) || trim(element.getAttribute('alt') || element.getAttribute('title')) || t('이름 확인 필요');
   };
   const positions = new WeakMap();
   const selectorOf = (element) => {
@@ -46,7 +47,7 @@ export function collectSmallTargets(doc, minimum) {
   };
   const size = (n) => {
     const rounded = Math.round(n * 1000) / 1000;
-    return n < min && rounded === min ? min + ' 미만' : String(rounded);
+    return n < min && rounded === min ? t('{min} 미만', { min }) : String(rounded);
   };
   const measure = (rect) => size(rect.width) + ' × ' + size(rect.height) + ' CSS px';
   const folded = (element) => {
@@ -72,10 +73,10 @@ export function collectSmallTargets(doc, minimum) {
     const details = [measure(element.getBoundingClientRect())];
     if (rects.length > 1) {
       const largest = rects.reduce((best, current) => current.width * current.height > best.width * best.height ? current : best);
-      details.push('여러 줄의 전체 경계 · 가장 큰 조각 ' + measure(largest));
+      details.push(t('여러 줄의 전체 경계 · 가장 큰 조각 {0}', { 0: measure(largest) }));
     }
-    if (element.labels?.length) details.push('연결된 레이블의 조작 영역 확인');
-    details.push('주변 간격·문장 속 링크·동등한 조작 수단 등 예외를 직접 확인');
+    if (element.labels?.length) details.push(t('연결된 레이블의 조작 영역 확인'));
+    details.push(t('주변 간격·문장 속 링크·동등한 조작 수단 등 예외를 직접 확인'));
     section.items.push({ label: nameOf(element), detail: details.join(' · '), selector: selectorOf(element) });
   }
   return section;

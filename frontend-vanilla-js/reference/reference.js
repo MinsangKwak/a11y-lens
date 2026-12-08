@@ -4,6 +4,7 @@ import { $, el, termRows } from '/lib/dom.js';
 import { scanSources, pickFiles, isSkippedDir, sizeText, LIMITS, SAMPLE_SOURCES } from '/lib/code-scan.js';
 import { comparePixels, sameAspect, fitSize, percentText, checklistRate, IMAGE_LIMITS } from '/lib/image-compare.js';
 import { listZip, readEntry, ZipError } from '/lib/zip.js';
+import { t, locale } from '/lib/i18n.js';
 
 // ── 탭 ───────────────────────────────────────────────────────────────────────
 // 방향키로 탭을 옮기는 WAI-ARIA 탭 패턴을 따른다
@@ -44,32 +45,32 @@ const renderCode = () => {
   const query = $('code-query').value.trim().replace(/^\./, '').toLowerCase();
   const rows = index[view].filter((row) => row.name.toLowerCase().includes(query));
   $('code-note').textContent = view === 'classes'
-    ? `정적 마크업의 버튼 · 버튼형 링크 ${index.buttonCount}개를 기준으로 셉니다. 공통 클래스(btn 등)는 여러 용도에 겹쳐 나오므로 원문에서 함께 쓰인 클래스를 확인하세요.`
-    : '호출과 마크업을 따로 셉니다. 레이어 후보는 실제로 여는 버튼, 닫는 동작, 닫힌 뒤 초점이 돌아오는 자리를 확인한 뒤에 레퍼런스로 쓰세요.';
-  if (!rows.length) list.append(el('li', 'empty', '일치하는 항목이 없습니다.'));
+    ? t('정적 마크업의 버튼 · 버튼형 링크 {buttonCount}개를 기준으로 셉니다. 공통 클래스(btn 등)는 여러 용도에 겹쳐 나오므로 원문에서 함께 쓰인 클래스를 확인하세요.', { buttonCount: index.buttonCount })
+    : t('호출과 마크업을 따로 셉니다. 레이어 후보는 실제로 여는 버튼, 닫는 동작, 닫힌 뒤 초점이 돌아오는 자리를 확인한 뒤에 레퍼런스로 쓰세요.');
+  if (!rows.length) list.append(el('li', 'empty', t('일치하는 항목이 없습니다.')));
   for (const row of rows.slice(0, 80)) {
     const item = el('li', 'stat');
     const details = el('details');
     const summary = el('summary');
     summary.append(el('b', '', (view === 'classes' ? '.' : '') + row.name));
-    const share = view === 'classes' && index.buttonCount ? ` · 버튼의 ${Math.round((100 * row.count) / index.buttonCount)}%` : '';
-    summary.append(el('span', '', `${row.count}회 · ${row.files}개 파일${share}`));
+    const share = view === 'classes' && index.buttonCount ? t(' · 버튼의 {0}%', { 0: Math.round((100 * row.count) / index.buttonCount) }) : '';
+    summary.append(el('span', '', t('{count}회 · {files}개 파일{share}', { count: row.count, files: row.files, share })));
     details.append(summary);
     for (const hit of row.hits) {
       const ev = el('div', 'evidence');
-      ev.append(el('strong', '', `${hit.path} · ${hit.line}행`));
+      ev.append(el('strong', '', t('{path} · {line}행', { path: hit.path, line: hit.line })));
       ev.append(el('code', '', hit.snippet));
       details.append(ev);
     }
-    if (row.count > row.hits.length) details.append(el('p', 'hint', `근거는 처음 ${row.hits.length}개만 보여 줍니다.`));
+    if (row.count > row.hits.length) details.append(el('p', 'hint', t('근거는 처음 {length}개만 보여 줍니다.', { length: row.hits.length })));
     item.append(details);
     list.append(item);
   }
-  if (rows.length > 80) list.append(el('li', 'empty', `상위 80개만 보여 줍니다. 검색으로 범위를 좁혀 보세요.`));
+  if (rows.length > 80) list.append(el('li', 'empty', t('상위 80개만 보여 줍니다. 검색으로 범위를 좁혀 보세요.')));
 
   const warn = $('code-warn');
   warn.hidden = index.warnings.length === 0;
-  $('code-warn-title').textContent = `읽다 멈춘 자리 ${index.warnings.length}건`;
+  $('code-warn-title').textContent = t('읽다 멈춘 자리 {length}건', { length: index.warnings.length });
   $('code-warn-list').replaceChildren(...index.warnings.slice(0, 15).map((w) => el('li', '', w)));
 };
 
@@ -77,10 +78,10 @@ const setView = (next) => {
   view = next;
   $('view-classes').setAttribute('aria-pressed', String(view === 'classes'));
   $('view-popups').setAttribute('aria-pressed', String(view === 'popups'));
-  $('view-classes').classList.toggle('secondary', view !== 'classes');
-  $('view-popups').classList.toggle('secondary', view !== 'popups');
-  $('code-query-label').textContent = view === 'classes' ? '클래스명 검색' : '팝업 방식 검색';
-  $('code-query').placeholder = view === 'classes' ? '예: btn_primary' : '예: 윈도우, 레이어';
+  $('view-classes').classList.toggle('kms-btn--secondary', view !== 'classes');
+  $('view-popups').classList.toggle('kms-btn--secondary', view !== 'popups');
+  $('code-query-label').textContent = view === 'classes' ? t('클래스명 검색') : t('팝업 방식 검색');
+  $('code-query').placeholder = view === 'classes' ? t('예: btn_primary') : t('예: 윈도우, 레이어');
   $('code-query').value = '';
   renderCode();
 };
@@ -96,15 +97,15 @@ const readText = async (source) => {
 };
 
 termRows('code-limits', [
-  ['형식', 'ZIP 또는 HTML · HTM · JS · MJS · CJS (UTF-8 우선, 실패하면 EUC-KR)'],
-  ['개수', `분석할 파일 ${LIMITS.files}개까지`],
-  ['용량', `파일당 ${sizeText(LIMITS.perFile)}, 합계 ${sizeText(LIMITS.total)}, ZIP 은 ${sizeText(LIMITS.zip)} 까지`],
-  ['제외', 'node_modules · dist · build · .git 폴더와 그 밖의 형식은 세지 않습니다'],
+  [t('형식'), t('ZIP 또는 HTML · HTM · JS · MJS · CJS (UTF-8 우선, 실패하면 EUC-KR)')],
+  [t('개수'), t('분석할 파일 {files}개까지', { files: LIMITS.files })],
+  [t('용량'), t('파일당 {0}, 합계 {1}, ZIP 은 {2} 까지', { 0: sizeText(LIMITS.perFile), 1: sizeText(LIMITS.total), 2: sizeText(LIMITS.zip) })],
+  [t('제외'), t('node_modules · dist · build · .git 폴더와 그 밖의 형식은 세지 않습니다')],
 ]);
 
 const showUsage = (origin, picked) => {
   $('code-usage').hidden = false;
-  $('usage-origin').textContent = `${origin} · 건너뛴 파일 ${picked.skipped}개`;
+  $('usage-origin').textContent = t('{origin} · 건너뛴 파일 {skipped}개', { origin, skipped: picked.skipped });
   const bar = (id, value, max, text) => {
     $(id).max = max;
     $(id).value = Math.min(value, max);
@@ -112,15 +113,15 @@ const showUsage = (origin, picked) => {
     // 넘친 양은 색과 함께 글자로도 알린다
     $(id).parentElement.classList.toggle('over', value > max);
   };
-  bar('usage-count', picked.count, LIMITS.files, `${picked.count} / ${LIMITS.files}개${picked.count > LIMITS.files ? ' · 한도 초과' : ''}`);
-  bar('usage-bytes', picked.bytes, LIMITS.total, `${sizeText(picked.bytes)} / ${sizeText(LIMITS.total)}${picked.bytes > LIMITS.total ? ' · 한도 초과' : ''}`);
+  bar('usage-count', picked.count, LIMITS.files, t('{count} / {files}개{0}', { count: picked.count, files: LIMITS.files, 0: picked.count > LIMITS.files ? t(' · 한도 초과') : '' }));
+  bar('usage-bytes', picked.bytes, LIMITS.total, `${sizeText(picked.bytes)} / ${sizeText(LIMITS.total)}${picked.bytes > LIMITS.total ? t(' · 한도 초과') : ''}`);
 };
 
 // 고른 것(File)과 ZIP 안의 항목을 같은 꼴 { name, path, size, read } 로 맞춘다
 const fromFile = (file, path) => ({ name: file.name, path: path || file.webkitRelativePath || file.name, size: file.size, read: () => file.arrayBuffer() });
 
 const expandZip = async (file) => {
-  if (file.size > LIMITS.zip) throw new ZipError(`${file.name} 이 ${sizeText(file.size)} 입니다. ZIP 은 ${sizeText(LIMITS.zip)} 까지 받습니다. 소스 폴더만 다시 압축해 주세요.`);
+  if (file.size > LIMITS.zip) throw new ZipError(t('{name} 이 {0} 입니다. ZIP 은 {1} 까지 받습니다. 소스 폴더만 다시 압축해 주세요.', { name: file.name, 0: sizeText(file.size), 1: sizeText(LIMITS.zip) }));
   const bytes = new Uint8Array(await file.arrayBuffer());
   return listZip(bytes).map((entry) => ({ name: entry.name, path: entry.path, size: entry.size, read: () => readEntry(bytes, entry) }));
 };
@@ -154,7 +155,7 @@ const readFiles = async (list, origin) => {
   try {
     const all = [];
     const zips = list.filter((item) => item.file && isZip(item.file));
-    if (zips.length) codeStatus.textContent = 'ZIP 의 목록을 읽는 중입니다…';
+    if (zips.length) codeStatus.textContent = t('ZIP 의 목록을 읽는 중입니다…');
     for (const item of list) {
       if (item.file && isZip(item.file)) all.push(...(await expandZip(item.file)));
       else all.push(item);
@@ -169,7 +170,7 @@ const readFiles = async (list, origin) => {
     const sources = [];
     const seen = new Map();
     for (const [i, f] of picked.files.entries()) {
-      codeStatus.textContent = `${picked.files.length}개 중 ${i + 1}번째 파일을 읽는 중입니다…`;
+      codeStatus.textContent = t('{length}개 중 {0}번째 파일을 읽는 중입니다…', { length: picked.files.length, 0: i + 1 });
       const content = await readText(f);
       if (token !== generation) return;
       // 파일 선택으로 다른 폴더의 같은 이름을 함께 고르면 경로가 겹친다. 순번을 붙여 구별한다
@@ -179,23 +180,23 @@ const readFiles = async (list, origin) => {
     }
     index = scanSources(sources);
     $('code-origin').textContent = origin;
-    codeStatus.textContent = `${sources.length}개 파일을 분석했습니다.${picked.skipped ? ` 지원하지 않거나 건너뛴 파일 ${picked.skipped}개는 뺐습니다.` : ''}`;
+    codeStatus.textContent = t('{length}개 파일을 분석했습니다.{0}', { length: sources.length, 0: picked.skipped ? t(' 지원하지 않거나 건너뛴 파일 {skipped}개는 뺐습니다.', { skipped: picked.skipped }) : '' });
     setView(view);
   } catch (error) {
-    if (token === generation) codeStatus.textContent = error instanceof ZipError ? error.message : '파일을 읽지 못했습니다. 다시 골라 주세요.';
+    if (token === generation) codeStatus.textContent = error instanceof ZipError ? error.message : t('파일을 읽지 못했습니다. 다시 골라 주세요.');
   } finally {
     if (token === generation) zone.removeAttribute('aria-busy');
   }
 };
 
 // 무엇을 올렸는지 결과 제목에 남긴다
-const originOf = (files) => (files.length === 1 ? files[0].name : `${files[0].name} 외 ${files.length - 1}개`);
+const originOf = (files) => (files.length === 1 ? files[0].name : t('{name} 외 {0}개', { name: files[0].name, 0: files.length - 1 }));
 
 for (const id of ['pick-files', 'pick-folder']) {
   $(id).addEventListener('change', async (event) => {
     const files = [...(event.target.files || [])];
     const folder = files[0]?.webkitRelativePath.split('/')[0];
-    if (files.length) await readFiles(files.map((file) => ({ ...fromFile(file), file })), folder ? `${folder} 폴더` : originOf(files));
+    if (files.length) await readFiles(files.map((file) => ({ ...fromFile(file), file })), folder ? t('{folder} 폴더', { folder }) : originOf(files));
     event.target.value = '';
   });
 }
@@ -232,13 +233,13 @@ droppable($('drop-code'), async (data) => {
   const list = [];
   try {
     if (entries.length) {
-      codeStatus.textContent = '놓은 항목을 훑는 중입니다…';
+      codeStatus.textContent = t('놓은 항목을 훑는 중입니다…');
       for (const entry of entries) await walk(entry, list);
     } else {
       list.push(...files.map((file) => fromFile(file)));
     }
   } catch {
-    codeStatus.textContent = '놓은 항목을 읽지 못했습니다. 선택 버튼으로 다시 골라 주세요.';
+    codeStatus.textContent = t('놓은 항목을 읽지 못했습니다. 선택 버튼으로 다시 골라 주세요.');
     return;
   }
   // walk 가 만든 항목에는 원래 File 이 없어 ZIP 을 알아볼 수 없다. 최상위에 놓인 ZIP 은 File 로 되돌린다
@@ -250,8 +251,8 @@ $('code-sample').addEventListener('click', () => {
   generation++;
   $('code-usage').hidden = true;
   index = scanSources(SAMPLE_SOURCES);
-  $('code-origin').textContent = '예제 프로젝트';
-  codeStatus.textContent = '예제 프로젝트를 보여 줍니다.';
+  $('code-origin').textContent = t('예제 프로젝트');
+  codeStatus.textContent = t('예제 프로젝트를 보여 줍니다.');
   setView(view);
 });
 $('view-classes').addEventListener('click', () => setView('classes'));
@@ -260,8 +261,9 @@ $('code-query').addEventListener('input', renderCode);
 
 // ── 시안 비교 ────────────────────────────────────────────────────────────────
 const designStatus = $('design-status');
-const CHECKS = ['배치와 여백', '서체와 글자 크기', '색상과 명암', '버튼과 입력 요소'];
-const VERDICTS = ['미확인', '일치', '차이 있음'];
+const CHECKS = [t('배치와 여백'), t('서체와 글자 크기'), t('색상과 명암'), t('버튼과 입력 요소')];
+// 판정 값은 일치율 계산(lib/image-compare.js)이 보는 값이라 그대로 두고, 화면에는 옮긴 말을 보여 준다
+const VERDICTS = { 미확인: t('미확인'), 일치: t('일치'), '차이 있음': t('차이 있음') };
 const pair = [null, null];
 let entries = CHECKS.map(() => '미확인');
 const version = [0, 0];
@@ -280,14 +282,14 @@ const normalize = (source, width, height, name) => {
 };
 
 const readImage = async (file) => {
-  if (!IMAGE_LIMITS.types.includes(file.type)) throw new Error(`${file.name} 은 읽을 수 없는 형식입니다. PNG · JPEG · WebP 이미지를 넣으세요.`);
-  if (file.size > IMAGE_LIMITS.bytes) throw new Error(`${file.name} 이 ${sizeText(file.size)} 입니다. ${sizeText(IMAGE_LIMITS.bytes)} 이하로 내보내 다시 넣으세요.`);
+  if (!IMAGE_LIMITS.types.includes(file.type)) throw new Error(t('{name} 은 읽을 수 없는 형식입니다. PNG · JPEG · WebP 이미지를 넣으세요.', { name: file.name }));
+  if (file.size > IMAGE_LIMITS.bytes) throw new Error(t('{name} 이 {0} 입니다. {1} 이하로 내보내 다시 넣으세요.', { name: file.name, 0: sizeText(file.size), 1: sizeText(IMAGE_LIMITS.bytes) }));
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
-    if (image.naturalWidth * image.naturalHeight > IMAGE_LIMITS.pixels) throw new Error(`${(IMAGE_LIMITS.pixels / 10_000).toLocaleString('ko-KR')}만 화소 이하로 내보내 다시 넣으세요.`);
+    if (image.naturalWidth * image.naturalHeight > IMAGE_LIMITS.pixels) throw new Error(t('{0}만 화소 이하로 내보내 다시 넣으세요.', { 0: (IMAGE_LIMITS.pixels / 10_000).toLocaleString(locale) }));
     return { ...normalize(image, image.naturalWidth, image.naturalHeight, file.name), bytes: file.size };
   } finally {
     URL.revokeObjectURL(url);
@@ -306,9 +308,9 @@ const exampleScreen = (revised) => {
   ctx.fillRect(30, 24, 620, 302);
   ctx.fillStyle = '#282432';
   ctx.font = 'bold 28px sans-serif';
-  ctx.fillText('회원가입', 62, 82);
+  ctx.fillText(t('회원가입'), 62, 82);
   ctx.font = '18px sans-serif';
-  ctx.fillText('이메일', 62, 134);
+  ctx.fillText(t('이메일'), 62, 134);
   ctx.fillStyle = '#f5f3f9';
   ctx.fillRect(62, 148, 556, 52);
   ctx.fillStyle = '#544f5f';
@@ -317,8 +319,8 @@ const exampleScreen = (revised) => {
   ctx.fillStyle = revised ? '#593e88' : '#6943ca';
   ctx.fillRect(62, y, revised ? 418 : 556, 52);
   ctx.fillStyle = '#fff';
-  ctx.fillText('다음', revised ? 251 : 319, y + 32);
-  return normalize(c, 680, 350, revised ? '구현 예제' : '시안 예제');
+  ctx.fillText(t('다음'), revised ? 251 : 319, y + 32);
+  return normalize(c, 680, 350, revised ? t('구현 예제') : t('시안 예제'));
 };
 
 const renderChecks = () => {
@@ -329,10 +331,10 @@ const renderChecks = () => {
     const id = `check-${i}`;
     const label = el('label', '', name);
     label.htmlFor = id;
-    const select = el('select');
+    const select = el('select', 'kms-input kms-input--select');
     select.id = id;
-    for (const v of VERDICTS) {
-      const option = el('option', '', v);
+    for (const [v, word] of Object.entries(VERDICTS)) {
+      const option = el('option', '', word);
       option.value = v;
       option.selected = entries[i] === v;
       select.append(option);
@@ -350,7 +352,7 @@ const renderChecks = () => {
 const showRate = () => {
   const judged = entries.filter((e) => e !== '미확인').length;
   const rate = checklistRate(entries);
-  $('check-rate').textContent = `${judged}/${CHECKS.length}개 판정 · ${rate === null ? '아직 판정 전' : `판정한 항목 중 일치 ${rate}%`}`;
+  $('check-rate').textContent = t('{judged}/{length}개 판정 · {0}', { judged, length: CHECKS.length, 0: rate === null ? t('아직 판정 전') : t('판정한 항목 중 일치 {rate}%', { rate }) });
 };
 
 const renderDesign = () => {
@@ -360,7 +362,7 @@ const renderDesign = () => {
     img.hidden = !shot;
     if (shot) {
       img.src = shot.preview;
-      img.alt = `${i ? '구현 화면' : '시안'} 미리보기: ${shot.name}`;
+      img.alt = t('{0} 미리보기: {name}', { 0: i ? t('구현 화면') : t('시안'), name: shot.name });
       $(`meta-${side}`).textContent = `${shot.name} · ${shot.width} × ${shot.height}${shot.bytes ? ` · ${sizeText(shot.bytes)}` : ''}`;
     }
   });
@@ -370,7 +372,7 @@ const renderDesign = () => {
   $('design-result').hidden = true;
   if (!both) return;
   if (!sameAspect(a.width, a.height, b.width, b.height)) {
-    designStatus.textContent = '두 이미지의 가로세로 비율이 다릅니다. 같은 화면 영역으로 잘라 다시 고르면 픽셀 대조와 겹쳐 보기가 열립니다.';
+    designStatus.textContent = t('두 이미지의 가로세로 비율이 다릅니다. 같은 화면 영역으로 잘라 다시 고르면 픽셀 대조와 겹쳐 보기가 열립니다.');
     return;
   }
   const width = Math.min(a.canvas.width, b.canvas.width);
@@ -391,13 +393,13 @@ const renderDesign = () => {
 
   $('design-result').hidden = false;
   $('score').textContent = percentText(result);
-  $('score-note').textContent = `${width} × ${height}px 로 맞춘 뒤 RGB 각 채널 차이가 16 이하인 픽셀의 비율입니다. 빈 여백도 분모에 들어가므로 이 수치로 구현률을 말할 수는 없습니다.`;
-  $('diff-title').textContent = `달라진 위치 보기 · ${result.changed.toLocaleString('ko-KR')}개 픽셀`;
+  $('score-note').textContent = t('{width} × {height}px 로 맞춘 뒤 RGB 각 채널 차이가 16 이하인 픽셀의 비율입니다. 빈 여백도 분모에 들어가므로 이 수치로 구현률을 말할 수는 없습니다.', { width, height });
+  $('diff-title').textContent = t('달라진 위치 보기 · {0}개 픽셀', { 0: result.changed.toLocaleString(locale) });
   $('diff-note').textContent = result.changed
-    ? '허용 오차를 넘은 픽셀을 진한 분홍색으로 칠했습니다. 여백이 넓으면 중요한 버튼이 달라도 전체 일치율은 높게 나옵니다.'
-    : '허용 오차를 넘은 픽셀이 없습니다. 동작과 반응형 상태는 실제 화면에서 확인하세요.';
+    ? t('허용 오차를 넘은 픽셀을 진한 분홍색으로 칠했습니다. 여백이 넓으면 중요한 버튼이 달라도 전체 일치율은 높게 나옵니다.')
+    : t('허용 오차를 넘은 픽셀이 없습니다. 동작과 반응형 상태는 실제 화면에서 확인하세요.');
   $('diff-img').src = target.toDataURL('image/png');
-  $('diff-img').alt = `허용 오차를 넘은 픽셀 ${result.changed.toLocaleString('ko-KR')}개의 위치를 칠한 지도`;
+  $('diff-img').alt = t('허용 오차를 넘은 픽셀 {0}개의 위치를 칠한 지도', { 0: result.changed.toLocaleString(locale) });
   $('over-a').src = a.preview;
   $('over-b').src = b.preview;
   designStatus.textContent = '';
@@ -405,7 +407,7 @@ const renderDesign = () => {
 
 const load = async (file, side) => {
   const id = ++version[side];
-  designStatus.textContent = `${file.name} 을 읽는 중입니다…`;
+  designStatus.textContent = t('{name} 을 읽는 중입니다…', { name: file.name });
   try {
     const shot = await readImage(file);
     if (version[side] !== id) return;
@@ -415,7 +417,7 @@ const load = async (file, side) => {
     renderChecks();
     renderDesign();
   } catch (error) {
-    if (version[side] === id) designStatus.textContent = error instanceof Error ? error.message : '이미지를 읽지 못했습니다.';
+    if (version[side] === id) designStatus.textContent = error instanceof Error ? error.message : t('이미지를 읽지 못했습니다.');
   }
 };
 
@@ -431,9 +433,9 @@ const load = async (file, side) => {
   });
 });
 termRows('design-limits', [
-  ['형식', 'PNG · JPEG · WebP, 칸마다 한 장'],
-  ['용량', `장당 ${sizeText(IMAGE_LIMITS.bytes)}, ${(IMAGE_LIMITS.pixels / 10_000).toLocaleString('ko-KR')}만 화소까지`],
-  ['맞춤', '두 장의 가로세로 비율이 같아야 픽셀을 대조합니다'],
+  [t('형식'), t('PNG · JPEG · WebP, 칸마다 한 장')],
+  [t('용량'), t('장당 {0}, {1}만 화소까지', { 0: sizeText(IMAGE_LIMITS.bytes), 1: (IMAGE_LIMITS.pixels / 10_000).toLocaleString(locale) })],
+  [t('맞춤'), t('두 장의 가로세로 비율이 같아야 픽셀을 대조합니다')],
 ]);
 $('design-sample').addEventListener('click', () => {
   version[0]++;
@@ -443,7 +445,7 @@ $('design-sample').addEventListener('click', () => {
   entries = CHECKS.map(() => '미확인');
   renderChecks();
   renderDesign();
-  designStatus.textContent = '예제 시안과 구현 화면을 불러왔습니다.';
+  designStatus.textContent = t('예제 시안과 구현 화면을 불러왔습니다.');
 });
 $('mix').addEventListener('input', () => {
   $('mix-value').textContent = `${$('mix').value}%`;

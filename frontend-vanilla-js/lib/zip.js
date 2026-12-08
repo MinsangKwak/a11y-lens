@@ -1,4 +1,5 @@
 'use strict';
+import { t } from './i18n.js';
 // ZIP 을 브라우저 안에서 푼다. 프로젝트를 통째로 올릴 때 가장 흔한 꼴이 ZIP 이라 받는다
 // 압축 해제는 브라우저와 node 22 에 들어 있는 DecompressionStream 을 쓴다 — 라이브러리를 들이면 의존성 승인이 필요하다
 // 목록(중앙 디렉터리)만 먼저 읽고, 한도 검사를 통과한 항목만 푼다. 선언된 크기를 믿지 않고 푸는 중에도 다시 센다
@@ -35,18 +36,18 @@ export const listZip = (bytes) => {
       break;
     }
   }
-  if (end < 0) fail('ZIP 파일이 아니거나 끝이 잘렸습니다.');
+  if (end < 0) fail(t('ZIP 파일이 아니거나 끝이 잘렸습니다.'));
   const count = view.getUint16(end + 10, true);
   const size = view.getUint32(end + 12, true);
   const start = view.getUint32(end + 16, true);
   // 4GB · 65535개를 넘는 ZIP64 는 이 화면의 한도를 한참 넘는다
-  if (count === 0xffff || start === 0xffffffff) fail('ZIP64 형식은 읽지 않습니다. 폴더를 나눠 다시 압축해 주세요.');
-  if (start + size > end) fail('ZIP 목록이 깨져 있습니다.');
+  if (count === 0xffff || start === 0xffffffff) fail(t('ZIP64 형식은 읽지 않습니다. 폴더를 나눠 다시 압축해 주세요.'));
+  if (start + size > end) fail(t('ZIP 목록이 깨져 있습니다.'));
 
   const entries = [];
   let at = start;
   for (let i = 0; i < count; i++) {
-    if (at + 46 > bytes.length || view.getUint32(at, true) !== CENTRAL) fail('ZIP 목록이 깨져 있습니다.');
+    if (at + 46 > bytes.length || view.getUint32(at, true) !== CENTRAL) fail(t('ZIP 목록이 깨져 있습니다.'));
     const flags = view.getUint16(at + 8, true);
     const nameLength = view.getUint16(at + 28, true);
     const extraLength = view.getUint16(at + 30, true);
@@ -72,18 +73,18 @@ export const listZip = (bytes) => {
 
 // 항목 하나를 푼다. limit 를 넘게 풀리면 멈춘다 — 목록의 크기는 만든 쪽이 적은 값이라 작게 속일 수 있다
 export const readEntry = async (bytes, entry, limit = entry.size) => {
-  if (entry.encrypted) fail(`암호가 걸린 파일은 읽지 않습니다: ${entry.path}`);
+  if (entry.encrypted) fail(t('암호가 걸린 파일은 읽지 않습니다: {path}', { path: entry.path }));
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== LOCAL) fail('ZIP 내용이 깨져 있습니다.');
+  if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== LOCAL) fail(t('ZIP 내용이 깨져 있습니다.'));
   // 지역 헤더의 이름 · 부가 정보 길이는 중앙 목록과 다를 수 있어 여기서 다시 읽는다
   const from = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
   const packed = bytes.subarray(from, from + entry.packed);
-  if (packed.length !== entry.packed) fail('ZIP 내용이 깨져 있습니다.');
+  if (packed.length !== entry.packed) fail(t('ZIP 내용이 깨져 있습니다.'));
   if (entry.method === 0) {
-    if (packed.length > limit) fail(`선언한 크기보다 큰 파일이 있습니다: ${entry.path}`);
+    if (packed.length > limit) fail(t('선언한 크기보다 큰 파일이 있습니다: {path}', { path: entry.path }));
     return packed;
   }
-  if (entry.method !== 8) fail(`지원하지 않는 압축 방식입니다: ${entry.path}`);
+  if (entry.method !== 8) fail(t('지원하지 않는 압축 방식입니다: {path}', { path: entry.path }));
 
   const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   const reader = stream.getReader();
@@ -96,13 +97,13 @@ export const readEntry = async (bytes, entry, limit = entry.size) => {
       total += value.length;
       if (total > limit) {
         await reader.cancel();
-        fail(`선언한 크기보다 크게 풀리는 파일이 있습니다: ${entry.path}`);
+        fail(t('선언한 크기보다 크게 풀리는 파일이 있습니다: {path}', { path: entry.path }));
       }
       chunks.push(value);
     }
   } catch (error) {
     if (error instanceof ZipError) throw error;
-    fail(`압축을 풀지 못했습니다: ${entry.path}`);
+    fail(t('압축을 풀지 못했습니다: {path}', { path: entry.path }));
   }
   const out = new Uint8Array(total);
   let offset = 0;

@@ -3,8 +3,9 @@
 // 줄에는 화면 이름, 규칙, 선택자만 넣는다. 글귀와 마크업, 속성값은 넣지 않는다
 import { AXE_RULES } from '../engine/axe.js';
 import { safeLocation } from './share-shape.js';
+import { t } from './i18n.js';
 
-export const BOARD_STATES = { todo: '할 일', doing: '진행 중', done: '완료' };
+export const BOARD_STATES = { todo: t('할 일'), doing: t('진행 중'), done: t('완료') };
 export const BOARD_MAX = 300;
 
 const ruleNames = new Map(AXE_RULES.map((entry) => [entry.id, entry.ko]));
@@ -15,9 +16,9 @@ const nameOf = (report) => {
     try {
       const target = new URL(report.fetch.url);
       return target.host + target.pathname;
-    } catch { return '주소로 검사한 화면'; }
+    } catch { return t('주소로 검사한 화면'); }
   }
-  return line(String(report.source || '검사 화면').split(/[?#]/, 1)[0].split(/[\\/]/).pop(), 120) || '검사 화면';
+  return line(String(report.source || t('검사 화면')).split(/[?#]/, 1)[0].split(/[\\/]/).pop(), 120) || t('검사 화면');
 };
 
 // 검사 결과에서 고칠 줄을 뽑는다. 기준 미달과 규칙 위반만 옮긴다. 직접 확인 항목은 사람이 본 뒤에 정한다
@@ -26,7 +27,7 @@ export const boardItems = (report) => {
   const rows = [];
   for (const f of report.findings) {
     if (f.verdict !== 'fail') continue;
-    rows.push({ source, rule: '', what: `명암비 미달 (${Number.isFinite(f.ratio) ? f.ratio : '?'} : 1, 기준 ${f.required} : 1)`, selector: safeLocation(f.selector, 300) });
+    rows.push({ source, rule: '', what: t('명암비 미달 ({0} : 1, 기준 {required} : 1)', { 0: Number.isFinite(f.ratio) ? f.ratio : '?', required: f.required }), selector: safeLocation(f.selector, 300) });
   }
   for (const i of report.axe?.issues ?? []) {
     if (i.verdict !== 'fail' || !ruleNames.has(i.rule)) continue;
@@ -77,9 +78,9 @@ export const mergeBoard = (current, incoming) => {
 const cell = (value) => String(value ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
 
 export const boardMarkdown = (items) => [
-  '| 상태 | 담당자 | 화면 | 확인할 사항 | 위치 |',
+  t('| 상태 | 담당자 | 화면 | 확인할 사항 | 위치 |'),
   '| --- | --- | --- | --- | --- |',
-  ...items.map((i) => `| ${BOARD_STATES[i.state]} | ${cell(i.assignee) || '미정'} | ${cell(i.source)} | ${cell(i.what)}${i.rule ? ` (\`${i.rule}\`)` : ''} | \`${cell(i.selector) || '원본 결과에서 위치 확인'}\` |`),
+  ...items.map((i) => `| ${BOARD_STATES[i.state]} | ${cell(i.assignee) || t('미정')} | ${cell(i.source)} | ${cell(t(i.what))}${i.rule ? ` (\`${i.rule}\`)` : ''} | \`${cell(i.selector) || t('원본 결과에서 위치 확인')}\` |`),
 ].join('\n');
 
 // 스프레드시트가 수식으로 읽지 않게 = + - @ 로 시작하는 칸 앞에 작은따옴표를 둔다
@@ -89,6 +90,6 @@ const csvCell = (value) => {
 };
 
 export const boardCsv = (items) => '﻿' + [
-  ['상태', '담당자', '화면', '확인할 사항', '규칙', '위치'],
-  ...items.map((i) => [BOARD_STATES[i.state], i.assignee, i.source, i.what, i.rule, i.selector]),
+  [t('상태'), t('담당자'), t('화면'), t('확인할 사항'), t('규칙'), t('위치')],
+  ...items.map((i) => [BOARD_STATES[i.state], i.assignee, i.source, t(i.what), i.rule, i.selector]),
 ].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
