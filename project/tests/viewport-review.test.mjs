@@ -3,11 +3,11 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../tools/serve-site.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../../dist/site/', import.meta.url));
 const { base, server } = await serve({ root, env: {}, fetch });
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 test.after(async () => { await browser.close(); server.close(); });
 
 const sample = `<!doctype html><html lang="ko"><head><title>폭과 간격</title><style>

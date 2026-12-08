@@ -16,6 +16,7 @@ import { collectReadingOrder } from '../../frontend-vanilla-js/try/reading-order
 import { collectAltQuality } from '../../frontend-vanilla-js/try/alt-quality.js';
 import { collectSmallTargets } from '../../frontend-vanilla-js/try/target-review.js';
 import { portable } from '../../frontend-vanilla-js/lib/i18n.js';
+import { launchBrowser } from './browser.mjs';
 
 const report = (extra = {}) => ({
   tool: 'a11y-lens', source: 'C:\\work\\고객사\\main.html?draft=1', scannedAt: '2026-11-30T01:00:00.000Z', status: 'complete',
@@ -176,8 +177,7 @@ test('변경 기록: 맨 위가 엔진 버전과 같고, 모양이 틀리거나 
 });
 
 // ── 검사 프레임에서 도는 수집기 ─────────────────────────────────────────────
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 test.after(() => browser.close());
 
 const collect = async (markup, collector, arg) => {

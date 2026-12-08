@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '../tools/serve-site.mjs';
 import { createWorld, ENV, SUPABASE, html } from './fake-supabase.mjs';
 import { makeZip } from './make-zip.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const dist = (name) => fileURLToPath(new URL(`../../dist/${name}/`, import.meta.url));
 for (const name of ['site', 'site-account']) {
@@ -26,9 +27,7 @@ world.pages.set('https://site.example.com/css/main.css', html('body{background:#
 const on = await serve({ root: dist('site-account'), env: ENV, fetch: world.fetch });
 const off = await serve({ root: dist('site'), env: { SUPABASE_URL: '', SUPABASE_PUBLISHABLE_KEY: '' }, fetch: world.fetch });
 
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const chromium = (pw.default ?? pw).chromium;
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 
 test.after(async () => {
   await browser.close();

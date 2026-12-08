@@ -3,9 +3,9 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { collectForms } from '../../frontend-vanilla-js/try/form-review.js';
 import { portable } from '../../frontend-vanilla-js/lib/i18n.js';
+import { launchBrowser } from './browser.mjs';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 test.after(() => browser.close());
 
 const review = (page) => page.evaluate((source) => {

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AUDIT, AA } from '../engine-typescript/core/dist/index.js';
 import { serve } from '../tools/serve-site.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
@@ -19,8 +20,7 @@ const pathsOf = (build) => walk(join(dist, build))
   .filter((path) => path.endsWith('index.html'))
   .map((path) => path.slice(join(dist, build).length).replace(/index\.html$/, ''));
 
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 const servers = [];
 after(async () => {
   await browser.close();
