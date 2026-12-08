@@ -19,7 +19,7 @@ cp dist/kit/tokens.css dist/kit/liquid-glass.css dist/kit/components.css ../../a
 
 밝은 색과 어두운 색은 `html` 의 `data-mode` 로 나눈다. 고른 값이 없으면 기기 설정(`prefers-color-scheme`)을 따르고, 푸터의 `화면 색` 버튼으로 시스템 설정 · 밝게 · 어둡게를 고른다. `frontend-vanilla-js/theme.js`가 첫 화면을 그리기 전에 `data-mode` 를 적는다. 인쇄는 늘 밝은 색으로 한다.
 
-새 색은 변수로만 쓴다. 흰 바탕에 대고 재는 견본(홈의 명암비 견본, 검사 대상 미리보기)만 고정 색을 쓴다. `project/tests/theme-e2e.test.mjs`가 모든 화면을 두 색에서 검사 엔진으로 재어 명암비 미달이 없는지 확인한다.
+새 색은 변수로만 쓴다. 흰 바탕에 대고 재는 견본(홈의 명암비 견본, 검사 대상 미리보기)만 고정 색을 쓴다. `project/tests/theme-e2e.test.mjs`가 모든 화면을 두 색에서 검사 엔진으로 재어 명암비 미달이 없는지 확인한다. 유리 면은 반투명이라 엔진이 바탕색을 정하지 못하는 글자가 대부분이므로, `project/tests/glass-contrast-e2e.test.mjs`가 글자를 숨긴 화면을 찍어 글자 뒤의 실제 바탕 픽셀로 한 번 더 잰다.
 
 ## 간격 · 글자 크기 · 모서리
 
