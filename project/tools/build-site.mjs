@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { renderApiIndex, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
 import { renderChanges } from './lib/changelog.mjs';
 import { translator } from './lib/i18n.mjs';
+import { hoverOnly } from './lib/hover-only.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -283,7 +284,8 @@ await cp(fromCli.resolve('axe-core/axe.min.js'), join(out, 'engine', 'axe.min.js
 // axe-core 는 이미 줄인 파일이라 건드리지 않는다
 const { default: ts } = await import('typescript');
 const withoutComments = (name, source) => {
-  if (name.endsWith('.css')) return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s+/gm, '');
+  // 스타일은 주석을 뺀 뒤 :hover 규칙을 올려 둘 수 있는 기기 전용으로 감싼다(tools/lib/hover-only.mjs)
+  if (name.endsWith('.css')) return hoverOnly(source.replace(/\/\*[\s\S]*?\*\//g, '')).replace(/^\s+/gm, '');
   return ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, verbatimModuleSyntax: true, removeComments: true, newLine: ts.NewLineKind.LineFeed } }).outputText;
 };
 const files = await readdir(out, { recursive: true });
