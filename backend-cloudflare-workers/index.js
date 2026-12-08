@@ -20,7 +20,8 @@ import { configured, identityOf, supabase } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // 로그인 뒤 돌아갈 자리. 받은 주소로 그대로 보내면 남의 사이트로 넘기는 통로가 된다
-const NEXT = ['/try/', '/account/', '/account/#url-scan', '/pricing/'];
+// 로그인 뒤에 돌아갈 수 있는 길. 영어 화면(/en)에서 시작했으면 영어 화면으로 돌아간다
+const NEXT = ['/try/', '/account/', '/account/#url-scan', '/pricing/'].flatMap((path) => [path, `/en${path}`]);
 
 const headersWith = (fields, cookies) => {
   const headers = new Headers(fields);
@@ -99,10 +100,12 @@ const callback = async (request, url, db) => {
   const [verifier, next] = (parseCookies(request.headers.get('cookie'))[COOKIE.pkce] ?? '').split('|');
   const back = NEXT.includes(next) ? next : '/try/';
   const forget = cookie(COOKIE.pkce, '', 0);
-  const failed = back === '/account/#url-scan' ? '/account/?login=failed#url-scan' : '/account/?login=failed';
+  // 실패 안내도 로그인을 시작한 화면의 언어로 돌려보낸다
+  const home = back.startsWith('/en/') ? '/en' : '';
+  const failed = `${home}/account/?login=failed${back.endsWith('#url-scan') ? '#url-scan' : ''}`;
   const code = url.searchParams.get('code');
   // 다른 계정에 이미 이어진 제공자를 이으려 하면 제공자에서 돌아올 때 오류가 실려 온다
-  if (!code || !verifier) return redirect(url.searchParams.get('error_code') === 'identity_already_exists' ? '/account/?link=taken' : failed, [forget]);
+  if (!code || !verifier) return redirect(url.searchParams.get('error_code') === 'identity_already_exists' ? `${home}/account/?link=taken` : failed, [forget]);
   const res = await db.exchangeCode(code, verifier).catch(() => null);
   const tokens = res?.ok ? await res.json().catch(() => null) : null;
   const cookies = sessionCookies(tokens);

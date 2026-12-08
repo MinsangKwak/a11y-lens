@@ -2,6 +2,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { collectForms } from '../../frontend-vanilla-js/try/form-review.js';
+import { portable } from '../../frontend-vanilla-js/lib/i18n.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
@@ -10,7 +11,7 @@ test.after(() => browser.close());
 const review = (page) => page.evaluate((source) => {
   const collect = new Function('return (' + source + ')')();
   return collect(document);
-}, collectForms.toString());
+}, portable(collectForms));
 
 test('폼 검토는 연결된 이름과 설명, 필수·오류 표시를 찾고 입력 내용은 읽지 않는다', async () => {
   const page = await browser.newPage();

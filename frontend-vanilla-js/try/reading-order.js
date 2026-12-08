@@ -1,16 +1,17 @@
 'use strict';
+import { t } from '../lib/i18n.js';
 // 검사 프레임에서 단독으로 실행한다. 스크린리더가 문서를 처음부터 읽을 때 만나는 순서를 글로 옮긴다.
 // 실제 발화는 스크린리더와 브라우저마다 다르다. 여기는 DOM 순서와 역할·이름만 보여 준다.
 export function collectReadingOrder(doc) {
-  const section = { title: '읽기 순서 미리보기', total: 0, items: [] };
+  const section = { title: t('읽기 순서 미리보기'), total: 0, items: [] };
   const win = doc.defaultView;
   if (!win || !doc.body) return section;
   const limit = 80;
   const clean = (value) => (value || '').replace(/\s+/g, ' ').trim();
   const cut = (value) => (value.length > 120 ? value.slice(0, 119) + '…' : value);
-  const landmarks = { nav: '탐색 영역', main: '본문 영역', aside: '보조 영역', header: '머리말 영역', footer: '바닥글 영역', search: '검색 영역' };
-  const roleNames = { navigation: '탐색 영역', main: '본문 영역', complementary: '보조 영역', banner: '머리말 영역', contentinfo: '바닥글 영역', search: '검색 영역', button: '버튼', link: '링크', heading: '제목', img: '이미지', checkbox: '체크박스', radio: '라디오 버튼', tab: '탭', switch: '스위치', textbox: '입력란', dialog: '대화상자', alert: '알림' };
-  const inputTypes = { checkbox: '체크박스', radio: '라디오 버튼', submit: '버튼', button: '버튼', reset: '버튼', image: '이미지 버튼', range: '슬라이더', file: '파일 선택', search: '검색 입력란', password: '비밀번호 입력란' };
+  const landmarks = { nav: t('탐색 영역'), main: t('본문 영역'), aside: t('보조 영역'), header: t('머리말 영역'), footer: t('바닥글 영역'), search: t('검색 영역') };
+  const roleNames = { navigation: t('탐색 영역'), main: t('본문 영역'), complementary: t('보조 영역'), banner: t('머리말 영역'), contentinfo: t('바닥글 영역'), search: t('검색 영역'), button: t('버튼'), link: t('링크'), heading: t('제목'), img: t('이미지'), checkbox: t('체크박스'), radio: t('라디오 버튼'), tab: t('탭'), switch: t('스위치'), textbox: t('입력란'), dialog: t('대화상자'), alert: t('알림') };
+  const inputTypes = { checkbox: t('체크박스'), radio: t('라디오 버튼'), submit: t('버튼'), button: t('버튼'), reset: t('버튼'), image: t('이미지 버튼'), range: t('슬라이더'), file: t('파일 선택'), search: t('검색 입력란'), password: t('비밀번호 입력란') };
   const positions = new WeakMap();
   const selectorOf = (element) => {
     const path = [];
@@ -65,7 +66,7 @@ export function collectReadingOrder(doc) {
   // 글자 조각은 가까운 블록 요소 단위로 묶는다. 한 문단이 낱말마다 쪼개지지 않게 한다
   let run = null;
   const flush = () => {
-    if (run && run.text) add(run.block, run.text, '글');
+    if (run && run.text) add(run.block, run.text, t('글'));
     run = null;
   };
   const blockOf = (node) => {
@@ -87,49 +88,49 @@ export function collectReadingOrder(doc) {
     if (/^h[1-6]$/.test(tag) || role === 'heading') {
       flush();
       const level = node.getAttribute('aria-level') || (/^h[1-6]$/.test(tag) ? tag.slice(1) : '');
-      add(node, nameOf(node) || '이름 없는 제목', '제목' + (level ? ' ' + level + '단계' : ''));
+      add(node, nameOf(node) || t('이름 없는 제목'), t('제목{0}', { 0: level ? t(' {level}단계', { level }) : '' }));
       skipInside(node);
     } else if (tag === 'img' || role === 'img') {
       const alt = tag === 'img' ? node.getAttribute('alt') : null;
       if (alt === '' && !refText(node) && !node.getAttribute('aria-label')) continue;
       flush();
       const name = refText(node) || clean(node.getAttribute('aria-label')) || clean(alt) || clean(node.getAttribute('title'));
-      add(node, name || '이름 없는 이미지', name ? '이미지' : '이미지 · 대체 텍스트 없음');
+      add(node, name || t('이름 없는 이미지'), name ? t('이미지') : t('이미지 · 대체 텍스트 없음'));
       skipInside(node);
     } else if (tag === 'a' && node.hasAttribute('href') || role === 'link') {
       flush();
-      add(node, nameOf(node) || '이름 없는 링크', '링크');
+      add(node, nameOf(node) || t('이름 없는 링크'), t('링크'));
       skipInside(node);
     } else if (tag === 'button' || tag === 'summary' || role === 'button' || role === 'tab' || role === 'switch' || role === 'checkbox' || role === 'radio') {
       flush();
-      add(node, nameOf(node) || '이름 없는 ' + (roleNames[role] || '버튼'), roleNames[role] || (tag === 'summary' ? '펼침 버튼' : '버튼'));
+      add(node, nameOf(node) || t('이름 없는 {0}', { 0: roleNames[role] || t('버튼') }), roleNames[role] || (tag === 'summary' ? t('펼침 버튼') : t('버튼')));
       skipInside(node);
     } else if (tag === 'input' || tag === 'select' || tag === 'textarea') {
       if (node.type === 'hidden') continue;
       flush();
-      const kind = tag === 'select' ? '선택 목록' : tag === 'textarea' ? '여러 줄 입력란' : inputTypes[node.type] || '입력란';
+      const kind = tag === 'select' ? t('선택 목록') : tag === 'textarea' ? t('여러 줄 입력란') : inputTypes[node.type] || t('입력란');
       const states = [kind];
-      if (node.required || node.getAttribute('aria-required') === 'true') states.push('필수');
-      if (node.disabled) states.push('사용 불가');
-      add(node, nameOf(node) || clean(node.getAttribute('placeholder')) || '이름 없는 ' + kind, states.join(' · '));
+      if (node.required || node.getAttribute('aria-required') === 'true') states.push(t('필수'));
+      if (node.disabled) states.push(t('사용 불가'));
+      add(node, nameOf(node) || clean(node.getAttribute('placeholder')) || t('이름 없는 {kind}', { kind }), states.join(' · '));
       skipInside(node);
     } else if (tag === 'ul' || tag === 'ol' || role === 'list') {
       flush();
       const count = [...node.children].filter((child) => child.localName === 'li' || child.getAttribute('role') === 'listitem').length;
-      add(node, '항목 ' + count + '개', '목록 시작');
+      add(node, t('항목 {count}개', { count }), t('목록 시작'));
     } else if (tag === 'table' || role === 'table' || role === 'grid') {
       flush();
       const caption = clean(node.querySelector(':scope > caption')?.textContent) || refText(node) || clean(node.getAttribute('aria-label'));
-      add(node, caption || '이름 없는 표', '표 · ' + node.querySelectorAll('tr').length + '행');
+      add(node, caption || t('이름 없는 표'), t('표 · {length}행', { length: node.querySelectorAll('tr').length }));
     } else if (tag === 'iframe') {
       flush();
-      add(node, clean(node.getAttribute('title')) || '이름 없는 프레임', '프레임 · 안쪽 문서는 따로 확인');
-    } else if (landmarks[tag] || (roleNames[role] && roleNames[role].endsWith('영역'))) {
+      add(node, clean(node.getAttribute('title')) || t('이름 없는 프레임'), t('프레임 · 안쪽 문서는 따로 확인'));
+    } else if (landmarks[tag] || (roleNames[role] && roleNames[role].endsWith(t('영역')))) {
       // 구획 안의 header · footer 는 랜드마크가 아니다
       if ((tag === 'header' || tag === 'footer') && !role && node.closest('article, aside, main, nav, section')) continue;
       flush();
       const name = refText(node) || clean(node.getAttribute('aria-label'));
-      add(node, name || roleNames[role] || landmarks[tag], '랜드마크' + (name ? ' · ' + (roleNames[role] || landmarks[tag]) : ''));
+      add(node, name || roleNames[role] || landmarks[tag], t('랜드마크{0}', { 0: name ? ' · ' + (roleNames[role] || landmarks[tag]) : '' }));
     }
   }
   flush();

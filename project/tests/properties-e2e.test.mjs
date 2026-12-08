@@ -55,7 +55,7 @@ test('모든 화면은 언어 · 제목 · CSP 를 갖고, 인라인 스크립�
     for (const page of pagesOf(build)) {
       const html = readFileSync(page, 'utf8');
       const where = `${build}: ${page.slice(join(dist, build).length)}`;
-      assert.match(html, /<html lang="ko"/, where);
+      assert.ok(html.includes(`<html lang="${/[/\\]en[/\\]/.test(page.slice(join(dist, build).length)) ? 'en' : 'ko'}"`), where);
       assert.match(html, /<title>[^<]+<\/title>/, where);
       assert.match(html, /http-equiv="Content-Security-Policy"/, where);
       // 구조화 데이터(JSON-LD)는 실행되지 않는다. 그 밖의 script 는 전부 파일을 불러온다

@@ -1,7 +1,8 @@
 'use strict';
+import { t } from '../lib/i18n.js';
 // 검사한 문서에서 표 자체의 구조만 수집한다. 셀의 데이터와 입력값은 읽지 않는다.
 export function collectTables(doc) {
-  const result = { title: '데이터 표 구조', total: 0, items: [] };
+  const result = { title: t('데이터 표 구조'), total: 0, items: [] };
   if (!doc.body) return result;
   const tableSelector = 'table,[role="table" i],[role="grid" i],[role="treegrid" i]';
   const cellSelector = 'th,td,[role="cell" i],[role="gridcell" i],[role="rowheader" i],[role="columnheader" i]';
@@ -87,7 +88,7 @@ export function collectTables(doc) {
   }
   for (const [table, s] of sections) {
     const role = roleOf(table);
-    const details = [role === 'none' || role === 'presentation' ? '레이아웃 용도 선언 (role=' + role + ')' : role ? 'role=' + role : 'HTML 표'];
+    const details = [role === 'none' || role === 'presentation' ? t('레이아웃 용도 선언 (role={role})', { role }) : role ? 'role=' + role : t('HTML 표')];
     const caption = table.localName === 'table' ? table.caption : null;
     const captionText = nameText(caption);
     const refs = normalize(table.getAttribute('aria-labelledby')).split(' ').filter(Boolean);
@@ -104,23 +105,23 @@ export function collectTables(doc) {
       }
     }
     let label = brief(linked.join(' '));
-    if (protectedName) label = '셀 또는 입력 요소를 참조한 이름';
+    if (protectedName) label = t('셀 또는 입력 요소를 참조한 이름');
     const aria = brief(normalize(table.getAttribute('aria-label')));
     const title = brief(normalize(table.getAttribute('title')));
-    if (refs.length) details.push('aria-labelledby' + (missing ? ' 연결 확인 필요' : ' 참조'));
+    if (refs.length) details.push('aria-labelledby' + (missing ? t(' 연결 확인 필요') : t(' 참조')));
     if (!label && aria) { label = aria; details.push('aria-label'); }
     if (!label) label = captionText;
     if (!label && title) { label = title; details.push('title'); }
-    if (table.localName === 'table') details.push(caption ? (captionText ? 'caption 있음' : '빈 caption') : 'caption 없음');
-    details.push('문서 행 ' + s.rows + '개', '셀 ' + s.cells + '개 (헤더 포함)', 'th ' + s.th + '개');
-    if (s.scoped) details.push('scope 지정 ' + s.scoped + '개');
-    if (s.unscoped) details.push('scope 미지정 ' + s.unscoped + '개');
-    if (s.badScope) details.push('scope 값 확인 ' + s.badScope + '개');
-    if (s.roleHeaders) details.push('ARIA 헤더 ' + s.roleHeaders + '개');
-    if (s.mapped) details.push('headers 연결 표기 ' + s.mapped + '개 셀');
-    if (s.unresolved) details.push('headers 연결 확인 필요 ' + s.unresolved + '개 셀');
-    if (s.spans) details.push('행·열 범위 속성 ' + s.spans + '개 셀');
-    result.items.push({ label: label || '이름을 확인할 표', detail: details.join(' · '), selector: pathOf(table) });
+    if (table.localName === 'table') details.push(caption ? (captionText ? t('caption 있음') : t('빈 caption')) : t('caption 없음'));
+    details.push(t('문서 행 {rows}개', { rows: s.rows }), t('셀 {cells}개 (헤더 포함)', { cells: s.cells }), t('th {th}개', { th: s.th }));
+    if (s.scoped) details.push(t('scope 지정 {scoped}개', { scoped: s.scoped }));
+    if (s.unscoped) details.push(t('scope 미지정 {unscoped}개', { unscoped: s.unscoped }));
+    if (s.badScope) details.push(t('scope 값 확인 {badScope}개', { badScope: s.badScope }));
+    if (s.roleHeaders) details.push(t('ARIA 헤더 {roleHeaders}개', { roleHeaders: s.roleHeaders }));
+    if (s.mapped) details.push(t('headers 연결 표기 {mapped}개 셀', { mapped: s.mapped }));
+    if (s.unresolved) details.push(t('headers 연결 확인 필요 {unresolved}개 셀', { unresolved: s.unresolved }));
+    if (s.spans) details.push(t('행·열 범위 속성 {spans}개 셀', { spans: s.spans }));
+    result.items.push({ label: label || t('이름을 확인할 표'), detail: details.join(' · '), selector: pathOf(table) });
   }
   return result;
 }

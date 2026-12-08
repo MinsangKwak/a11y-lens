@@ -4,7 +4,9 @@
 // IP · 쿠키 · 브라우저 정보는 읽지 않고 보내지 않는다. 받는 값의 최종 확인은 DB 함수가 한다(backend-cloudflare-workers/supabase/web-admin.sql)
 
 // 세는 화면. wrangler.jsonc 의 run_worker_first 와 같아야 Worker 가 이 요청을 받는다(project/tests/visits.test.mjs 가 대조한다)
-export const PAGES = ['/', '/try/', '/contrast/', '/checklist/', '/reference/', '/first-click/', '/history/', '/guide/', '/about/', '/pricing/', '/account/', '/privacy/', '/terms/', '/developers/', '/board/', '/report/', '/shared/', '/demo/', '/changelog/'];
+// 한국어 화면의 길. 영어 화면은 같은 길 앞에 /en 이 붙는다
+const KOREAN = ['/', '/try/', '/contrast/', '/checklist/', '/reference/', '/first-click/', '/history/', '/guide/', '/about/', '/pricing/', '/account/', '/privacy/', '/terms/', '/developers/', '/board/', '/report/', '/shared/', '/demo/', '/changelog/'];
+export const PAGES = [...KOREAN, ...KOREAN.map((path) => `/en${path}`)];
 
 const FROM = /^[a-z0-9-]{1,24}$/;
 const HOST = /^[a-z0-9.-]{1,70}$/;

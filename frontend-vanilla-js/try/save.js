@@ -4,6 +4,7 @@
 import { $, askInDialog } from '/lib/dom.js';
 import { agree, fileState, saveFile } from '/lib/api.js';
 import { sizeText } from '/lib/limits.js';
+import { t } from '/lib/i18n.js';
 
 const box = $('save-box');
 const toggle = $('save-on');
@@ -21,35 +22,35 @@ const askConsent = () => {
   return askInDialog(dialog, $('save-consent-yes'), $('save-consent-no'), $('save-consent-title'));
 };
 
-const usage = () => `저장 용량 ${sizeText(state.usedBytes)} / ${sizeText(state.storageBytes)} · 원본 한 개는 ${sizeText(state.fileBytes)} 까지`;
+const usage = () => t('저장 용량 {0} / {1} · 원본 한 개는 {2} 까지', { 0: sizeText(state.usedBytes), 1: sizeText(state.storageBytes), 2: sizeText(state.fileBytes) });
 
 toggle.addEventListener('change', async () => {
   if (!toggle.checked) {
-    note.textContent = '저장하지 않습니다. 넣은 파일은 이 브라우저 안에서만 읽습니다.';
+    note.textContent = t('저장하지 않습니다. 넣은 파일은 이 브라우저 안에서만 읽습니다.');
     return;
   }
   if (!state.consent) {
     if (!(await askConsent()) || !(await agree(me.files.consentVersion))) {
       toggle.checked = false;
-      note.textContent = '동의하지 않아 저장하지 않습니다. 검사는 지금처럼 이 브라우저 안에서만 합니다.';
+      note.textContent = t('동의하지 않아 저장하지 않습니다. 검사는 지금처럼 이 브라우저 안에서만 합니다.');
       toggle.focus();
       return;
     }
     state.consent = true;
   }
-  note.textContent = `검사를 마치면 결과 요약과 원본을 계정에 저장합니다. ${usage()}`;
+  note.textContent = t('검사를 마치면 결과 요약과 원본을 계정에 저장합니다. {0}', { 0: usage() });
   toggle.focus();
 });
 
 const WHY = {
-  size: (bytes) => `원본이 ${sizeText(bytes)} 로 한 개 한도 ${sizeText(state.fileBytes)} 를 넘어 요약만 저장했습니다.`,
-  storage: () => '저장 용량이 모자라 요약만 저장했습니다. 내 계정에서 오래된 기록을 지우면 원본도 저장할 수 있습니다.',
-  full: () => '서버의 저장 공간이 모자라 요약만 저장했습니다.',
+  size: (bytes) => t('원본이 {0} 로 한 개 한도 {1} 를 넘어 요약만 저장했습니다.', { 0: sizeText(bytes), 1: sizeText(state.fileBytes) }),
+  storage: () => t('저장 용량이 모자라 요약만 저장했습니다. 내 계정에서 오래된 기록을 지우면 원본도 저장할 수 있습니다.'),
+  full: () => t('서버의 저장 공간이 모자라 요약만 저장했습니다.'),
 };
 const FAIL = {
-  login: '로그인이 끝나 저장하지 못했습니다. 다시 로그인해 주세요.',
-  consent: '저장 동의가 없어 저장하지 않았습니다.',
-  rate: '하루에 저장할 수 있는 건수를 넘어 저장하지 못했습니다.',
+  login: t('로그인이 끝나 저장하지 못했습니다. 다시 로그인해 주세요.'),
+  consent: t('저장 동의가 없어 저장하지 않았습니다.'),
+  rate: t('하루에 저장할 수 있는 건수를 넘어 저장하지 못했습니다.'),
 };
 
 const count = (reports, pick) => reports.reduce((n, r) => n + pick(r), 0);
@@ -58,7 +59,7 @@ const count = (reports, pick) => reports.reduce((n, r) => n + pick(r), 0);
 const save = async ({ kind, name, bytes, reports }) => {
   result.textContent = '';
   if (!toggle.checked || !state?.consent) return;
-  result.textContent = '검사 결과를 계정에 저장하는 중입니다…';
+  result.textContent = t('검사 결과를 계정에 저장하는 중입니다…');
   // 서버에는 수치만 보낸다. 걸린 자리의 선택자와 글귀는 이 창과 원본에만 있다
   const summary = {
     scanned: count(reports, (r) => r.scanned),
@@ -69,18 +70,18 @@ const save = async ({ kind, name, bytes, reports }) => {
     stylesApplied: count(reports, (r) => r.fetch?.stylesApplied ?? 0),
   };
   const saved = await saveFile({ kind, name, bytes, pages: reports.length, summary }, me.files.chunkBytes, (i, total) => {
-    result.textContent = `원본을 올리는 중입니다… (${i} / ${total})`;
+    result.textContent = t('원본을 올리는 중입니다… ({i} / {total})', { i, total });
   });
   if (!saved.ok) {
-    result.textContent = FAIL[saved.reason] ?? '저장하지 못했습니다. 검사 결과는 이 화면에 그대로 있습니다.';
+    result.textContent = FAIL[saved.reason] ?? t('저장하지 못했습니다. 검사 결과는 이 화면에 그대로 있습니다.');
     return;
   }
   if (saved.status) state = { ...state, ...saved.status };
-  if (!saved.store) result.textContent = `${WHY[saved.why]?.(bytes.length) ?? '요약만 저장했습니다.'} 내 계정에서 볼 수 있습니다.`;
-  else if (!saved.uploaded) result.textContent = '요약은 저장했지만 원본을 올리지 못했습니다. 내 계정에서 요약을 볼 수 있습니다.';
-  else result.textContent = `결과 요약과 원본(${sizeText(bytes.length)})을 계정에 저장했습니다. 내 계정에서 보고 내려받고 지울 수 있습니다.`;
+  if (!saved.store) result.textContent = t('{0} 내 계정에서 볼 수 있습니다.', { 0: WHY[saved.why]?.(bytes.length) ?? t('요약만 저장했습니다.') });
+  else if (!saved.uploaded) result.textContent = t('요약은 저장했지만 원본을 올리지 못했습니다. 내 계정에서 요약을 볼 수 있습니다.');
+  else result.textContent = t('결과 요약과 원본({0})을 계정에 저장했습니다. 내 계정에서 보고 내려받고 지울 수 있습니다.', { 0: sizeText(bytes.length) });
   const initialOnly = reports.filter((report) => report.coverage === 'initial-document-only').length;
-  if (initialOnly) result.textContent += ` ${initialOnly}개 화면은 초기 문서만 검사했습니다.`;
+  if (initialOnly) result.textContent += t(' {initialOnly}개 화면은 초기 문서만 검사했습니다.', { initialOnly });
 };
 
 export const init = async (account) => {
@@ -97,6 +98,6 @@ export const init = async (account) => {
     box.hidden = true;
     return null;
   }
-  note.textContent = `켜지 않으면 넣은 파일은 이 브라우저 안에서만 읽습니다. ${usage()}`;
+  note.textContent = t('켜지 않으면 넣은 파일은 이 브라우저 안에서만 읽습니다. {0}', { 0: usage() });
   return save;
 };

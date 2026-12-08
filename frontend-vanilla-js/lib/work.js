@@ -1,8 +1,9 @@
 'use strict';
 import { read, write, readSession, writeSession, KEYS, SESSION_KEYS } from './store.js';
 import { el, tag } from './dom.js';
+import { t, locale, localPath } from './i18n.js';
 
-const WORK_KINDS = { zip: 'ZIP 검사', html: 'HTML 검사', sample: '예제 검사', url: '주소 검사' };
+const WORK_KINDS = { zip: t('ZIP 검사'), html: t('HTML 검사'), sample: t('예제 검사'), url: t('주소 검사') };
 const MAX_RECENT = 12;
 const isReport = (report) => report?.tool === 'a11y-lens' && typeof report.source === 'string'
   && typeof report.options?.contrast?.minNormal === 'number' && typeof report.options?.contrast?.minLarge === 'number'
@@ -27,7 +28,7 @@ export const currentWork = () => {
 
 const displayName = (source, kind) => {
   if (kind === 'url') {
-    try { const url = new URL(source.includes('://') ? source : `https://${source}`); return url.host + url.pathname; } catch { return '주소 검사'; }
+    try { const url = new URL(source.includes('://') ? source : `https://${source}`); return url.host + url.pathname; } catch { return t('주소 검사'); }
   }
   return source.split(/[\\/]/).pop().slice(0, 180) || WORK_KINDS[kind];
 };
@@ -54,23 +55,23 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
   list.replaceChildren();
   for (const work of records) {
     const row = el('li', 'work-row');
-    row.append(el('span', 'work-symbol', work.kind === 'zip' ? 'ZIP' : work.kind === 'url' ? '주소' : work.kind === 'sample' ? '예제' : 'HTML'));
+    row.append(el('span', 'work-symbol', work.kind === 'zip' ? 'ZIP' : work.kind === 'url' ? t('주소') : work.kind === 'sample' ? t('예제') : 'HTML'));
     const main = el('div');
     main.append(el('span', 'work-name', work.name));
-    const at = new Date(work.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const status = work.status === 'limited' ? ' · 초기 문서만 검사됨' : work.status !== 'complete' ? ' · 검사 일부 실패' : '';
+    const at = new Date(work.at).toLocaleString(locale, { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const status = work.status === 'limited' ? t(' · 초기 문서만 검사됨') : work.status !== 'complete' ? t(' · 검사 일부 실패') : '';
     main.append(el('span', 'work-meta', `${WORK_KINDS[work.kind]} · ${at}${status}`));
     row.append(main);
     const counts = el('div', 'work-counts');
-    if (work.noContrastText) counts.append(tag('unknown', '명암비 측정 대상 없음'));
-    else if (work.contrast) counts.append(tag(work.fail || work.checkedContrast === false ? 'fail' : '', work.checkedContrast === false ? '명암비 실행 실패' : `명암비 미달 ${work.fail}`));
-    if (work.axe) counts.append(tag(work.issues || work.checkedAxe === false ? 'fail' : '', work.checkedAxe === false ? '규칙 실행 실패' : `규칙 위반 ${work.issues}`));
-    if (work.stylesMissing) counts.append(tag('unknown', `스타일 미반영 ${work.stylesMissing}`));
-    counts.append(tag(work.review ? 'unknown' : '', `직접 확인 ${work.review}`));
+    if (work.noContrastText) counts.append(tag('unknown', t('명암비 측정 대상 없음')));
+    else if (work.contrast) counts.append(tag(work.fail || work.checkedContrast === false ? 'fail' : '', work.checkedContrast === false ? t('명암비 실행 실패') : t('명암비 미달 {fail}', { fail: work.fail })));
+    if (work.axe) counts.append(tag(work.issues || work.checkedAxe === false ? 'fail' : '', work.checkedAxe === false ? t('규칙 실행 실패') : t('규칙 위반 {issues}', { issues: work.issues })));
+    if (work.stylesMissing) counts.append(tag('unknown', t('스타일 미반영 {stylesMissing}', { stylesMissing: work.stylesMissing })));
+    counts.append(tag(work.review ? 'unknown' : '', t('직접 확인 {review}', { review: work.review })));
     row.append(counts);
     const resume = activeId === work.id;
-    const link = el('a', 'work-open', resume ? '결과 이어보기' : '다시 검사');
-    link.href = resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`;
+    const link = el('a', 'work-open', resume ? t('결과 이어보기') : t('다시 검사'));
+    link.href = localPath(resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`);
     link.setAttribute('aria-label', `${link.textContent} · ${work.name}`);
     row.append(link);
     list.append(row);

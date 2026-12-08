@@ -1,4 +1,5 @@
 'use strict';
+import { t } from '../lib/i18n.js';
 // 프레임 안에서만 실행한다. 원본 사이트 대신 현재 검사한 문서의 계산된 배치를 읽는다.
 function createViewportProbe() {
   let sheet = null;
@@ -93,15 +94,15 @@ export function createViewportReview(host, getFrame) {
   const icon = node('span');
   icon.className = 'kms-accordion__icon';
   icon.setAttribute('aria-hidden', 'true');
-  summary.append(node('span', '화면 폭과 텍스트 간격 점검'), icon);
-  const note = node('p', '320px에서 내용을 양옆으로 밀어야 하는지, 간격을 넓혔을 때 글자가 잘리거나 겹치는지 미리보기에서 확인하세요.');
+  summary.append(node('span', t('화면 폭과 텍스트 간격 점검')), icon);
+  const note = node('p', t('320px에서 내용을 양옆으로 밀어야 하는지, 간격을 넓혔을 때 글자가 잘리거나 겹치는지 미리보기에서 확인하세요.'));
   const controls = node('div');
   controls.className = 'viewport-actions';
-  const narrow = button('화면 폭 320px');
-  const spacing = button('텍스트 간격 확대');
-  const measure = button('다시 측정');
-  const original = button('원래대로');
-  const values = node('p', '줄 높이 1.5배, 문단 뒤 2em, 자간 0.12em, 단어 간격 0.16em을 적용합니다.');
+  const narrow = button(t('화면 폭 320px'));
+  const spacing = button(t('텍스트 간격 확대'));
+  const measure = button(t('다시 측정'));
+  const original = button(t('원래대로'));
+  const values = node('p', t('줄 높이 1.5배, 문단 뒤 2em, 자간 0.12em, 단어 간격 0.16em을 적용합니다.'));
   values.className = 'hint';
   const status = node('p');
   status.setAttribute('role', 'status');
@@ -140,10 +141,10 @@ export function createViewportReview(host, getFrame) {
     const timer = setTimeout(() => {
       if (waiting?.id !== id) return;
       dropPending();
-      status.textContent = '미리보기의 크기를 측정하지 못했습니다. 원래대로 돌리거나 다시 측정하세요.';
+      status.textContent = t('미리보기의 크기를 측정하지 못했습니다. 원래대로 돌리거나 다시 측정하세요.');
     }, 3500);
     waiting = { id, frame, timer, restored };
-    status.textContent = '미리보기를 측정하고 있습니다.';
+    status.textContent = t('미리보기를 측정하고 있습니다.');
     send(frame, id, selectedSpacing);
   };
   window.addEventListener('message', (event) => {
@@ -154,18 +155,18 @@ export function createViewportReview(host, getFrame) {
     dropPending();
     const data = message.values;
     if (message.error || !data || !Number.isFinite(data.overflow) || !Array.isArray(data.examples)) {
-      status.textContent = '이 미리보기에서 측정값을 읽을 수 없습니다. 원래 화면에서 확인하세요.';
+      status.textContent = t('이 미리보기에서 측정값을 읽을 수 없습니다. 원래 화면에서 확인하세요.');
       return;
     }
     result = data;
-    const width = '미리보기 폭 ' + data.layoutWidth + 'px · 문서 너비 ' + data.documentWidth + 'px.';
-    const detail = data.overflow ? ' 문서가 가로로 ' + data.overflow + 'px 넘칩니다.' : ' 문서 전체의 가로 넘침은 없습니다.';
-    status.textContent = (restored ? '원래 너비와 간격을 복원했습니다. ' : '') + width + detail + (selectedSpacing ? ' 확대한 텍스트의 잘림과 겹침은 직접 확인하세요.' : '') + (data.snapshot ? ' 저장한 화면에는 원래 사이트의 반응형 스타일이 빠질 수 있습니다.' : '');
+    const width = t('미리보기 폭 {layoutWidth}px · 문서 너비 {documentWidth}px.', { layoutWidth: data.layoutWidth, documentWidth: data.documentWidth });
+    const detail = data.overflow ? t(' 문서가 가로로 {overflow}px 넘칩니다.', { overflow: data.overflow }) : t(' 문서 전체의 가로 넘침은 없습니다.');
+    status.textContent = (restored ? t('원래 너비와 간격을 복원했습니다. ') : '') + width + detail + (selectedSpacing ? t(' 확대한 텍스트의 잘림과 겹침은 직접 확인하세요.') : '') + (data.snapshot ? t(' 저장한 화면에는 원래 사이트의 반응형 스타일이 빠질 수 있습니다.') : '');
     for (const item of data.examples) {
-      const hint = item.twoDimensional ? ' · 두 방향으로 봐야 하는 자료인지 확인' : '';
-      examples.append(node('li', item.label + ' · 화면 경계에서 ' + item.extra + 'px' + hint));
+      const hint = item.twoDimensional ? t(' · 두 방향으로 봐야 하는 자료인지 확인') : '';
+      examples.append(node('li', t('{label} · 화면 경계에서 {extra}px{hint}', { label: item.label, extra: item.extra, hint })));
     }
-    if (data.truncated) examples.append(node('li', '대표 요소만 표시했습니다.'));
+    if (data.truncated) examples.append(node('li', t('대표 요소만 표시했습니다.')));
   });
   narrow.addEventListener('click', () => { selectedWidth = !selectedWidth; show(getFrame(), false); });
   spacing.addEventListener('click', () => { selectedSpacing = !selectedSpacing; show(getFrame(), false); });

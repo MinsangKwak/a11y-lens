@@ -1,4 +1,5 @@
 'use strict';
+import { t } from './i18n.js';
 // 페이지들이 함께 쓰는 DOM 도우미. 검사 대상의 글귀가 페이지에 해석되지 않게 전부 textContent 로 그린다
 
 export const $ = (id) => document.getElementById(id);
@@ -45,18 +46,18 @@ export const askInDialog = (dialog, yes, no, title) => new Promise((done) => {
 });
 
 // 클립보드 권한이 없는 환경(비보안 출처, 브라우저 설정)에서는 선택해 둔 글상자를 대신 보여 준다
-export const copyText = async (text, status, done = '복사했습니다.') => {
+export const copyText = async (text, status, done = t('복사했습니다.')) => {
   try {
     await navigator.clipboard.writeText(text);
     status.textContent = done;
     return true;
   } catch {
-    status.textContent = '자동 복사가 막혀 있습니다. 아래 글상자에서 직접 복사하세요.';
+    status.textContent = t('자동 복사가 막혀 있습니다. 아래 글상자에서 직접 복사하세요.');
     const box = el('textarea', 'kms-input kms-input--area kms-input--code fallback');
     box.readOnly = true;
     box.rows = Math.min(12, text.split('\n').length + 1);
     box.value = text;
-    box.setAttribute('aria-label', '복사할 내용');
+    box.setAttribute('aria-label', t('복사할 내용'));
     status.after(box);
     box.focus();
     box.select();

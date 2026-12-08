@@ -5,6 +5,7 @@ import { $, askInDialog, copyText } from '/lib/dom.js';
 import { agree, createShare } from '/lib/api.js';
 import { slimReport } from '/lib/share-shape.js';
 import { countsOf } from './report-export.js';
+import { t, locale, localPath } from '/lib/i18n.js';
 
 const dialog = $('share-consent');
 const status = $('share-status');
@@ -16,10 +17,10 @@ const askConsent = (me) => {
 };
 
 const FAIL = {
-  401: '로그인이 끝나 링크를 만들지 못했습니다. 다시 로그인해 주세요.',
-  403: '동의가 남지 않아 링크를 만들지 못했습니다.',
-  413: '결과가 너무 커서 공유할 수 없습니다. HTML 보고서를 받아 전달해 주세요.',
-  429: '공유 링크를 더 만들 수 없습니다. 내 계정에서 쓰지 않는 링크를 지운 뒤 다시 시도해 주세요.',
+  401: t('로그인이 끝나 링크를 만들지 못했습니다. 다시 로그인해 주세요.'),
+  403: t('동의가 남지 않아 링크를 만들지 못했습니다.'),
+  413: t('결과가 너무 커서 공유할 수 없습니다. HTML 보고서를 받아 전달해 주세요.'),
+  429: t('공유 링크를 더 만들 수 없습니다. 내 계정에서 쓰지 않는 링크를 지운 뒤 다시 시도해 주세요.'),
 };
 
 export const init = async (account, latest) => {
@@ -35,28 +36,28 @@ export const init = async (account, latest) => {
     $('share-link').value = '';
     $('share-badge').value = '';
     if (!(await askConsent(me))) {
-      status.textContent = '공유 링크를 만들지 않았습니다.';
+      status.textContent = t('공유 링크를 만들지 않았습니다.');
       button.focus();
       return;
     }
-    status.textContent = '공유 링크를 만드는 중입니다…';
+    status.textContent = t('공유 링크를 만드는 중입니다…');
     if (!(await agree(me.share.consentVersion).catch(() => false))) {
       status.textContent = FAIL[403];
       return;
     }
     const made = await createShare(slimReport(report), countsOf(report).score.score, Number($('share-days').value)).catch(() => null);
     if (!made?.ok) {
-      status.textContent = FAIL[made?.status] ?? '공유 링크를 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      status.textContent = FAIL[made?.status] ?? t('공유 링크를 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
       return;
     }
     // 링크의 값은 주소의 # 뒤에 둔다. 페이지 요청과 리퍼러에 실리지 않는다
-    $('share-link').value = `${location.origin}/shared/#t=${made.body.token}`;
-    $('share-badge').value = `[![a11y-lens 자동 검사 점수](${location.origin}/api/share/badge?id=${made.body.id})](${location.origin}/)`;
-    status.textContent = `공유 링크를 만들었습니다. ${new Date(made.body.expiresAt).toLocaleString('ko-KR')} 까지 열립니다. 이 주소는 지금만 볼 수 있으니 복사해 두세요.`;
+    $('share-link').value = `${location.origin}${localPath('/shared/')}#t=${made.body.token}`;
+    $('share-badge').value = t('[![a11y-lens 자동 검사 점수]({origin}/api/share/badge?id={id})]({origin}/)', { origin: location.origin, id: made.body.id });
+    status.textContent = t('공유 링크를 만들었습니다. {0} 까지 열립니다. 이 주소는 지금만 볼 수 있으니 복사해 두세요.', { 0: new Date(made.body.expiresAt).toLocaleString(locale) });
     $('share-link').focus();
     $('share-link').select();
   });
   $('share-copy').addEventListener('click', () => {
-    if ($('share-link').value) copyText($('share-link').value, status, '공유 주소를 복사했습니다.');
+    if ($('share-link').value) copyText($('share-link').value, status, t('공유 주소를 복사했습니다.'));
   });
 };

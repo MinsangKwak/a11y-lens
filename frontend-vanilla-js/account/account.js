@@ -4,12 +4,13 @@ import { $, el, copyText } from '/lib/dom.js';
 import { addWatch, createKey, deleteAccount, deleteFiles, deleteScans, deleteShares, fetchMe, fetchSource, fileState, history, keys, logout, removeWatches, revokeKey, shares, watches } from '/lib/api.js';
 import { changeText } from '/lib/remote.js';
 import { sizeText } from '/lib/limits.js';
+import { t, locale, localPath } from '/lib/i18n.js';
 
 const state = $('state');
 const fromUrlScan = location.hash === '#url-scan';
 $('close-login-tab').addEventListener('click', () => {
   window.close();
-  state.textContent = '처음 주소를 입력한 검사 탭으로 돌아가세요.';
+  state.textContent = t('처음 주소를 입력한 검사 탭으로 돌아가세요.');
 });
 const show = (id, on) => { $(id).hidden = !on; };
 
@@ -27,7 +28,7 @@ const confirmStep = (prefix, start, message, run) => {
     set(true);
   });
   $(`${prefix}-cancel`).addEventListener('click', () => {
-    status.textContent = '지우지 않았습니다.';
+    status.textContent = t('지우지 않았습니다.');
     set(false);
   });
   $(`${prefix}-confirm`).addEventListener('click', async () => {
@@ -43,11 +44,11 @@ const confirmStep = (prefix, start, message, run) => {
 };
 
 const resultOf = (s) => {
-  if (!s) return '검사를 마치지 못함';
-  const parts = s.scanned === 0 ? ['명암비 측정 대상 없음'] : [`텍스트 요소 ${s.scanned}개`, `명암비 미달 ${s.fail}`, `판단 불가 ${s.undeterminable}`];
-  parts.push(`규칙 위반 ${s.issues}`);
-  if (s.stylesFound > s.stylesApplied) parts.push(`스타일 ${s.stylesFound - s.stylesApplied}개 미반영`);
-  if (Number.isInteger(s.score)) parts.unshift(`${s.score}점`);
+  if (!s) return t('검사를 마치지 못함');
+  const parts = s.scanned === 0 ? [t('명암비 측정 대상 없음')] : [t('텍스트 요소 {scanned}개', { scanned: s.scanned }), t('명암비 미달 {fail}', { fail: s.fail }), t('판단 불가 {undeterminable}', { undeterminable: s.undeterminable })];
+  parts.push(t('규칙 위반 {issues}', { issues: s.issues }));
+  if (s.stylesFound > s.stylesApplied) parts.push(t('스타일 {0}개 미반영', { 0: s.stylesFound - s.stylesApplied }));
+  if (Number.isInteger(s.score)) parts.unshift(t('{score}점', { score: s.score }));
   return parts.join(' · ');
 };
 
@@ -57,19 +58,19 @@ const loadHistory = async () => {
   body.replaceChildren();
   for (const [index, scan] of scans.entries()) {
     const row = el('tr');
-    row.append(el('td', 'num', new Date(scan.at).toLocaleString('ko-KR')));
+    row.append(el('td', 'num', new Date(scan.at).toLocaleString(locale)));
     row.append(el('td', '', scan.host + scan.path));
     row.append(el('td', '', resultOf(scan.summary)));
     // 목록은 새 것부터다. 같은 주소의 바로 앞 기록(더 오래된 것 중 첫 줄)과 수치를 견준다
     const earlier = scans.slice(index + 1).find((other) => other.host === scan.host && other.path === scan.path && other.summary);
     row.append(el('td', '', changeText(earlier?.summary, scan.summary)));
     const watchCell = el('td');
-    const watch = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '재검사 목록에 추가');
+    const watch = el('button', 'kms-btn kms-btn--secondary kms-btn--small', t('재검사 목록에 추가'));
     watch.type = 'button';
-    watch.setAttribute('aria-label', `${scan.host}${scan.path} 재검사 목록에 추가`);
+    watch.setAttribute('aria-label', t('{host}{path} 재검사 목록에 추가', { host: scan.host, path: scan.path }));
     watch.addEventListener('click', async () => {
       const added = await addWatch(scan.host, scan.path).catch(() => null);
-      $('watch-status').textContent = added?.ok ? `${scan.host}${scan.path} 를 재검사 목록에 넣었습니다.` : added?.status === 429 ? '재검사 목록이 가득 찼습니다. 쓰지 않는 주소를 뺀 뒤 다시 넣어 주세요.' : '재검사 목록에 넣지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      $('watch-status').textContent = added?.ok ? t('{host}{path} 를 재검사 목록에 넣었습니다.', { host: scan.host, path: scan.path }) : added?.status === 429 ? t('재검사 목록이 가득 찼습니다. 쓰지 않는 주소를 뺀 뒤 다시 넣어 주세요.') : t('재검사 목록에 넣지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
       if (added?.ok) await loadWatches();
       $('watch-status').tabIndex = -1;
       $('watch-status').focus();
@@ -77,12 +78,12 @@ const loadHistory = async () => {
     watchCell.append(watch);
     row.append(watchCell);
     const cell = el('td');
-    const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '지우기');
+    const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', t('지우기'));
     button.type = 'button';
-    button.setAttribute('aria-label', `${scan.host}${scan.path} 기록 지우기`);
+    button.setAttribute('aria-label', t('{host}{path} 기록 지우기', { host: scan.host, path: scan.path }));
     button.addEventListener('click', async () => {
       const ok = await deleteScans(scan.id);
-      $('clear-status').textContent = ok ? '기록 한 건을 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      $('clear-status').textContent = ok ? t('기록 한 건을 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
       if (ok) await refresh();
     });
     cell.append(button);
@@ -106,19 +107,19 @@ const loadFiles = async (me) => {
   const status = $('fclear-status');
   for (const file of got.body.files) {
     const row = el('tr');
-    row.append(el('td', 'num', new Date(file.at).toLocaleString('ko-KR')));
-    row.append(el('td', '', `${file.name} · ${sizeText(file.bytes)}${file.kind === 'zip' ? ` · 화면 ${file.pages}개` : ''}`));
+    row.append(el('td', 'num', new Date(file.at).toLocaleString(locale)));
+    row.append(el('td', '', `${file.name} · ${sizeText(file.bytes)}${file.kind === 'zip' ? t(' · 화면 {pages}개', { pages: file.pages }) : ''}`));
     row.append(el('td', '', resultOf(file.summary)));
     const source = el('td');
     if (file.keep && file.sealed) {
-      const get = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '내려받기');
+      const get = el('button', 'kms-btn kms-btn--secondary kms-btn--small', t('내려받기'));
       get.type = 'button';
-      get.setAttribute('aria-label', `${file.name} 원본 내려받기`);
+      get.setAttribute('aria-label', t('{name} 원본 내려받기', { name: file.name }));
       get.addEventListener('click', async () => {
-        status.textContent = `${file.name} 원본을 받는 중입니다…`;
+        status.textContent = t('{name} 원본을 받는 중입니다…', { name: file.name });
         const blob = await fetchSource(file.id, file.bytes, me.files.chunkBytes).catch(() => null);
         if (!blob) {
-          status.textContent = '원본을 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+          status.textContent = t('원본을 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
           return;
         }
         // 받은 원본은 열지 않고 파일로만 내려 준다. 이 페이지에서 해석하지 않는다
@@ -127,21 +128,21 @@ const loadFiles = async (me) => {
         link.download = file.name;
         link.click();
         URL.revokeObjectURL(link.href);
-        status.textContent = `${file.name} 원본을 내려받았습니다.`;
+        status.textContent = t('{name} 원본을 내려받았습니다.', { name: file.name });
       });
       source.append(get);
     } else {
-      source.append(el('span', 'dim', '요약만 저장됨'));
+      source.append(el('span', 'dim', t('요약만 저장됨')));
     }
     row.append(source);
     const cell = el('td');
-    const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '지우기');
+    const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', t('지우기'));
     button.type = 'button';
-    button.setAttribute('aria-label', `${file.name} 기록 지우기`);
+    button.setAttribute('aria-label', t('{name} 기록 지우기', { name: file.name }));
     button.addEventListener('click', async () => {
       const ok = await deleteFiles(file.id);
       if (ok) await loadFiles(me);
-      status.textContent = ok ? '기록 한 건을 원본과 함께 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      status.textContent = ok ? t('기록 한 건을 원본과 함께 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
     });
     cell.append(button);
     row.append(cell);
@@ -181,12 +182,12 @@ const loadShares = async () => {
   if (!got?.ok) return;
   simpleRows('share-rows', 'shares-empty', got.body.shares, (row, s) => {
     const expired = Date.parse(s.expires_at) <= Date.now();
-    row.append(el('td', 'num', new Date(s.created_at).toLocaleString('ko-KR')), el('td', '', s.title), el('td', 'num', Number.isInteger(s.score) ? `${s.score}점` : '점수 없음'),
-      el('td', 'num', expired ? '기간이 지나 열리지 않음' : new Date(s.expires_at).toLocaleString('ko-KR')));
-    actionCell(row, '지우기', `${s.title} 공유 링크`, async () => {
+    row.append(el('td', 'num', new Date(s.created_at).toLocaleString(locale)), el('td', '', s.title), el('td', 'num', Number.isInteger(s.score) ? t('{score}점', { score: s.score }) : t('점수 없음')),
+      el('td', 'num', expired ? t('기간이 지나 열리지 않음') : new Date(s.expires_at).toLocaleString(locale)));
+    actionCell(row, t('지우기'), t('{title} 공유 링크', { title: s.title }), async () => {
       const ok = await deleteShares(s.id);
       if (ok) await loadShares();
-      $('sclear-status').textContent = ok ? '공유 링크 한 개를 지웠습니다. 그 주소는 더 열리지 않습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      $('sclear-status').textContent = ok ? t('공유 링크 한 개를 지웠습니다. 그 주소는 더 열리지 않습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
     });
   });
   $('sclear').disabled = got.body.shares.length === 0;
@@ -200,22 +201,22 @@ const loadWatches = async () => {
   $('watch-max').textContent = account?.watches?.max ?? 3;
   simpleRows('watch-rows', 'watch-empty', got.body.watches, (row, w) => {
     const due = !w.last_at || Date.now() - Date.parse(w.last_at) >= every;
-    const moved = Number.isInteger(w.prev_score) && Number.isInteger(w.last_score) ? ` (앞 검사 ${w.prev_score}점)` : '';
-    row.append(el('td', '', w.host + w.path), el('td', 'num', w.last_at ? new Date(w.last_at).toLocaleString('ko-KR') : '아직 없음'),
-      el('td', 'num', Number.isInteger(w.last_score) ? `${w.last_score}점${moved}` : '점수 없음'));
+    const moved = Number.isInteger(w.prev_score) && Number.isInteger(w.last_score) ? t(' (앞 검사 {prev_score}점)', { prev_score: w.prev_score }) : '';
+    row.append(el('td', '', w.host + w.path), el('td', 'num', w.last_at ? new Date(w.last_at).toLocaleString(locale) : t('아직 없음')),
+      el('td', 'num', Number.isInteger(w.last_score) ? t('{last_score}점{moved}', { last_score: w.last_score, moved }) : t('점수 없음')));
     const state = el('td');
     if (due) {
-      const again = el('a', '', '다시 검사할 때입니다');
-      again.href = `/try/?kind=url#url=${encodeURIComponent(`https://${w.host}${w.path}`)}`;
+      const again = el('a', '', t('다시 검사할 때입니다'));
+      again.href = `${localPath('/try/')}?kind=url#url=${encodeURIComponent(`https://${w.host}${w.path}`)}`;
       state.append(again);
     } else {
-      state.append(`${new Date(Date.parse(w.last_at) + every).toLocaleDateString('ko-KR')} 에 알림`);
+      state.append(t('{0} 에 알림', { 0: new Date(Date.parse(w.last_at) + every).toLocaleDateString(locale) }));
     }
     row.append(state);
-    actionCell(row, '빼기', `${w.host}${w.path} 재검사 목록에서`, async () => {
+    actionCell(row, t('빼기'), t('{host}{path} 재검사 목록에서', { host: w.host, path: w.path }), async () => {
       const ok = await removeWatches(w.id);
       if (ok) await loadWatches();
-      $('watch-status').textContent = ok ? '재검사 목록에서 뺐습니다.' : '빼지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      $('watch-status').textContent = ok ? t('재검사 목록에서 뺐습니다.') : t('빼지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
     });
   });
 };
@@ -227,15 +228,15 @@ const loadKeys = async () => {
   $('key-max').textContent = account?.api?.keys ?? 2;
   $('key-daily').textContent = got.body.daily;
   simpleRows('key-rows', 'keys-empty', got.body.keys, (row, k) => {
-    row.append(el('td', '', k.name), el('td', '', `${k.prefix}…`), el('td', 'num', `${k.today} / ${got.body.daily}`), el('td', 'num', k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString('ko-KR') : '사용 기록 없음'));
+    row.append(el('td', '', k.name), el('td', '', `${k.prefix}…`), el('td', 'num', `${k.today} / ${got.body.daily}`), el('td', 'num', k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString(locale) : t('사용 기록 없음')));
     if (k.revoked) {
-      row.append(el('td', 'dim', '꺼짐'));
+      row.append(el('td', 'dim', t('꺼짐')));
       return;
     }
-    actionCell(row, '끄기', `${k.name} 키`, async () => {
+    actionCell(row, t('끄기'), t('{name} 키', { name: k.name }), async () => {
       const ok = await revokeKey(k.id);
       if (ok) await loadKeys();
-      $('key-status').textContent = ok ? `${k.name} 키를 껐습니다. 이 키로는 더 부를 수 없습니다.` : '끄지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      $('key-status').textContent = ok ? t('{name} 키를 껐습니다. 이 키로는 더 부를 수 없습니다.', { name: k.name }) : t('끄지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
     });
   });
 };
@@ -244,29 +245,29 @@ $('key-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const name = $('key-name').value.trim();
   if (!name) {
-    $('key-status').textContent = '키 이름을 적어 주세요.';
+    $('key-status').textContent = t('키 이름을 적어 주세요.');
     $('key-name').focus();
     return;
   }
   const made = await createKey(name).catch(() => null);
   if (!made?.ok) {
-    $('key-status').textContent = made?.status === 429 ? '키를 더 만들 수 없습니다. 쓰지 않는 키를 끈 뒤 다시 만들어 주세요.' : '키를 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+    $('key-status').textContent = made?.status === 429 ? t('키를 더 만들 수 없습니다. 쓰지 않는 키를 끈 뒤 다시 만들어 주세요.') : t('키를 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
     return;
   }
   show('key-once', true);
   $('key-value').value = made.body.key;
   $('key-name').value = '';
-  $('key-status').textContent = '키를 만들었습니다. 이 화면을 벗어나면 다시 볼 수 없으니 지금 복사해 두세요.';
+  $('key-status').textContent = t('키를 만들었습니다. 이 화면을 벗어나면 다시 볼 수 없으니 지금 복사해 두세요.');
   await loadKeys();
   $('key-value').focus();
   $('key-value').select();
 });
-$('key-copy').addEventListener('click', () => copyText($('key-value').value, $('key-status'), '키를 복사했습니다.'));
+$('key-copy').addEventListener('click', () => copyText($('key-value').value, $('key-status'), t('키를 복사했습니다.')));
 
 const refresh = async () => {
   const me = await fetchMe().catch(() => null);
   if (!me?.configured) {
-    state.textContent = '계정 상태를 확인하지 못했습니다. 잠시 뒤 다시 열어 주세요.';
+    state.textContent = t('계정 상태를 확인하지 못했습니다. 잠시 뒤 다시 열어 주세요.');
     return;
   }
   const signedIn = Boolean(me.user);
@@ -278,74 +279,74 @@ const refresh = async () => {
   if (!signedIn) {
     show('saved', false);
     // 왜 로그인이 끝났는지 말하지 않으면 고장으로 읽힌다
-    if (me.displaced) state.textContent = '같은 계정으로 다른 곳에서 로그인해 이 브라우저의 로그인이 끝났습니다. 한 계정은 한 곳에서만 쓸 수 있습니다.';
-    else state.textContent = new URLSearchParams(location.search).get('login') === 'failed' ? '로그인을 마치지 못했습니다. 다시 시도해 주세요.' : '로그인하지 않았습니다.';
+    if (me.displaced) state.textContent = t('같은 계정으로 다른 곳에서 로그인해 이 브라우저의 로그인이 끝났습니다. 한 계정은 한 곳에서만 쓸 수 있습니다.');
+    else state.textContent = new URLSearchParams(location.search).get('login') === 'failed' ? t('로그인을 마치지 못했습니다. 다시 시도해 주세요.') : t('로그인하지 않았습니다.');
     const box = $('providers');
     box.replaceChildren();
     for (const p of me.providers) {
-      const a = el('a', 'kms-btn', `${p.label}로 로그인`);
-      a.href = `/api/auth/login?provider=${encodeURIComponent(p.id)}&next=${encodeURIComponent(fromUrlScan ? '/account/#url-scan' : '/account/')}`;
+      const a = el('a', 'kms-btn', t('{label}로 로그인', { label: t(p.label) }));
+      a.href = `/api/auth/login?provider=${encodeURIComponent(p.id)}&next=${encodeURIComponent(localPath(fromUrlScan ? '/account/#url-scan' : '/account/'))}`;
       box.append(a);
     }
-    if (!me.providers.length) box.append('로그인 제공자가 아직 설정되지 않았습니다.');
+    if (!me.providers.length) box.append(t('로그인 제공자가 아직 설정되지 않았습니다.'));
     return;
   }
   const s = me.status;
-  state.textContent = fromUrlScan ? '로그인했습니다. 처음 주소를 입력한 탭에서 검사를 계속하세요.' : '로그인했습니다.';
-  $('who').textContent = me.user.email ? `${me.user.email} · ${s.plan === 'free' ? '무료 플랜' : s.plan}` : s.plan === 'free' ? '무료 플랜' : s.plan;
+  state.textContent = fromUrlScan ? t('로그인했습니다. 처음 주소를 입력한 탭에서 검사를 계속하세요.') : t('로그인했습니다.');
+  $('who').textContent = me.user.email ? `${me.user.email} · ${s.plan === 'free' ? t('무료 플랜') : s.plan}` : s.plan === 'free' ? t('무료 플랜') : s.plan;
   $('m-used').textContent = `${s.used} / ${s.daily}`;
   $('m-stored').textContent = `${s.stored} / ${s.storedLimit}`;
-  $('m-bonus').textContent = `${s.bonus}회`;
+  $('m-bonus').textContent = t('{bonus}회', { bonus: s.bonus });
   // 이어진 제공자는 이름만, 아직 잇지 않은 제공자는 잇는 길을 보여 준다
   const list = $('linked');
   list.replaceChildren();
   for (const p of me.providers) {
     const item = el('li');
-    item.append(el('span', '', p.label));
+    item.append(el('span', '', t(p.label)));
     if (me.user.providers.includes(p.id)) {
-      item.append(el('span', 'dim', '연결됨'));
+      item.append(el('span', 'dim', t('연결됨')));
     } else {
-      const a = el('a', '', `${p.label} 연결하기`);
+      const a = el('a', '', t('{label} 연결하기', { label: t(p.label) }));
       a.href = `/api/auth/link?provider=${encodeURIComponent(p.id)}`;
       item.append(a);
     }
     list.append(item);
   }
   const why = new URLSearchParams(location.search).get('link');
-  if (why === 'taken') state.textContent = '그 로그인은 이미 다른 계정에 이어져 있습니다. 그 계정으로 로그인해 계정을 지운 뒤 다시 이어 주세요.';
-  if (why === 'failed') state.textContent = '로그인을 잇지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  if (why === 'taken') state.textContent = t('그 로그인은 이미 다른 계정에 이어져 있습니다. 그 계정으로 로그인해 계정을 지운 뒤 다시 이어 주세요.');
+  if (why === 'failed') state.textContent = t('로그인을 잇지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
   await loadHistory();
   await loadFiles(me);
   await Promise.all([loadShares(), loadWatches(), loadKeys()]);
 };
 
 $('logout').addEventListener('click', async () => {
-  state.textContent = (await logout()) ? '로그아웃했습니다.' : '로그아웃하지 못했습니다.';
+  state.textContent = (await logout()) ? t('로그아웃했습니다.') : t('로그아웃하지 못했습니다.');
   await refresh();
 });
 
-confirmStep('clear', $('clear'), '서버에 남은 검사 기록을 전부 지웁니다. 되돌릴 수 없고, 오늘 쓴 횟수는 돌아오지 않습니다.', async () => {
+confirmStep('clear', $('clear'), t('서버에 남은 검사 기록을 전부 지웁니다. 되돌릴 수 없고, 오늘 쓴 횟수는 돌아오지 않습니다.'), async () => {
   const ok = await deleteScans();
   if (ok) await refresh();
-  return ok ? '검사 기록을 전부 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  return ok ? t('검사 기록을 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
 });
 
-confirmStep('fclear', $('fclear'), '저장한 파일 검사의 기록과 원본을 전부 지웁니다. 되돌릴 수 없습니다.', async () => {
+confirmStep('fclear', $('fclear'), t('저장한 파일 검사의 기록과 원본을 전부 지웁니다. 되돌릴 수 없습니다.'), async () => {
   const ok = await deleteFiles();
   if (ok && account) await loadFiles(account);
-  return ok ? '파일 기록과 원본을 전부 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  return ok ? t('파일 기록과 원본을 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
 });
 
-confirmStep('sclear', $('sclear'), '공유 링크를 전부 지웁니다. 이미 전달한 주소도 더 열리지 않습니다.', async () => {
+confirmStep('sclear', $('sclear'), t('공유 링크를 전부 지웁니다. 이미 전달한 주소도 더 열리지 않습니다.'), async () => {
   const ok = await deleteShares();
   if (ok) await loadShares();
-  return ok ? '공유 링크를 전부 지웠습니다.' : '지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  return ok ? t('공유 링크를 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
 });
 
-confirmStep('leave', $('leave-start'), '계정과 이 계정에 연결된 모든 검사 기록 및 원본 파일을 지웁니다. 이전에 저장한 기록도 함께 삭제되며 복구할 수 없습니다.', async () => {
+confirmStep('leave', $('leave-start'), t('계정과 이 계정에 연결된 모든 검사 기록 및 원본 파일을 지웁니다. 이전에 저장한 기록도 함께 삭제되며 복구할 수 없습니다.'), async () => {
   const ok = await deleteAccount();
   if (ok) await refresh();
-  return ok ? '계정을 지웠습니다.' : '계정을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  return ok ? t('계정을 지웠습니다.') : t('계정을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
 });
 
 refresh();

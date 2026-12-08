@@ -4,6 +4,7 @@
 // 그 대가로 완전한 구문 해석이 아니다. 놓치거나 잘못 셀 수 있는 자리는 "후보" 로 부르고 원문 위치를 함께 보여 준다
 
 import { LIMITS, sizeText } from './limits.js';
+import { t } from './i18n.js';
 
 export { LIMITS, sizeText };
 
@@ -122,15 +123,15 @@ const classifyOpen = (args) => {
   const target = args[1];
   const name = literal(target);
   const features = literal(args[2]) ?? '';
-  if (name !== undefined && ['_self', '_parent', '_top'].includes(name.toLowerCase())) return '기존 창 이동 · window.open';
-  if (target && name === undefined) return '대상 확인 필요 · window.open';
-  if (/(?:^|,)\s*(?:width|height|popup)\b/i.test(features)) return '윈도우 팝업 요청';
-  return '창·탭 열기 요청';
+  if (name !== undefined && ['_self', '_parent', '_top'].includes(name.toLowerCase())) return t('기존 창 이동 · window.open');
+  if (target && name === undefined) return t('대상 확인 필요 · window.open');
+  if (/(?:^|,)\s*(?:width|height|popup)\b/i.test(features)) return t('윈도우 팝업 요청');
+  return t('창·탭 열기 요청');
 };
 
 const scanScript = (code, firstLine, path, record, warnings) => {
   const { masked, open } = mask(code);
-  if (open) warnings.push(`${path}:${firstLine} · 주석이나 문자열의 끝을 찾지 못해 그 뒤를 읽지 않았습니다.`);
+  if (open) warnings.push(t('{path}:{firstLine} · 주석이나 문자열의 끝을 찾지 못해 그 뒤를 읽지 않았습니다.', { path, firstLine }));
   const starts = lineStarts(code);
   // 근거는 호출이 시작된 줄의 앞부분부터 보여 준다. 어떤 요소에 대한 호출인지가 대개 그 앞에 있다
   // 압축된 한 줄짜리 코드에서는 줄 머리가 멀어서 60자까지만 거슬러 올라간다
@@ -147,11 +148,11 @@ const scanScript = (code, firstLine, path, record, warnings) => {
   }
   for (const m of masked.matchAll(/\.\s*showModal\s*\(/g)) {
     const { end } = callArgs(masked, code, m.index + m[0].length - 1);
-    record('레이어 열기 후보 · showModal', hit(m.index + 1, end));
+    record(t('레이어 열기 후보 · showModal'), hit(m.index + 1, end));
   }
   for (const m of masked.matchAll(/\.\s*modal\s*\(/g)) {
     const { args, end } = callArgs(masked, code, m.index + m[0].length - 1);
-    if (literal(args[0]) === 'show') record('레이어 열기 후보 · modal', hit(m.index + 1, end));
+    if (literal(args[0]) === 'show') record(t('레이어 열기 후보 · modal'), hit(m.index + 1, end));
   }
   // $(".help_layer").fadeIn() 처럼 레이어 이름의 요소를 드러내는 호출
   for (const m of masked.matchAll(/(?:\$|\bjQuery)\s*\(/g)) {
@@ -162,7 +163,7 @@ const scanScript = (code, firstLine, path, record, warnings) => {
     if (!rest) continue;
     const call = callArgs(masked, code, first.end + rest[0].length);
     const shows = rest[1] !== 'addClass' || /^(on|open|active|show|visible|is[-_]open)$/.test(literal(call.args[0]) ?? '');
-    if (shows) record('커스텀 레이어 표시 후보', hit(m.index, call.end));
+    if (shows) record(t('커스텀 레이어 표시 후보'), hit(m.index, call.end));
   }
 };
 
@@ -199,8 +200,8 @@ const scanHtml = (content, path, add, warnings, counter) => {
       counter.buttons += 1;
       for (const name of new Set(names)) add('classes', name, hit);
     }
-    if (tag === 'dialog' || role === 'dialog' || role === 'alertdialog') add('popups', '레이어 대화상자 마크업', hit);
-    else if (['div', 'section', 'aside'].includes(tag) && LAYER.test([attrs.get('id') || '', ...names].join(' '))) add('popups', '커스텀 레이어 마크업 후보', hit);
+    if (tag === 'dialog' || role === 'dialog' || role === 'alertdialog') add('popups', t('레이어 대화상자 마크업'), hit);
+    else if (['div', 'section', 'aside'].includes(tag) && LAYER.test([attrs.get('id') || '', ...names].join(' '))) add('popups', t('커스텀 레이어 마크업 후보'), hit);
 
     for (const [key, value] of attrs) {
       if (key.startsWith('on') && value) scanScript(value, attrLines.get(key), path, (name, h) => add('popups', name, h), warnings);
@@ -256,11 +257,11 @@ export const pickFiles = (files) => {
   // 한도를 넘어도 얼마나 넘었는지 보여 줄 수 있게 사용량은 늘 함께 돌려준다
   const usage = { count: candidates.length, bytes: total, skipped: files.length - candidates.length };
   const stop = (error) => ({ error, ...usage });
-  if (!candidates.length) return stop('분석할 HTML · HTM · JS · MJS · CJS 파일이 없습니다.');
-  if (candidates.length > LIMITS.files) return stop(`파일이 ${candidates.length}개입니다. 한 번에 ${LIMITS.files}개까지 분석합니다. 하위 폴더를 골라 주세요.`);
+  if (!candidates.length) return stop(t('분석할 HTML · HTM · JS · MJS · CJS 파일이 없습니다.'));
+  if (candidates.length > LIMITS.files) return stop(t('파일이 {length}개입니다. 한 번에 {files}개까지 분석합니다. 하위 폴더를 골라 주세요.', { length: candidates.length, files: LIMITS.files }));
   const big = candidates.find((f) => f.size > LIMITS.perFile);
-  if (big) return stop(`${big.path || big.name} 이 ${sizeText(big.size)} 입니다. 파일 하나는 ${sizeText(LIMITS.perFile)} 까지 읽습니다. 압축·번들된 파일은 빼 주세요.`);
-  if (total > LIMITS.total) return stop(`합계가 ${sizeText(total)} 입니다. ${sizeText(LIMITS.total)} 까지 분석합니다. 범위를 좁혀 주세요.`);
+  if (big) return stop(t('{0} 이 {1} 입니다. 파일 하나는 {2} 까지 읽습니다. 압축·번들된 파일은 빼 주세요.', { 0: big.path || big.name, 1: sizeText(big.size), 2: sizeText(LIMITS.perFile) }));
+  if (total > LIMITS.total) return stop(t('합계가 {0} 입니다. {1} 까지 분석합니다. 범위를 좁혀 주세요.', { 0: sizeText(total), 1: sizeText(LIMITS.total) }));
   return { files: candidates, ...usage };
 };
 

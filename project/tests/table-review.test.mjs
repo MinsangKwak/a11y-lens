@@ -2,6 +2,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { collectTables } from '../../frontend-vanilla-js/try/table-review.js';
+import { portable } from '../../frontend-vanilla-js/lib/i18n.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
@@ -19,7 +20,7 @@ const review = async (html) => {
       const result = examine(document);
       if (result.items.some((item) => document.querySelectorAll(item.selector).length !== 1)) throw new Error('선택자 불일치');
       return result;
-    }, collectTables.toString());
+    }, portable(collectTables));
   } finally {
     await page.close();
   }

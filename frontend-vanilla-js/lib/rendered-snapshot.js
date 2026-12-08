@@ -1,10 +1,11 @@
 'use strict';
+import { t } from './i18n.js';
 // 대상 탭에서 직접 호출할 수 있도록 이 함수 안에서만 문서를 만들고 직렬화한다.
 export function captureRenderedPage() {
   const limit = 2_000_000;
   const started = performance.now();
-  const tooLarge = () => new Error('화면이 너무 큽니다. 긴 목록이나 펼친 영역을 줄인 뒤 다시 저장해 주세요.');
-  if (!document.body) throw new Error('화면을 불러온 뒤 다시 시도해 주세요.');
+  const tooLarge = () => new Error(t('화면이 너무 큽니다. 긴 목록이나 펼친 영역을 줄인 뒤 다시 저장해 주세요.'));
+  if (!document.body) throw new Error(t('화면을 불러온 뒤 다시 시도해 주세요.'));
 
   const out = document.implementation.createHTMLDocument('');
   const meta = (attributes) => {
@@ -15,7 +16,7 @@ export function captureRenderedPage() {
   meta({ charset: 'utf-8' });
   meta({ 'http-equiv': 'Content-Security-Policy', content: "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
   meta({ name: 'a11y-lens-capture', content: 'rendered-v1' });
-  meta({ name: 'a11y-lens-capture-limits', content: '현재 DOM과 계산된 스타일. 외부 이미지·웹폰트, 가상 요소, Shadow DOM, 프레임 내부, 캔버스·벡터 도형, 입력값, 아직 불러오지 않은 콘텐츠는 제외.' });
+  meta({ name: 'a11y-lens-capture-limits', content: t('현재 DOM과 계산된 스타일. 외부 이미지·웹폰트, 가상 요소, Shadow DOM, 프레임 내부, 캔버스·벡터 도형, 입력값, 아직 불러오지 않은 콘텐츠는 제외.') });
   if (document.querySelector('head > title')) out.title = document.title;
   else out.head.querySelector('title').remove();
 

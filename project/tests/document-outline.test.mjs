@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { collectOutline } from '../../frontend-vanilla-js/try/document-outline.js';
+import { portable } from '../../frontend-vanilla-js/lib/i18n.js';
 
 const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await (pw.default ?? pw).chromium.launch({
@@ -20,7 +21,7 @@ async function examine(html) {
         if (document.querySelectorAll(selector).length !== 1) throw new Error('요소를 특정하지 못했습니다. ' + selector);
       }
       return result;
-    }, collectOutline.toString());
+    }, portable(collectOutline));
     return sections;
   } finally {
     await page.close();

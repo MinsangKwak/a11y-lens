@@ -5,6 +5,7 @@ import { $, el } from '/lib/dom.js';
 import { currentWork } from '/lib/work.js';
 import { readSession, SESSION_KEYS } from '/lib/store.js';
 import { reportModel, renderReportInto } from '/try/report-export.js';
+import { t } from '/lib/i18n.js';
 
 const work = currentWork();
 if (!work) {
@@ -30,17 +31,19 @@ if (!work) {
     $(input).addEventListener('input', apply);
     apply();
   };
+  // 제목 칸의 처음 값은 화면 파일에 한국어로 적혀 있다. 속성 value 는 빌드가 옮기지 않으므로 여기서 옮긴다
+  $('in-title').value = t($('in-title').value);
   bind('in-title', 'cover-title');
   bind('in-to', 'cover-to', 'row-to');
   bind('in-by', 'cover-by', 'row-by');
   bind('in-no', 'cover-no', 'row-no');
   $('in-title').addEventListener('input', () => {
     // 인쇄한 파일의 이름은 문서 제목에서 온다
-    document.title = `${$('in-title').value.trim() || '웹 접근성 자동 검사 보고서'} · ${model.source}`;
+    document.title = `${$('in-title').value.trim() || t('웹 접근성 자동 검사 보고서')} · ${model.source}`;
   });
   document.title = `${$('in-title').value} · ${model.source}`;
   $('print').addEventListener('click', () => {
-    $('print-status').textContent = '인쇄 창을 열었습니다. 대상에서 PDF로 저장을 고르세요.';
+    $('print-status').textContent = t('인쇄 창을 열었습니다. 대상에서 PDF로 저장을 고르세요.');
     window.print();
   });
   $('cover-form').hidden = false;

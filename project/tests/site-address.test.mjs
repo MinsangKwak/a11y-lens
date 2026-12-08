@@ -11,7 +11,8 @@ import { createWorld, ENV } from './fake-supabase.mjs';
 
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
 const origin = /"SITE_ORIGIN"\s*:\s*"([^"]*)"/.exec(await read('backend-cloudflare-workers/wrangler.jsonc'))[1];
-const PRIVATE = ['/account/', '/history/', '/board/', '/report/', '/shared/'];
+// 영어 화면(/en/…)도 같은 화면이면 같이 가린다
+const PRIVATE = ['/account/', '/history/', '/board/', '/report/', '/shared/'].flatMap((path) => [path, `/en${path}`]);
 const fileOf = (path) => `dist/site-account${path}index.html`;
 
 test('대표 주소는 https 이고 끝에 빗금이 없다', () => {
@@ -23,6 +24,9 @@ test('검색에 싣는 화면은 자기 주소를 canonical 과 링크 미리보
     const html = await read(fileOf(path));
     assert.ok(html.includes(`<link rel="canonical" href="${origin}${path}" />`), path);
     assert.ok(html.includes(`<meta property="og:url" content="${origin}${path}" />`), path);
+    // 같은 화면의 다른 언어 주소를 서로 알린다
+    const korean = path.replace(/^\/en\//, '/');
+    assert.ok(html.includes(`<link rel="alternate" hreflang="ko" href="${origin}${korean}" />`) && html.includes(`<link rel="alternate" hreflang="en" href="${origin}/en${korean}" />`), path);
     assert.ok(html.includes(`<meta property="og:image" content="${origin}/assets/share.png" />`), path);
     const title = /<title>([^<]*)<\/title>/.exec(html)[1];
     assert.ok(html.includes(`<meta property="og:title" content="${title}" />`), path);
@@ -32,7 +36,7 @@ test('검색에 싣는 화면은 자기 주소를 canonical 과 링크 미리보
 });
 
 test('본인 전용 화면과 운영 현황은 검색에 싣지 않는다', async () => {
-  for (const path of [...PRIVATE, '/admin/']) {
+  for (const path of [...PRIVATE, '/admin/', '/en/admin/']) {
     const html = await read(fileOf(path));
     assert.match(html, /<meta name="robots" content="noindex, nofollow" \/>/, path);
     assert.equal(html.includes('rel="canonical"'), false, path);
@@ -95,8 +99,10 @@ test('검색에 싣는 화면의 제목과 설명은 화면마다 다르고 길�
     const title = /<title>([^<]*)<\/title>/.exec(html)[1];
     const description = /<meta name="description" content="([^"]*)"/.exec(html)[1];
     assert.ok(title.endsWith('A11y Lens'), path);
-    assert.ok(title.length <= 45, `${path} ${title.length}`);
-    assert.ok(description.length >= 20 && description.length <= 110, `${path} ${description.length}`);
+    // 검색 결과는 너비로 자른다. 영어 글자는 한글보다 좁아 같은 너비에 더 들어간다
+    const english = path.startsWith('/en/');
+    assert.ok(title.length <= (english ? 60 : 45), `${path} ${title.length}`);
+    assert.ok(description.length >= 20 && description.length <= (english ? 160 : 110), `${path} ${description.length}`);
     assert.equal(seen.has(title), false, path);
     seen.set(title, path);
   }
