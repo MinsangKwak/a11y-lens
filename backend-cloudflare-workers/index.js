@@ -20,8 +20,8 @@ import { configured, identityOf, supabase } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // 로그인 뒤 돌아갈 자리. 받은 주소로 그대로 보내면 남의 사이트로 넘기는 통로가 된다
-// 로그인 뒤에 돌아갈 수 있는 길. 영어 화면(/en)에서 시작했으면 영어 화면으로 돌아간다
-const NEXT = ['/try/', '/account/', '/account/#url-scan', '/pricing/'].flatMap((path) => [path, `/en${path}`]);
+// 로그인 뒤에 돌아갈 수 있는 길. /en · /ko 아래의 화면에서 시작했으면 그 화면으로 돌아간다
+const NEXT = ['/try/', '/account/', '/account/#url-scan', '/pricing/'].flatMap((path) => [path, `/en${path}`, `/ko${path}`]);
 
 const headersWith = (fields, cookies) => {
   const headers = new Headers(fields);
@@ -101,7 +101,7 @@ const callback = async (request, url, db) => {
   const back = NEXT.includes(next) ? next : '/try/';
   const forget = cookie(COOKIE.pkce, '', 0);
   // 실패 안내도 로그인을 시작한 화면의 언어로 돌려보낸다
-  const home = back.startsWith('/en/') ? '/en' : '';
+  const home = /^\/(en|ko)\//.exec(back)?.[0].slice(0, -1) ?? '';
   const failed = `${home}/account/?login=failed${back.endsWith('#url-scan') ? '#url-scan' : ''}`;
   const code = url.searchParams.get('code');
   // 다른 계정에 이미 이어진 제공자를 이으려 하면 제공자에서 돌아올 때 오류가 실려 온다
@@ -582,11 +582,19 @@ const movedTo = (request, url, env) => {
   return target.origin + url.pathname + url.search;
 };
 
+// 처음 보이는 언어(SITE_LANG)의 화면은 / 아래에 있다. 그 언어의 이름을 단 옛 주소(/en/try/)로 오면 같은 화면으로 옮긴다
+const unprefixed = (request, url, env) => {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const first = env.SITE_LANG;
+  if (!first || !url.pathname.startsWith(`/${first}/`)) return null;
+  return url.pathname.slice(first.length + 1) + url.search;
+};
+
 // outbound 는 바깥(Supabase · DNS · 검사 대상)으로 나가는 fetch 다. 시험은 여기에 가짜를 끼운다.
 // waitUntil 은 응답을 보낸 뒤에도 끝까지 돌릴 일을 맡긴다(Workers 의 ctx.waitUntil)
 export const handle = async (request, env, { fetch: outbound = fetch, waitUntil } = {}) => {
   const url = new URL(request.url);
-  const moved = movedTo(request, url, env);
+  const moved = movedTo(request, url, env) ?? unprefixed(request, url, env);
   if (moved) return new Response(null, { status: 301, headers: { location: moved, 'cache-control': 'public, max-age=3600' } });
   const db = configured(env) ? supabase(env, outbound) : null;
   if (url.pathname.startsWith('/api/')) {

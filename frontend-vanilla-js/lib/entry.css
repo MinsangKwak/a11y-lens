@@ -11,6 +11,7 @@ html { scrollbar-gutter: stable; }
 .masthead-nav { margin-left: auto; }
 .masthead-links { align-items: center; flex-wrap: wrap; }
 .masthead-links a, .masthead summary { white-space: nowrap; }
+:lang(en) .masthead-links > li > a, :lang(en) .masthead-group > summary { padding-inline: var(--space-2); }
 .masthead-flyout { list-style: none; margin: 0; padding: 0; }
 .masthead details { margin: 0; }
 /* 펼치는 메뉴 이름은 옆의 링크(kms-nav a)와 같은 모양으로 그린다 */
@@ -41,6 +42,7 @@ html { scrollbar-gutter: stable; }
 }
 .masthead details[open] > summary::after { margin-top: var(--space-1); transform: rotate(225deg); }
 .masthead-group, .masthead-account { position: relative; }
+.masthead .lang-switch { flex: none; }
 /* 펼친 면은 유리 막대 안에 있어 뒤 배경을 다시 흐릴 수 없으므로 불투명한 면으로 띄운다 */
 .masthead details > .masthead-flyout {
   position: absolute;
@@ -181,6 +183,7 @@ html { scrollbar-gutter: stable; }
   .masthead-nav { order: 4; width: 100%; margin: 0; padding-bottom: var(--space-2); border-top: 1px solid var(--color-border); }
   .masthead-menu:not([open]) + .masthead-nav:not(:focus-within) { display: none; }
   .masthead-links { align-items: start; justify-content: flex-start; padding-top: var(--space-2); }
+  .masthead .lang-switch { order: 2; }
   .masthead .masthead-account { order: 2; }
   .masthead .masthead-account > .masthead-flyout { right: -3rem; }
 }

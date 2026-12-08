@@ -1,6 +1,7 @@
 'use strict';
 // i18n.test.mjs — 영어 화면이 지켜야 하는 성질. 한국어로 쓴 화면과 스크립트 문구가 번역 사전으로 빠짐없이 옮겨지는지 본다.
-// pnpm site:test 가 dist/site(로그인 끔)와 dist/site-account(로그인 켬)를 만든 뒤에 돈다
+// pnpm site:test 가 dist/site(로그인 끔) · dist/site-account(로그인 켬)를 한국어가 처음 보이는 배치로,
+// dist/site-english 를 운영과 같이 영어가 처음 보이는 배치로 만든 뒤에 돈다
 
 import { strict as assert } from 'node:assert';
 import test, { after } from 'node:test';
@@ -84,8 +85,10 @@ test('두 빌드의 화면마다 영어 화면이 있고, 서로를 다른 언�
       assert.match(en, /<link rel="modulepreload" href="\/locales\/en\.js"/, `${build} /en${path}`);
       if (path === '/404.html') continue;
       const here = path.replace(/index\.html$/, '');
-      assert.ok(ko.includes(`class="kms-btn kms-btn--outline kms-btn--small lang-switch" href="/en${here}" hreflang="en" lang="en">English</a>`), `${build} ${path} 의 언어 전환`);
-      assert.ok(en.includes(`lang-switch" href="${here}" hreflang="ko" lang="ko">한국어</a>`), `${build} /en${path} 의 언어 전환`);
+      // 두 언어의 주소를 나란히 두고 지금 언어에 표시를 한다
+      const item = (address, code, word, current) => `<a class="kms-segmented__item" href="${address}" hreflang="${code}" lang="${code}" aria-label="${word}"${current ? ' aria-current="true"' : ''}>${word.slice(0, 2)}</a>`;
+      assert.ok(ko.includes(item(here, 'ko', 'KO 한국어', true)) && ko.includes(item(`/en${here}`, 'en', 'EN English', false)), `${build} ${path} 의 언어 전환`);
+      assert.ok(en.includes(item(here, 'ko', 'KO 한국어', false)) && en.includes(item(`/en${here}`, 'en', 'EN English', true)), `${build} /en${path} 의 언어 전환`);
     }
     assert.equal(statSync(join(dist, 'locales', 'en.js')).isFile(), true);
     assert.throws(() => statSync(join(dist, 'locales', 'pages.en.json')), '화면 사전은 빌드만 쓰고 내보내지 않는다');
@@ -97,10 +100,13 @@ const browser = await (pw.default ?? pw).chromium.launch({ executablePath: proce
 const world = createWorld();
 const off = await serve({ root: join(root, 'dist', 'site') });
 const on = await serve({ root: join(root, 'dist', 'site-account'), env: ENV, fetch: world.fetch });
+// 운영과 같은 배치. 영어 화면이 / 아래에, 한국어 화면이 /ko/ 아래에 있다
+const english = await serve({ root: join(root, 'dist', 'site-english'), env: { ...ENV, SITE_LANG: 'en' }, fetch: world.fetch });
 after(async () => {
   await browser.close();
   off.server.close();
   on.server.close();
+  english.server.close();
 });
 
 // 화면에 보이는 글과 읽어 주는 속성에 남은 한글을 모은다. 언어 전환 링크(한국어)와 allow 로 넘긴 자리는 뺀다
@@ -112,7 +118,7 @@ const leftover = (page, allow = 'textarea') => page.evaluate((skip) => {
   }
   for (const element of document.querySelectorAll('*')) {
     for (const name of ['alt', 'aria-label', 'content', 'placeholder', 'title']) {
-      if (/[가-힣]/.test(element.getAttribute(name) ?? '') && !element.closest(skip)) found.push(`${name}=${element.getAttribute(name)}`);
+      if (/[가-힣]/.test(element.getAttribute(name) ?? '') && !element.closest(`.lang-switch, ${skip}`)) found.push(`${name}=${element.getAttribute(name)}`);
     }
   }
   return found;
@@ -170,14 +176,14 @@ test('언어 전환: 보던 자리를 지켜 옮기고, 영어를 고른 브라�
   const page = await context.newPage();
   const errors = watch(page);
   await page.goto(off.base + '/contrast/#fg=767676&bg=ffffff');
-  await page.click('.lang-switch');
+  await page.click('.lang-switch a[hreflang="en"]');
   await page.waitForURL(off.base + '/en/contrast/#fg=767676&bg=ffffff');
   assert.equal(await page.locator('#theme-toggle').textContent(), 'Color mode: System setting');
   // 고른 언어를 기억해, 밖에서 한국어 주소로 들어와도 영어 화면으로 옮긴다
   await page.goto(off.base + '/guide/?from=resume#records');
   await page.waitForURL(off.base + '/en/guide/?from=resume#records');
   // 한국어로 되돌리면 한국어 주소에 머문다
-  await page.click('.lang-switch');
+  await page.click('.lang-switch a[hreflang="ko"]');
   await page.waitForURL(off.base + '/guide/?from=resume#records');
   await page.goto(off.base + '/');
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'ko');
@@ -195,7 +201,7 @@ test('스크립트를 끈 브라우저에서도 언어 전환 링크로 영어 �
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(off.base + '/guide/');
-  await page.click('.lang-switch');
+  await page.click('.lang-switch a[hreflang="en"]');
   await page.waitForURL(off.base + '/en/guide/');
   assert.match(await page.locator('h1').innerText(), /^[^가-힣]+$/);
   await context.close();
@@ -219,5 +225,67 @@ test('영어 화면에서 로그인하면 영어 화면으로 돌아오고, 계�
   const failed = await context.request.get(on.base + '/api/auth/callback', { maxRedirects: 0 });
   assert.equal(failed.headers().location, '/en/account/?login=failed');
   assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('영어가 처음 보이는 배치: / 는 영어, /ko/ 는 한국어이고 서로를 언어별 주소로 알린다', async () => {
+  const dist = join(root, 'dist', 'site-english');
+  const home = readFileSync(join(dist, 'index.html'), 'utf8');
+  const korean = readFileSync(join(dist, 'ko', 'try', 'index.html'), 'utf8');
+  assert.match(home, /<html lang="en"/);
+  assert.match(korean, /<html lang="ko"/);
+  assert.throws(() => statSync(join(dist, 'en')), '영어 화면은 / 아래에만 있다');
+  const origin = /<link rel="canonical" href="(https:\/\/[^/"]+)\/" \/>/.exec(home)[1];
+  for (const line of [`<link rel="alternate" hreflang="en" href="${origin}/" />`, `<link rel="alternate" hreflang="ko" href="${origin}/ko/" />`, `<link rel="alternate" hreflang="x-default" href="${origin}/" />`]) assert.ok(home.includes(line), line);
+  assert.ok(korean.includes(`<link rel="canonical" href="${origin}/ko/try/" />`));
+  assert.ok(korean.includes('<a href="/ko/guide/">'), '한국어 화면의 링크는 한국어 화면으로 잇는다');
+  assert.equal(korean.includes('/locales/en.js'), false, '한국어 화면은 사전을 받지 않는다');
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  assert.ok(sitemap.includes(`<loc>${origin}/try/</loc>`) && sitemap.includes(`<loc>${origin}/ko/try/</loc>`));
+  assert.equal(sitemap.includes(`${origin}/en/`), false);
+  assert.ok(readFileSync(join(dist, 'robots.txt'), 'utf8').split('\n').includes('Disallow: /ko/account/'));
+});
+
+test('영어가 처음 보이는 배치: 처음 온 브라우저는 영어를 보고, 한국어를 고르면 다음부터 한국어 화면을 연다', async () => {
+  const context = await browser.newContext({ locale: 'ko-KR' });
+  const page = await context.newPage();
+  const errors = watch(page);
+  await page.goto(english.base + '/try/');
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+  assert.deepEqual(await leftover(page), []);
+  assert.equal(await page.locator('.lang-switch [aria-current]').innerText(), 'EN');
+  await page.click('.lang-switch a[hreflang="ko"]');
+  await page.waitForURL(english.base + '/ko/try/');
+  assert.equal(await page.locator('.lang-switch [aria-current]').innerText(), 'KO');
+  assert.equal(await page.locator('h1').innerText(), '검사 시작');
+  // 한국어 화면에서 스크립트가 보내는 길도 /ko/ 아래다
+  await page.click('#to-source');
+  await page.check('input[name="kind"][value="sample"]');
+  await page.click('#run');
+  await page.waitForFunction(() => document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 30000 });
+  assert.match(await page.locator('#step-next a[href*="/checklist/"]').getAttribute('href'), /^\/ko\/checklist\/#target=/);
+  // 고른 언어를 기억해 / 아래의 주소로 들어와도 한국어 화면으로 옮긴다
+  await page.goto(english.base + '/guide/#records');
+  await page.waitForURL(english.base + '/ko/guide/#records');
+  await page.click('.lang-switch a[hreflang="en"]');
+  await page.waitForURL(english.base + '/guide/#records');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('영어가 처음 보이는 배치: 옛 영어 주소(/en/…)는 같은 화면의 새 주소로 옮기고, 한국어 화면에서 한 로그인은 한국어 화면으로 돌아온다', async () => {
+  const context = await browser.newContext();
+  const moved = await context.request.get(english.base + '/en/try/?kind=zip', { maxRedirects: 0 });
+  assert.equal(moved.status(), 301);
+  assert.equal(moved.headers().location, '/try/?kind=zip');
+  assert.equal((await context.request.get(english.base + '/en/', { maxRedirects: 0 })).headers().location, '/');
+  const page = await context.newPage();
+  await page.goto(english.base + '/ko/account/');
+  await page.waitForSelector('#signed-out:not([hidden])');
+  const href = await page.locator('#providers a').first().getAttribute('href');
+  assert.match(href, /next=%2Fko%2Faccount%2F$/);
+  await context.request.get(english.base + href, { maxRedirects: 0 });
+  await page.goto(english.base + '/api/auth/callback?code=good');
+  await page.waitForURL(english.base + '/ko/account/');
   await context.close();
 });
