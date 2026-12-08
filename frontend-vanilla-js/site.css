@@ -15,21 +15,24 @@
   --sample-muted: #4a4a46;
 }
 
-/* 접근성 검사 사이트라 유리 면을 키트 기본값보다 덜 비치게 하고 바탕의 빛 번짐을 옅게 둔다. */
-/* 번짐이 가장 짙은 자리에서도 본문 · 보조 · 강조 · 상태 글자가 4.5:1 을 넘는 값이다(project/tests/theme-e2e.test.mjs) */
+/* 유리 면과 바탕의 빛 번짐은 키트 기본값 그대로 비치게 둔다. 대신 밝은 화면의 보조 · 강조 · 상태 글자색을 한 단 짙게 해 */
+/* 번짐이 가장 짙은 자리의 맨 바탕과 유리 면에서도 4.5:1 을 넘긴다(project/tests/theme-e2e.test.mjs) */
+:root[data-theme='liquid-glass']:not([data-mode='dark']) {
+  --color-text-muted: #3a3a37;
+  --color-brand-text: #4c1d95;
+  --color-danger: #7f1710;
+  --color-success: #064a2c;
+  --color-warning: #5e3700;
+}
 :root[data-theme='liquid-glass'] {
-  --material-bg: rgb(255 255 255 / 58%);
-  --material-bar-bg: rgb(255 255 255 / 72%);
-  --glow-violet: rgb(124 58 237 / 9%);
-  --glow-sky: rgb(14 165 233 / 9%);
-  --glow-amber: rgb(251 146 60 / 8%);
+  --glow-violet: rgb(124 58 237 / 38%);
+  --glow-sky: rgb(14 165 233 / 32%);
+  --glow-amber: rgb(251 146 60 / 30%);
 }
 :root[data-theme='liquid-glass'][data-mode='dark'] {
-  --material-bg: rgb(15 23 42 / 58%);
-  --material-bar-bg: rgb(15 23 42 / 72%);
-  --glow-violet: rgb(124 58 237 / 30%);
-  --glow-sky: rgb(14 165 233 / 18%);
-  --glow-amber: rgb(236 72 153 / 14%);
+  --glow-violet: rgb(124 58 237 / 42%);
+  --glow-sky: rgb(14 165 233 / 26%);
+  --glow-amber: rgb(236 72 153 / 22%);
 }
 :root[data-theme='liquid-glass'] body, :root[data-theme='liquid-glass'][data-mode='dark'] body {
   background-image:
