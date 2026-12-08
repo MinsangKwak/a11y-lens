@@ -1,7 +1,7 @@
 'use strict';
 // 변경 기록(frontend-vanilla-js/changelog/changes.json)을 /changelog/ 화면의 HTML 로 바꾼다. 빌드 시점에 넣어 스크립트 없이 읽힌다
 
-const esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml as esc } from './escape-html.mjs';
 
 // 잘못 적힌 기록이 조용히 빠지지 않게 모양이 틀리면 빌드를 멈춘다
 export const checkChanges = (changes) => {

@@ -1,5 +1,5 @@
 'use strict';
-import { $, el } from '/lib/dom.js';
+import { $ } from '/lib/dom.js';
 import { recentWork, appendWorkRows } from '/lib/work.js';
 import { clearWork, KEYS, storageKey } from '/lib/store.js';
 import { t } from '/lib/i18n.js';

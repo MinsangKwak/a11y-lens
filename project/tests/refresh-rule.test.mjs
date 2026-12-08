@@ -5,9 +5,9 @@ import test from 'node:test';
 import { createRequire } from 'node:module';
 import { serve } from '../tools/serve-site.mjs';
 import { RUN_AXE } from '../engine-typescript/core/dist/axe.js';
+import { launchBrowser } from './browser.mjs';
 
-const pw = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await (pw.default ?? pw).chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 const { server, base } = await serve({ root: join(import.meta.dirname, '../../dist', process.env.SITE_OUT || 'site') });
 test.after(async () => { await browser.close(); server.close(); });
 const documentOf = (metas) => '<!doctype html><html lang="ko"><head><title>조간</title><meta charset="utf-8">' + metas + '</head><body><main><h1>오늘의 소식</h1></main></body></html>';

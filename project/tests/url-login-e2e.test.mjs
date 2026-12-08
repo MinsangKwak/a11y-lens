@@ -4,9 +4,9 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../tools/serve-site.mjs';
 import { createWorld, ENV, SUPABASE, html } from './fake-supabase.mjs';
+import { launchBrowser } from './browser.mjs';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+const browser = await launchBrowser();
 const address = 'https://site.example.com/article?mode=private-test';
 test.after(() => browser.close());
 

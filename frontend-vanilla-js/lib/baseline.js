@@ -3,6 +3,7 @@
 // 오래 남는 기록에는 선택자와 글귀를 두지 않는다(work.js 와 같은 약속). 걸린 자리는 지문으로만 남긴다.
 // 그래서 고친 자리는 건수만 알 수 있고, 남은 자리와 새로 생긴 자리는 이번 결과에서 찾아 보여 준다.
 import { read, write, KEYS } from './store.js';
+import { sha256Hex } from './digest.js';
 
 const MAX = 20;
 
@@ -14,8 +15,6 @@ export const marksOf = (report) => {
   return marks;
 };
 
-const hex = (buffer) => Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
-
 // 지문은 브라우저마다 다른 소금을 섞어 만든다. 기록을 꺼내 봐도 선택자를 되짚을 수 없다
 const saltOf = () => {
   const all = read(KEYS.baselines, null);
@@ -24,7 +23,7 @@ const saltOf = () => {
 
 export const fingerprints = async (marks, salt) => {
   const out = [];
-  for (const mark of marks) out.push(hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + mark.key))).slice(0, 16));
+  for (const mark of marks) out.push((await sha256Hex(salt + mark.key)).slice(0, 16));
   return out;
 };
 
@@ -50,7 +49,7 @@ export const againstBaseline = async (key, report, score) => {
   const entries = all && typeof all.entries === 'object' && all.entries ? all.entries : {};
   const marks = marksOf(report);
   const prints = await fingerprints(marks, salt);
-  const id = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + key))).slice(0, 24);
+  const id = (await sha256Hex(salt + key)).slice(0, 24);
   const previous = valid(entries[id]) ? entries[id] : null;
   let result = null;
   if (previous) {

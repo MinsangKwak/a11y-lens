@@ -10,6 +10,7 @@ import { fetchPublic } from './lib/fetcher.js';
 import { needsBrowser, renderPublicPage } from './lib/render-page.js';
 import { decode, sniffCharset } from '../frontend-vanilla-js/lib/remote.js';
 import { badgeSvg } from '../frontend-vanilla-js/lib/badge.js';
+import { sha256Hex } from '../frontend-vanilla-js/lib/digest.js';
 import { SHARE_MAX_BYTES, SHARE_MAX_ITEMS, slimReport, storedLength } from '../frontend-vanilla-js/lib/share-shape.js';
 import { contrastRatio } from '../project/engine-typescript/core/dist/suggest.js';
 import { AA } from '../project/engine-typescript/core/dist/thresholds.js';
@@ -134,13 +135,10 @@ const me = async (session, env) => {
   return json({ ...shared, user: identityOf(session.access), status: data, features: { zip: true } }, 200, session.cookies);
 };
 
-const hex = (buffer) => Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
-const sha256 = async (text) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-
 // 같은 isolate에서 동시에 처리하는 주소만 지문으로 표시한다. 다른 요청과 스트림이나 문서를 공유하지 않는다.
 const activeScans = new Map();
 const reserveScan = async (href) => {
-  const key = await sha256(href);
+  const key = await sha256Hex(href);
   const now = Date.now();
   for (const [id, active] of activeScans) {
     if (active.until <= now) activeScans.delete(id);
@@ -314,31 +312,37 @@ const publicRpc = async (db, name, args) => {
   return { ok: true, data: await res.json().catch(() => null) };
 };
 
+// 로그인이 필요한 길이 DB 함수 하나를 부른다. after 가 없으면 결과를 그대로 돌려준다
+const callDbFunction = async (session, name, args, after) => {
+  const result = await session.rpc(name, args);
+  if (!result.login) return json({ error: 'login' }, 401, session.cookies);
+  if (result.data === null) return json({ error: 'upstream' }, 502, session.cookies);
+  return after ? after(result.data) : json({ ok: true, result: result.data }, 200, session.cookies);
+};
+
+// DB 함수가 만들기를 거절했다. 개수 한도를 넘은 것과 받을 수 없는 값을 구별해 답한다
+const refused = (made, session) => (made.reason === 'limit' ? json({ error: 'limit' }, 429, session.cookies) : json({ error: 'invalid' }, 400, session.cookies));
+
 // 공유 링크를 만든다. 받은 결과를 그대로 두지 않고 싣기로 한 칸만 다시 골라 담는다(frontend-vanilla-js/lib/share-shape.js)
 const createShare = async (body, session) => {
   const report = slimReport(body.report);
   if (!report || !SHARE.days.includes(body.days)) return json({ error: 'invalid' }, 400);
   if (storedLength(report) > SHARE_MAX_BYTES) return json({ error: 'size' }, 413);
   const token = randomToken();
-  const made = await session.rpc('web_share_create', {
-    p_hash: await sha256(token), p_title: report.source, p_score: scoreOf(body.score), p_report: report, p_days: body.days, p_consent: SHARE_CONSENT_VERSION,
+  return callDbFunction(session, 'web_share_create', {
+    p_hash: await sha256Hex(token), p_title: report.source, p_score: scoreOf(body.score), p_report: report, p_days: body.days, p_consent: SHARE_CONSENT_VERSION,
+  }, (made) => {
+    if (made.reason === 'consent') return json({ error: 'consent' }, 403, session.cookies);
+    // 링크의 값은 이 응답에서 한 번만 나간다. 서버에는 지문만 남아 다시 보여 줄 수 없다
+    return made.ok ? json({ ok: true, id: made.id, token, expiresAt: made.expiresAt }, 200, session.cookies) : refused(made, session);
   });
-  if (!made.login) return json({ error: 'login' }, 401, session.cookies);
-  if (!made.data) return json({ error: 'upstream' }, 502, session.cookies);
-  if (!made.data.ok) {
-    if (made.data.reason === 'consent') return json({ error: 'consent' }, 403, session.cookies);
-    if (made.data.reason === 'limit') return json({ error: 'limit' }, 429, session.cookies);
-    return json({ error: 'invalid' }, 400, session.cookies);
-  }
-  // 링크의 값은 이 응답에서 한 번만 나간다. 서버에는 지문만 남아 다시 보여 줄 수 없다
-  return json({ ok: true, id: made.data.id, token, expiresAt: made.data.expiresAt }, 200, session.cookies);
 };
 
 const readShare = async (url, db) => {
   const token = url.searchParams.get('t') ?? '';
   // 값의 꼴이 아니면 DB 를 부르지 않는다
   if (!TOKEN.test(token)) return json({ error: 'invalid' }, 400);
-  const got = await publicRpc(db, 'web_shared', { p_hash: await sha256(token) });
+  const got = await publicRpc(db, 'web_shared', { p_hash: await sha256Hex(token) });
   if (!got.ok) return json({ error: 'upstream' }, 502);
   // 없는 링크와 기간이 지난 링크는 구별하지 않는다
   if (!got.data?.report) return json({ error: 'not_found' }, 404);
@@ -361,12 +365,9 @@ const createKey = async (body, session) => {
   const name = typeof body.name === 'string' ? [...body.name.replace(/[\u0000-\u001f\u007f]/g, '').trim()].slice(0, 60).join('') : '';
   if (!name) return json({ error: 'invalid' }, 400);
   const key = 'al_' + randomToken();
-  const made = await session.rpc('web_key_create', { p_name: name, p_prefix: key.slice(0, 9), p_hash: await sha256(key) });
-  if (!made.login) return json({ error: 'login' }, 401, session.cookies);
-  if (!made.data) return json({ error: 'upstream' }, 502, session.cookies);
-  if (!made.data.ok) return made.data.reason === 'limit' ? json({ error: 'limit' }, 429, session.cookies) : json({ error: 'invalid' }, 400, session.cookies);
   // 키는 이 응답에서 한 번만 나간다
-  return json({ ok: true, id: made.data.id, key }, 200, session.cookies);
+  return callDbFunction(session, 'web_key_create', { p_name: name, p_prefix: key.slice(0, 9), p_hash: await sha256Hex(key) },
+    (made) => (made.ok ? json({ ok: true, id: made.id, key }, 200, session.cookies) : refused(made, session)));
 };
 
 // 키로 부르는 길. 쿠키를 보지 않으므로 다른 출처의 스크립트가 불러도 로그인한 사람의 권한이 실리지 않는다
@@ -382,7 +383,7 @@ const answerByKey = async (request, url, db) => {
     // 잘못된 입력에는 호출 수를 쓰지 않는다
     if (!colors.every((c) => HEX_COLOR.test(c))) return json({ error: 'invalid' }, 400);
   }
-  const got = await publicRpc(db, 'web_key_call', { p_hash: await sha256(key), p_what: path === '/api/v1/scans' ? 'scans' : 'usage' });
+  const got = await publicRpc(db, 'web_key_call', { p_hash: await sha256Hex(key), p_what: path === '/api/v1/scans' ? 'scans' : 'usage' });
   if (!got.ok || !got.data) return json({ error: 'upstream' }, 502);
   if (!got.data.ok) return got.data.reason === 'quota' ? json({ error: 'quota' }, 429) : json({ error: 'key' }, 401);
   const usage = { used: got.data.used, daily: got.data.daily };
@@ -429,14 +430,6 @@ const files = async (session) => {
   if (!state.login) return json({ error: 'login', ...(state.displaced ? { reason: 'displaced' } : {}) }, 401, session.cookies);
   if (!state.data) return json({ error: 'upstream' }, 502, session.cookies);
   return list(session, 'files', 'web_file_scans?select=id,kind,name,bytes,pages,at,summary,keep,sealed&order=at.desc&limit=100', { status: state.data });
-};
-
-// 로그인이 필요한 나머지 길. DB 함수 하나를 부르고 결과를 그대로 돌려준다
-const callDbFunction = async (session, name, args, after) => {
-  const result = await session.rpc(name, args);
-  if (!result.login) return json({ error: 'login' }, 401, session.cookies);
-  if (result.data === null) return json({ error: 'upstream' }, 502, session.cookies);
-  return after ? after(result.data) : json({ ok: true, result: result.data }, 200, session.cookies);
 };
 
 // 원본 한 조각을 올린다. 본문은 base64 글자뿐이어야 한다 — 그대로 DB 함수의 인자가 된다.
@@ -537,10 +530,8 @@ const write = async (request, url, env, db, outbound) => {
     const where = typeof body.path === 'string' ? body.path : '';
     // 기록과 같은 꼴(호스트와 경로)만 받는다. 질의 문자열과 해시는 받지 않는다
     if (!HOST.test(host) || !where.startsWith('/') || where.length > 500 || /[?#\s]/.test(where)) return json({ error: 'invalid' }, 400);
-    return callDbFunction(session, 'web_watch_add', { p_host: host, p_path: where }, (data) => {
-      if (data.ok) return json({ ok: true, id: data.id }, 200, session.cookies);
-      return data.reason === 'limit' ? json({ error: 'limit' }, 429, session.cookies) : json({ error: 'invalid' }, 400, session.cookies);
-    });
+    return callDbFunction(session, 'web_watch_add', { p_host: host, p_path: where },
+      (added) => (added.ok ? json({ ok: true, id: added.id }, 200, session.cookies) : refused(added, session)));
   }
   if (path === '/api/files/begin') {
     const name = fileName(body.name);

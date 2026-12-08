@@ -1,6 +1,6 @@
 'use strict';
 // 내 계정. 로그인 상태에 따라 로그인 길 또는 사용량 · 기록 · 삭제를 보여 준다
-import { $, el, copyText } from '/lib/dom.js';
+import { $, el, copyText, download } from '/lib/dom.js';
 import { addWatch, createKey, deleteAccount, deleteFiles, deleteScans, deleteShares, fetchMe, fetchSource, fileState, history, keys, logout, removeWatches, revokeKey, shares, watches } from '/lib/api.js';
 import { changeText } from '/lib/remote.js';
 import { sizeText } from '/lib/limits.js';
@@ -123,11 +123,7 @@ const loadFiles = async (me) => {
           return;
         }
         // 받은 원본은 열지 않고 파일로만 내려 준다. 이 페이지에서 해석하지 않는다
-        const link = el('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = file.name;
-        link.click();
-        URL.revokeObjectURL(link.href);
+        download(file.name, blob, 'application/octet-stream');
         status.textContent = t('{name} 원본을 내려받았습니다.', { name: file.name });
       });
       source.append(get);

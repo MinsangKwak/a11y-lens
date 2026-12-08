@@ -25,21 +25,19 @@ export const fetchMe = async () => {
 };
 
 export const agree = async (version) => (await post('/api/consent', { version })).ok;
-export const logout = async () => {
-  const ok = (await post('/api/auth/logout', {})).ok;
+// 로그아웃과 탈퇴. 성공하면 남겨 둔 사용량을 로그인하지 않은 값으로 바꾼다
+const signOut = async (path, body) => {
+  const ok = (await post(path, body)).ok;
   if (ok) remember({ signedIn: false, day: todayKst() });
   return ok;
 };
+export const logout = () => signOut('/api/auth/logout', {});
 export const history = async () => {
   const res = await fetch('/api/history');
   return { status: res.status, scans: res.ok ? (await jsonOf(res))?.scans ?? [] : [] };
 };
 export const deleteScans = (id) => remove('/api/history/delete', id);
-export const deleteAccount = async () => {
-  const ok = (await post('/api/account/delete', { confirm: 'delete' })).ok;
-  if (ok) remember({ signedIn: false, day: todayKst() });
-  return ok;
-};
+export const deleteAccount = () => signOut('/api/account/delete', { confirm: 'delete' });
 // ── 파일 · ZIP 검사의 저장 ───────────────────────────────────────────────────
 // 큰 배열을 한 번에 펼치면 인자 수 한도에 걸린다. 작은 덩어리로 나눠 글자로 바꾼다
 const toBase64 = (bytes) => {
