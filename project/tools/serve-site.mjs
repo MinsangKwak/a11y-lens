@@ -11,7 +11,7 @@ import { handle } from '../../backend-cloudflare-workers/index.js';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
 export const serve = async ({ root, env = {}, fetch: outbound = fetch }) => {
-  // 자산 바인딩의 흉내. 없는 주소에는 404 페이지를 준다(wrangler.jsonc 의 not_found_handling)
+  // 자산 바인딩의 흉내. 없는 주소에는 가장 가까운 폴더의 404 페이지를 준다(wrangler.jsonc 의 not_found_handling). 영어 주소는 /en/404.html 을 받는다
   const assets = {
     fetch: async (request) => {
       let path = normalize(decodeURIComponent(new URL(request.url).pathname)).replace(/^(\.\.[/\\])+/, '');
@@ -19,7 +19,7 @@ export const serve = async ({ root, env = {}, fetch: outbound = fetch }) => {
       try {
         return new Response(await readFile(join(root, path)), { headers: { 'content-type': TYPES[extname(path)] || 'application/octet-stream' } });
       } catch {
-        const page = await readFile(join(root, '404.html')).catch(() => '');
+        const page = await readFile(join(root, /^[/\\]?en[/\\]/.test(path) ? 'en' : '', '404.html')).catch(() => '');
         return new Response(page, { status: 404, headers: { 'content-type': TYPES['.html'] } });
       }
     },

@@ -1,5 +1,6 @@
 'use strict';
 import { $ } from '/lib/dom.js';
+import { t } from '/lib/i18n.js';
 
 // 대상 주소를 다른 탭에 보내거나 저장하지 않고 로그인만 별도 탭에서 마친다.
 export function watchUrlLogin(homeAddress, refresh, say) {
@@ -37,7 +38,7 @@ export function watchUrlLogin(homeAddress, refresh, say) {
       const signedIn = await refresh();
       if (!inUrlStep()) return;
       if (!signedIn) {
-        if (manual || signedBefore) say('로그인 상태를 확인할 수 없습니다. 로그인 탭에서 완료한 뒤 다시 확인해 주세요.');
+        if (manual || signedBefore) say(t('로그인 상태를 확인할 수 없습니다. 로그인 탭에서 완료한 뒤 다시 확인해 주세요.'));
         return;
       }
       if (!waiting) {
@@ -48,7 +49,7 @@ export function watchUrlLogin(homeAddress, refresh, say) {
       clear();
       address.focus();
       if (proceed) form.requestSubmit();
-      else say('로그인했습니다. 검사할 주소를 확인한 뒤 검사하기를 누르세요.');
+      else say(t('로그인했습니다. 검사할 주소를 확인한 뒤 검사하기를 누르세요.'));
     } finally {
       checking = false;
     }

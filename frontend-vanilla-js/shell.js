@@ -1,5 +1,6 @@
 'use strict';
 import { read, write, remove, KEYS } from '/lib/store.js';
+import { t } from '/lib/i18n.js';
 
 const header = document.getElementById('site-header');
 const toggle = document.getElementById('menu-toggle');
@@ -45,9 +46,9 @@ if (motion) {
   const apply = () => {
     document.documentElement.dataset.motion = off ? 'off' : 'on';
     motion.setAttribute('aria-pressed', String(off));
-    motion.textContent = off ? '움직임 꺼짐' : '움직임 끄기';
+    motion.textContent = off ? t('움직임 꺼짐') : t('움직임 끄기');
     motion.disabled = preference.matches;
-    if (preference.matches) motion.textContent = '움직임 줄임 적용 중';
+    if (preference.matches) motion.textContent = t('움직임 줄임 적용 중');
   };
   motion.hidden = false;
   motion.addEventListener('click', () => {
@@ -62,11 +63,19 @@ if (motion) {
   apply();
 }
 
+// 언어 전환. 링크는 빌드가 같은 화면의 다른 언어 주소로 이어 둔다. 고른 언어를 적어 두고, 보던 자리(검색어 · 해시)를 주소에 잇는다
+for (const link of document.querySelectorAll('.lang-switch')) {
+  link.addEventListener('click', () => {
+    write(KEYS.lang, link.hreflang);
+    link.href = new URL(link.getAttribute('href'), location.origin).pathname + location.search + location.hash;
+  });
+}
+
 // 화면 색. 시스템 설정 → 밝게 → 어둡게 순서로 돈다. 고른 값은 theme.js 가 첫 화면을 그리기 전에 읽는다
 const theme = document.getElementById('theme-toggle');
 if (theme) {
   const ORDER = [null, 'light', 'dark'];
-  const WORDS = { light: '밝게', dark: '어둡게' };
+  const WORDS = { light: t('밝게'), dark: t('어둡게') };
   const saved = read(KEYS.theme, null);
   let choice = saved in WORDS ? saved : null;
   const system = matchMedia('(prefers-color-scheme: dark)');
@@ -74,7 +83,7 @@ if (theme) {
   const print = matchMedia('print');
   const apply = () => {
     document.documentElement.dataset.mode = print.matches ? 'light' : choice ?? (system.matches ? 'dark' : 'light');
-    theme.textContent = `화면 색: ${WORDS[choice] ?? '시스템 설정'}`;
+    theme.textContent = t('화면 색: {0}', { 0: WORDS[choice] ?? t('시스템 설정') });
   };
   theme.hidden = false;
   system.addEventListener('change', apply);

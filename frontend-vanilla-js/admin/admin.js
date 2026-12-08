@@ -2,6 +2,7 @@
 // 운영 현황. 서버가 준 집계 수치를 표로 그린다. 운영자가 아니면 서버가 없는 길처럼 답하고 화면은 안내만 보여 준다
 import { $, el } from '/lib/dom.js';
 import { adminView } from '/lib/admin-view.js';
+import { t } from '/lib/i18n.js';
 
 const row = (cells) => {
   const tr = el('tr');
@@ -38,11 +39,11 @@ const draw = (view) => {
   });
   $('summary').replaceChildren(...figures);
   $('summary-note').textContent = view.note;
-  fill('weeks', view.weeks.map((week) => row([week.label, week.entries, week.views, week.signups, week.rate, week.scans, bar(week.share)])), 7, '기록이 없습니다.');
-  fill('days', view.days.map((day) => row([day.label, day.views, day.entries, bar(day.share)])), 4, '기록이 없습니다.');
-  fill('sources', view.sources.map((item) => row([item.label, item.hits])), 2, '아직 유입이 없습니다.');
-  fill('paths', view.paths.map((item) => row([item.label, item.hits])), 2, '아직 조회가 없습니다.');
-  fill('jobs', view.jobs.map((job) => row([job.name, job.status, job.last])), 3, '등록된 보관 작업이 없습니다.');
+  fill('weeks', view.weeks.map((week) => row([week.label, week.entries, week.views, week.signups, week.rate, week.scans, bar(week.share)])), 7, t('기록이 없습니다.'));
+  fill('days', view.days.map((day) => row([day.label, day.views, day.entries, bar(day.share)])), 4, t('기록이 없습니다.'));
+  fill('sources', view.sources.map((item) => row([item.label, item.hits])), 2, t('아직 유입이 없습니다.'));
+  fill('paths', view.paths.map((item) => row([item.label, item.hits])), 2, t('아직 조회가 없습니다.'));
+  fill('jobs', view.jobs.map((job) => row([job.name, job.status, job.last])), 3, t('등록된 보관 작업이 없습니다.'));
 };
 
 const start = async () => {
@@ -60,12 +61,12 @@ const start = async () => {
   }
   const stats = response?.ok ? (await response.json().catch(() => null))?.stats : null;
   if (!stats) {
-    state.textContent = '운영 수치를 불러오지 못했습니다. 잠시 뒤 새로고침하세요.';
+    state.textContent = t('운영 수치를 불러오지 못했습니다. 잠시 뒤 새로고침하세요.');
     return;
   }
   draw(adminView(stats));
   $('board').hidden = false;
-  state.textContent = `${stats.today} 기준, 최근 ${stats.days}일(${Math.round(stats.days / 7)}주)의 수치입니다.`;
+  state.textContent = t('{today} 기준, 최근 {days}일({0}주)의 수치입니다.', { today: stats.today, days: stats.days, 0: Math.round(stats.days / 7) });
 };
 
 start();

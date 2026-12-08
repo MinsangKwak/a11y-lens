@@ -4,12 +4,13 @@ import { contrastRatio, suggestColor } from '/engine/suggest.js';
 import { AA } from '/engine/thresholds.js';
 import { $, el, swatch, copyText, tag } from '/lib/dom.js';
 import { normalizeColor, toHash, fromHash, shownRatio } from '/lib/contrast-tool.js';
+import { t } from '/lib/i18n.js';
 
 const status = $('status');
 // 기준값은 core 의 AA 에서 가져온다. 화면에 숫자를 따로 적어 두면 기준이 바뀔 때 한쪽만 바뀐다
 const ROWS = [
-  { label: '본문 글씨', required: AA.minNormal },
-  { label: '큰 글씨', required: AA.minLarge },
+  { label: t('본문 글씨'), required: AA.minNormal },
+  { label: t('큰 글씨'), required: AA.minLarge },
 ];
 
 let colors = fromHash(location.hash) ?? { fg: '#767676', bg: '#FFFFFF' };
@@ -33,23 +34,23 @@ const render = () => {
     th.scope = 'row';
     const ok = ratio >= row.required;
     const verdict = el('td');
-    verdict.append(tag(ok ? 'pass' : 'fail', ok ? '통과' : '미달'));
+    verdict.append(tag(ok ? 'pass' : 'fail', ok ? t('통과') : t('미달')));
     const fix = el('td');
     if (ok) {
-      fix.textContent = '고칠 필요 없음';
+      fix.textContent = t('고칠 필요 없음');
     } else {
       const s = suggestColor(colors.fg, colors.bg, row.required);
       if (s) {
         const use = el('button', 'kms-btn kms-btn--secondary kms-btn--small');
         use.type = 'button';
-        use.append(swatch(s.hex), `${s.hex} 적용 (${s.ratio.toFixed(2)} : 1)`);
+        use.append(swatch(s.hex), t('{hex} 적용 ({0} : 1)', { hex: s.hex, 0: s.ratio.toFixed(2) }));
         use.addEventListener('click', () => {
           colors = { ...colors, fg: s.hex };
-          commit(`글자색을 ${s.hex} 로 바꿨습니다.`);
+          commit(t('글자색을 {hex} 로 바꿨습니다.', { hex: s.hex }));
         });
         fix.append(use);
       } else {
-        fix.textContent = '이 바탕에서는 어떤 글자색도 기준을 넘지 못합니다. 바탕색을 바꾸세요.';
+        fix.textContent = t('이 바탕에서는 어떤 글자색도 기준을 넘지 못합니다. 바탕색을 바꾸세요.');
       }
     }
     tr.append(th, el('td', '', `${row.required} : 1`), verdict, fix);
@@ -67,7 +68,7 @@ const commit = (message = '') => {
 const fromText = (id, key) => {
   const value = normalizeColor($(id).value);
   if (!value) {
-    status.textContent = `${key === 'fg' ? '글자색' : '바탕색'}을 읽지 못했습니다. #767676 이나 rgb(118, 118, 118) 처럼 적어 주세요.`;
+    status.textContent = t('{0}을 읽지 못했습니다. #767676 이나 rgb(118, 118, 118) 처럼 적어 주세요.', { 0: key === 'fg' ? t('글자색') : t('바탕색') });
     return;
   }
   colors = { ...colors, [key]: value };
@@ -81,13 +82,13 @@ $('bg-pick').addEventListener('input', () => { colors = { ...colors, bg: $('bg-p
 // 처음 값은 기준선 바로 위(#767676)다. 이 페이지도 자체 검사를 받으므로 미달 예시는 눌렀을 때만 넣는다
 $('example').addEventListener('click', () => {
   colors = { fg: '#949494', bg: '#FFFFFF' };
-  commit('미달 예시를 넣었습니다. 흰 바탕의 #949494 는 3.03 : 1 입니다.');
+  commit(t('미달 예시를 넣었습니다. 흰 바탕의 #949494 는 3.03 : 1 입니다.'));
 });
 $('swap').addEventListener('click', () => {
   colors = { fg: colors.bg, bg: colors.fg };
-  commit('글자색과 바탕색을 바꿨습니다.');
+  commit(t('글자색과 바탕색을 바꿨습니다.'));
 });
-$('share').addEventListener('click', () => copyText(location.origin + location.pathname + toHash(colors.fg, colors.bg), status, '주소를 복사했습니다.'));
+$('share').addEventListener('click', () => copyText(location.origin + location.pathname + toHash(colors.fg, colors.bg), status, t('주소를 복사했습니다.')));
 $('form').addEventListener('submit', (event) => event.preventDefault());
 window.addEventListener('hashchange', () => {
   const next = fromHash(location.hash);

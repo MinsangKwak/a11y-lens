@@ -1,4 +1,5 @@
 'use strict';
+import { t } from './i18n.js';
 // 공유 링크에 싣는 검사 결과의 모양. 화면(보내는 쪽)과 Worker(받는 쪽)가 같은 함수로 추린다.
 // 싣는 것은 대상 이름, 시각, 건수, 걸린 자리의 선택자 · 규칙 · 측정값 · 색이다.
 // 글귀, 마크업, 속성값, 주소의 질의 문자열, 실패 사유의 원문은 싣지 않는다.
@@ -28,7 +29,7 @@ export const storedLength = (value) => {
 
 // 속성값이 들어갈 수 있는 선택자는 자리를 가린다. 읽을 수 없는 꼴이면 빈 글자를 돌려준다
 export const safeLocation = (value, max = 700) => {
-  const path = String(value || '').replace(/\[[^\[\]]*\]/g, '[속성]');
+  const path = String(value || '').replace(/\[[^\[\]]*\]/g, t('[속성]'));
   return !path || path.length > max || !SAFE.test(path) ? '' : path;
 };
 
@@ -46,7 +47,7 @@ const nameOf = (raw) => {
     } catch { /* 주소로 읽지 못하면 source 를 쓴다 */ }
   }
   // 주소에 적힌 계정(user:pw@)도 뺀다. 공유 링크는 로그인 없이 읽힌다
-  return [...source.split(/[?#]/, 1)[0].replace(/^([a-z][a-z0-9+.-]*:\/\/)[^\/@]*@/i, '$1').replace(/[\u0000-\u001f\u007f]/g, '')].slice(0, 200).join('').trim() || '검사 화면';
+  return [...source.split(/[?#]/, 1)[0].replace(/^([a-z][a-z0-9+.-]*:\/\/)[^\/@]*@/i, '$1').replace(/[\u0000-\u001f\u007f]/g, '')].slice(0, 200).join('').trim() || t('검사 화면');
 };
 
 const issuesOf = (list) => (Array.isArray(list) ? list : []).filter((i) => i && RULE.test(String(i.rule ?? ''))).slice(0, SHARE_MAX_ITEMS).map((i) => ({

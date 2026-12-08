@@ -80,8 +80,8 @@ test('세는 화면 목록이 wrangler 설정 · 빌드한 화면과 같다', as
   // 운영 화면은 세지 않고, 그 밖에 메뉴가 붙는 화면은 빠짐없이 센다
   const { readdir } = await import('node:fs/promises');
   const dist = new URL('../../dist/site-account/', import.meta.url);
-  const built = (await readdir(dist, { recursive: true })).map((file) => file.split('\\').join('/')).filter((file) => file === 'index.html' || /^[a-z-]+\/index\.html$/.test(file)).map((file) => `/${file.slice(0, -'index.html'.length)}`);
-  assert.deepEqual([...PAGES, '/admin/'].sort(), built.sort());
+  const built = (await readdir(dist, { recursive: true })).map((file) => file.split('\\').join('/')).filter((file) => /^(en\/)?([a-z-]+\/)?index\.html$/.test(file)).map((file) => `/${file.slice(0, -'index.html'.length)}`);
+  assert.deepEqual([...PAGES, '/admin/', '/en/admin/'].sort(), built.sort());
 });
 
 test('화면을 열면 한 번 세고, 집계에는 경로와 유입 표시만 간다', async () => {

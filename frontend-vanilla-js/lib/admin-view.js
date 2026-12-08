@@ -1,35 +1,36 @@
 'use strict';
+import { t, locale } from './i18n.js';
 // 운영 수치를 화면에 쓸 글자로 바꾼다. DOM 을 다루지 않아 node 에서 그대로 시험한다
 
 const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
-const count = (value) => number(value).toLocaleString('ko-KR');
+const count = (value) => number(value).toLocaleString(locale);
 
 export const megabytes = (bytes) => `${(number(bytes) / 1e6).toFixed(1)}MB`;
 
 // 유입 표시를 사람이 읽는 말로. 주소에 붙인 from 값은 그대로 보여 준다
 export const sourceLabel = (source) => {
-  if (source === 'direct') return '바로 열기(주소 입력 · 즐겨찾기 · 앱)';
-  if (typeof source === 'string' && source.startsWith('ref:')) return source === 'ref:other' ? '다른 사이트의 링크' : `${source.slice(4)}의 링크`;
+  if (source === 'direct') return t('바로 열기(주소 입력 · 즐겨찾기 · 앱)');
+  if (typeof source === 'string' && source.startsWith('ref:')) return source === 'ref:other' ? t('다른 사이트의 링크') : t('{0}의 링크', { 0: source.slice(4) });
   return `from=${source}`;
 };
 
-const JOB_STATUS = { succeeded: '성공', failed: '실패', running: '실행 중', starting: '시작하는 중' };
+const JOB_STATUS = { succeeded: t('성공'), failed: t('실패'), running: t('실행 중'), starting: t('시작하는 중') };
 
 export const jobStatus = (job) => {
-  if (!job.active) return '꺼짐';
-  if (!job.status) return '아직 실행 전';
+  if (!job.active) return t('꺼짐');
+  if (!job.status) return t('아직 실행 전');
   return JOB_STATUS[job.status] ?? job.status;
 };
 
 const when = (iso) => {
   const date = new Date(iso ?? '');
   if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+  return new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
 };
 
 const weekLabel = (iso) => {
   const [, month, day] = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(iso)) ?? [];
-  return month ? `${Number(month)}. ${Number(day)}. 주` : String(iso);
+  return month ? t('{0}. {1}. 주', { 0: Number(month), 1: Number(day) }) : String(iso);
 };
 
 // 날짜별 표에 보여 줄 날 수. 그보다 긴 추이는 주 단위 표가 맡는다
@@ -43,17 +44,17 @@ export const adminView = (stats) => {
   const weekPeak = Math.max(1, ...byWeek.map((week) => number(week.entries)));
   return {
     figures: [
-      [`유입(${number(stats.days)}일)`, count(stats.entries)],
-      [`화면 조회(${number(stats.days)}일)`, count(stats.views)],
-      ['가입 계정', count(stats.accounts)],
-      [`새 가입(${number(stats.days)}일)`, count(stats.accountsNew)],
-      [`주소 검사(${number(stats.days)}일)`, count(stats.scans)],
-      [`파일 검사 저장(${number(stats.days)}일)`, count(stats.files)],
-      ['보관 중인 주소 검사', count(stats.urlScans)],
-      ['보관 중인 파일 검사', count(stats.fileScans)],
-      ['저장한 원본', megabytes(stats.storedBytes)],
+      [t('유입({0}일)', { 0: number(stats.days) }), count(stats.entries)],
+      [t('화면 조회({0}일)', { 0: number(stats.days) }), count(stats.views)],
+      [t('가입 계정'), count(stats.accounts)],
+      [t('새 가입({0}일)', { 0: number(stats.days) }), count(stats.accountsNew)],
+      [t('주소 검사({0}일)', { 0: number(stats.days) }), count(stats.scans)],
+      [t('파일 검사 저장({0}일)', { 0: number(stats.days) }), count(stats.files)],
+      [t('보관 중인 주소 검사'), count(stats.urlScans)],
+      [t('보관 중인 파일 검사'), count(stats.fileScans)],
+      [t('저장한 원본'), megabytes(stats.storedBytes)],
     ],
-    note: number(stats.entries) > 0 ? `유입 대비 새 가입은 ${((number(stats.accountsNew) / number(stats.entries)) * 100).toFixed(1)}%입니다.` : '유입이 생기면 가입 비율을 함께 보여 줍니다.',
+    note: number(stats.entries) > 0 ? t('유입 대비 새 가입은 {0}%입니다.', { 0: ((number(stats.accountsNew) / number(stats.entries)) * 100).toFixed(1) }) : t('유입이 생기면 가입 비율을 함께 보여 줍니다.'),
     // 최근 날짜가 위로 오게 한다
     // 최근 주가 위로 오게 한다. 검사는 주소 검사와 파일 검사 저장을 더한 수다
     weeks: byWeek.map((week) => ({
