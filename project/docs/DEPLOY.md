@@ -48,7 +48,7 @@ Workers Builds의 루트는 `project`, Worker 이름은 `backend-cloudflare-work
 
 운영 주소는 `wrangler.jsonc`의 `SITE_ORIGIN` 한 곳에 적습니다. 빌드는 이 값으로 화면의 canonical과 링크 미리보기 표시, `sitemap.xml`, `robots.txt`, 배포하는 `openapi.json`의 서버 주소를 만듭니다. Worker는 `workers.dev` 주소로 온 읽기 요청을 이 주소의 같은 경로로 301 이동시킵니다. 값이 비어 있으면 이 표시들과 이동을 모두 뺍니다.
 
-처음 보이는 언어는 `wrangler.jsonc`의 `SITE_LANG`(`en` · `ko`)에 적습니다. 그 언어의 화면이 `/` 아래에, 다른 언어는 `/ko/`나 `/en/` 아래에 놓이고, Worker는 처음 보이는 언어의 이름을 단 주소(`/en/try/`)를 `/` 아래의 같은 화면으로 301 이동시킵니다.
+처음 보이는 언어는 `wrangler.jsonc`의 `SITE_LANG`(`en` · `ko`)에 적습니다. 주소는 언어와 상관없이 하나입니다. Worker는 언어 전환 링크(`?lang=ko`)를 받으면 고른 언어를 쿠키(`a11y-lens-lang`, 1년)에 적고, 화면 요청에는 그 언어의 벌을 같은 주소로 내보냅니다. 언어 이름을 단 옛 주소(`/ko/try/` · `/en/try/`)는 같은 화면의 주소로 301 이동시킵니다. 검색 엔진에는 처음 보이는 언어의 화면만 실립니다.
 
 도메인을 바꿀 때는 순서를 지킵니다.
 

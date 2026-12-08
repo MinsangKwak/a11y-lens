@@ -7,7 +7,7 @@ import { $ } from '/lib/dom.js';
 import { shownRatio } from '/lib/contrast-tool.js';
 import { recentWork, currentWork, appendWorkRows } from '/lib/work.js';
 import { KEYS, SESSION_KEYS, storageKey, writeSession } from '/lib/store.js';
-import { t, localPath } from '/lib/i18n.js';
+import { t } from '/lib/i18n.js';
 
 const slider = $('ruler-gray');
 
@@ -36,7 +36,7 @@ const showRecent = () => {
   const active = currentWork();
   appendWorkRows($('recent-work'), records, active?.id ?? null);
   $('recent-section').hidden = !records.length;
-  $('resume-work').href = localPath(active ? '/try/?resume=1' : '/try/?kind=sample');
+  $('resume-work').href = active ? '/try/?resume=1' : '/try/?kind=sample';
   $('resume-work').textContent = active ? t('결과 이어보기') : t('예제로 둘러보기');
 };
 $('quick-start').addEventListener('submit', (event) => {
@@ -47,10 +47,10 @@ $('quick-start').addEventListener('submit', (event) => {
     const input = new URLSearchParams({ url });
     const intent = crypto.randomUUID();
     if (writeSession(SESSION_KEYS.urlStart, intent)) input.set('start', intent);
-    location.assign(localPath('/try/?kind=url#') + input);
+    location.assign('/try/?kind=url#' + input);
   } else {
     const kind = document.getElementById('quick-kind')?.value;
-    location.assign(localPath(kind ? `/try/?kind=${kind}` : '/try/'));
+    location.assign(kind ? `/try/?kind=${kind}` : '/try/');
   }
 });
 window.addEventListener('storage', (event) => {

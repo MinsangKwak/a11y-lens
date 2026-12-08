@@ -76,14 +76,13 @@ test('사람이 브라우저로 연 화면만 센다', () => {
 test('세는 화면 목록이 wrangler 설정 · 빌드한 화면과 같다', async () => {
   const wrangler = await read('backend-cloudflare-workers/wrangler.jsonc');
   const first = JSON.parse(/"run_worker_first": (\[[^\]]*\])/.exec(wrangler)[1]);
-  // 다른 언어의 화면은 /en/* · /ko/* 로 한꺼번에 받는다
-  assert.deepEqual(first, ['/api/*', ...PAGES.filter((page) => !/^\/(en|ko)\//.test(page)), '/en/*', '/ko/*']);
+  // 세지 않는 운영 현황과 옛 언어별 주소도 Worker 가 먼저 받는다. 고른 언어의 화면으로 내보내거나 옮기려는 것이다
+  assert.deepEqual(first, ['/api/*', ...PAGES, '/admin/', '/en/*', '/ko/*']);
   // 운영 화면은 세지 않고, 그 밖에 메뉴가 붙는 화면은 빠짐없이 센다
   const { readdir } = await import('node:fs/promises');
   const dist = new URL('../../dist/site-account/', import.meta.url);
-  const built = (await readdir(dist, { recursive: true })).map((file) => file.split('\\').join('/')).filter((file) => /^(en\/)?([a-z-]+\/)?index\.html$/.test(file)).map((file) => `/${file.slice(0, -'index.html'.length)}`);
-  // 시험용 빌드는 한국어가 처음 보이는 배치라 /ko/ 아래의 화면이 없다
-  assert.deepEqual([...PAGES.filter((page) => !page.startsWith('/ko/')), '/admin/', '/en/admin/'].sort(), built.sort());
+  const built = (await readdir(dist, { recursive: true })).map((file) => file.split('\\').join('/')).filter((file) => /^([a-z-]+\/)?index\.html$/.test(file) && !file.startsWith('en/')).map((file) => `/${file.slice(0, -'index.html'.length)}`);
+  assert.deepEqual([...PAGES, '/admin/'].sort(), built.sort());
 });
 
 test('화면을 열면 한 번 세고, 집계에는 경로와 유입 표시만 간다', async () => {

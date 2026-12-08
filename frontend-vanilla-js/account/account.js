@@ -4,7 +4,7 @@ import { $, el, copyText } from '/lib/dom.js';
 import { addWatch, createKey, deleteAccount, deleteFiles, deleteScans, deleteShares, fetchMe, fetchSource, fileState, history, keys, logout, removeWatches, revokeKey, shares, watches } from '/lib/api.js';
 import { changeText } from '/lib/remote.js';
 import { sizeText } from '/lib/limits.js';
-import { t, locale, localPath } from '/lib/i18n.js';
+import { t, locale } from '/lib/i18n.js';
 
 const state = $('state');
 const fromUrlScan = location.hash === '#url-scan';
@@ -207,7 +207,7 @@ const loadWatches = async () => {
     const state = el('td');
     if (due) {
       const again = el('a', '', t('다시 검사할 때입니다'));
-      again.href = `${localPath('/try/')}?kind=url#url=${encodeURIComponent(`https://${w.host}${w.path}`)}`;
+      again.href = `/try/?kind=url#url=${encodeURIComponent(`https://${w.host}${w.path}`)}`;
       state.append(again);
     } else {
       state.append(t('{0} 에 알림', { 0: new Date(Date.parse(w.last_at) + every).toLocaleDateString(locale) }));
@@ -285,7 +285,7 @@ const refresh = async () => {
     box.replaceChildren();
     for (const p of me.providers) {
       const a = el('a', 'kms-btn', t('{label}로 로그인', { label: t(p.label) }));
-      a.href = `/api/auth/login?provider=${encodeURIComponent(p.id)}&next=${encodeURIComponent(localPath(fromUrlScan ? '/account/#url-scan' : '/account/'))}`;
+      a.href = `/api/auth/login?provider=${encodeURIComponent(p.id)}&next=${encodeURIComponent(fromUrlScan ? '/account/#url-scan' : '/account/')}`;
       box.append(a);
     }
     if (!me.providers.length) box.append(t('로그인 제공자가 아직 설정되지 않았습니다.'));

@@ -3,7 +3,7 @@
 // 동의하기 전에는 구글 스크립트를 부르지 않는다. 동의는 이 브라우저에만 적어 두고 푸터에서 언제든 바꾼다.
 // 주소의 물음표 · 샵 뒤는 보내지 않는다 — 공유 링크의 값이나 검사에 넣은 주소가 섞여 나가지 않게 한다
 import { read, write, KEYS } from '/lib/store.js';
-import { t, localPath } from '/lib/i18n.js';
+import { t } from '/lib/i18n.js';
 
 const id = document.querySelector('meta[name="a11y-lens-ga"]')?.content ?? '';
 const toggle = document.getElementById('analytics-toggle');
@@ -83,7 +83,7 @@ const open = (asked) => {
   const state = now ? element('p', { className: 'analytics-state' }, now === 'granted' ? t('지금은 동의한 상태입니다.') : t('지금은 동의하지 않은 상태입니다.')) : '';
   const copy = element('p', {},
     t('어느 화면이 쓰이는지 보려고 Google Analytics를 씁니다. 동의하면 연 화면의 경로와 브라우저 정보가 Google로 전송되고 분석용 쿠키가 저장됩니다. 검사에 넣은 파일과 주소, 검사 결과는 보내지 않습니다. 동의하지 않아도 모든 기능을 쓸 수 있습니다. '),
-    element('a', { href: localPath('/privacy/#analytics') }, t('방문 분석 안내 보기')));
+    element('a', { href: '/privacy/#analytics' }, t('방문 분석 안내 보기')));
   const no = element('button', { type: 'button', className: 'kms-btn kms-btn--secondary' }, t('동의하지 않음'));
   const yes = element('button', { type: 'button', className: 'kms-btn kms-btn--secondary' }, t('동의'));
   no.addEventListener('click', () => choose('denied', back));

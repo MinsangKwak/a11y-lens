@@ -6,16 +6,12 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { readFile, stat } from 'node:fs/promises';
 import { handle } from '../../backend-cloudflare-workers/index.js';
-import { PAGES as COUNTED } from '../../backend-cloudflare-workers/lib/visits.js';
-
-// 시험용 빌드는 한국어가 처음 보이는 배치라 /ko/ 아래의 화면이 없다
-const PAGES = COUNTED.filter((path) => !path.startsWith('/ko/'));
+import { PAGES } from '../../backend-cloudflare-workers/lib/visits.js';
 import { createWorld, ENV } from './fake-supabase.mjs';
 
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
 const origin = /"SITE_ORIGIN"\s*:\s*"([^"]*)"/.exec(await read('backend-cloudflare-workers/wrangler.jsonc'))[1];
-// 영어 화면(/en/…)도 같은 화면이면 같이 가린다
-const PRIVATE = ['/account/', '/history/', '/board/', '/report/', '/shared/'].flatMap((path) => [path, `/en${path}`]);
+const PRIVATE = ['/account/', '/history/', '/board/', '/report/', '/shared/'];
 const fileOf = (path) => `dist/site-account${path}index.html`;
 
 test('대표 주소는 https 이고 끝에 빗금이 없다', () => {
@@ -27,9 +23,9 @@ test('검색에 싣는 화면은 자기 주소를 canonical 과 링크 미리보
     const html = await read(fileOf(path));
     assert.ok(html.includes(`<link rel="canonical" href="${origin}${path}" />`), path);
     assert.ok(html.includes(`<meta property="og:url" content="${origin}${path}" />`), path);
-    // 같은 화면의 다른 언어 주소를 서로 알린다
-    const korean = path.replace(/^\/en\//, '/');
-    assert.ok(html.includes(`<link rel="alternate" hreflang="ko" href="${origin}${korean}" />`) && html.includes(`<link rel="alternate" hreflang="en" href="${origin}/en${korean}" />`), path);
+    // 주소는 언어와 상관없이 하나다. 다른 언어의 벌(/en/…)도 같은 대표 주소를 적고, 언어별 주소를 따로 알리지 않는다
+    assert.ok((await read(fileOf(`/en${path}`))).includes(`<link rel="canonical" href="${origin}${path}" />`), path);
+    assert.equal(html.includes('hreflang="x-default"') || html.includes('rel="alternate"'), false, path);
     assert.ok(html.includes(`<meta property="og:image" content="${origin}/assets/share.png" />`), path);
     const title = /<title>([^<]*)<\/title>/.exec(html)[1];
     assert.ok(html.includes(`<meta property="og:title" content="${title}" />`), path);
@@ -39,7 +35,7 @@ test('검색에 싣는 화면은 자기 주소를 canonical 과 링크 미리보
 });
 
 test('본인 전용 화면과 운영 현황은 검색에 싣지 않는다', async () => {
-  for (const path of [...PRIVATE, '/admin/', '/en/admin/']) {
+  for (const path of [...PRIVATE, '/admin/', '/en/account/', '/en/admin/']) {
     const html = await read(fileOf(path));
     assert.match(html, /<meta name="robots" content="noindex, nofollow" \/>/, path);
     assert.equal(html.includes('rel="canonical"'), false, path);
@@ -97,7 +93,8 @@ test('첫 화면은 구조화 데이터를 싣고, 사이트맵은 화면을 고
 
 test('검색에 싣는 화면의 제목과 설명은 화면마다 다르고 길이가 검색 결과에 맞는다', async () => {
   const seen = new Map();
-  for (const path of PAGES.filter((page) => !PRIVATE.includes(page))) {
+  // 영어 화면은 같은 주소로 나가는 다른 벌(/en/…)에 있다
+  for (const path of PAGES.filter((page) => !PRIVATE.includes(page)).flatMap((page) => [page, `/en${page}`])) {
     const html = await read(fileOf(path));
     const title = /<title>([^<]*)<\/title>/.exec(html)[1];
     const description = /<meta name="description" content="([^"]*)"/.exec(html)[1];

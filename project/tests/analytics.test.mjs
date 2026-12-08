@@ -5,10 +5,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { readFile, readdir } from 'node:fs/promises';
-import { PAGES as COUNTED } from '../../backend-cloudflare-workers/lib/visits.js';
-
-// 시험용 빌드는 한국어가 처음 보이는 배치라 /ko/ 아래의 화면이 없다
-const PAGES = COUNTED.filter((path) => !path.startsWith('/ko/'));
+import { PAGES } from '../../backend-cloudflare-workers/lib/visits.js';
 
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
 const id = /"GA_MEASUREMENT_ID"\s*:\s*"([^"]*)"/.exec(await read('backend-cloudflare-workers/wrangler.jsonc'))[1];
@@ -23,7 +20,7 @@ test('켠 빌드: 정한 화면에만 측정 ID와 동의 스크립트를 넣고
   for (const path of [...PAGES, '/admin/']) {
     const html = await read(`dist/site-account${path}index.html`);
     const csp = policy(html);
-    if (WITHOUT.includes(path.replace(/^\/en\//, '/'))) {
+    if (WITHOUT.includes(path)) {
       assert.equal(html.includes('a11y-lens-ga'), false, path);
       assert.equal(html.includes('/lib/analytics.js'), false, path);
       assert.equal(/google/.test(csp), false, path);

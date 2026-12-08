@@ -72,7 +72,7 @@ test('주소창으로 여는 /api/ 와 집계하는 화면은 Worker 가 자산�
   const first = config.assets.run_worker_first;
   assert.ok(first.includes('/api/*'));
   const { PAGES } = await import('../../backend-cloudflare-workers/lib/visits.js');
-  for (const page of PAGES) assert.ok(first.includes(page) || first.includes(`${page.slice(0, 4)}*`), page);
+  for (const page of PAGES) assert.ok(first.includes(page), page);
   // 정적 응답의 공통 보안 머리글
   const headers = readFileSync(new URL('../../frontend-vanilla-js/_headers', import.meta.url), 'utf8');
   for (const name of ['Strict-Transport-Security', 'X-Content-Type-Options', 'Permissions-Policy', 'Content-Security-Policy']) assert.ok(headers.includes(name), name);
