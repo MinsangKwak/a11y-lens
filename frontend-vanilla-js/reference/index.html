@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,7 +14,7 @@
     <script type="module" src="/reference/reference.js"></script>
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
@@ -23,73 +23,73 @@
         <p class="lead">버튼과 팝업의 구현을 찾거나, 디자인 시안과 구현 화면의 차이를 비교하세요. 파일은 이 브라우저 안에서만 읽습니다.</p>
       </header>
 
-      <div class="tabs" role="tablist" aria-label="분석 종류">
-        <button id="tab-code" type="button" role="tab" aria-selected="true" aria-controls="panel-code">코드 레퍼런스</button>
-        <button id="tab-design" type="button" role="tab" aria-selected="false" aria-controls="panel-design" tabindex="-1">시안 비교</button>
+      <div class="kms-tabs__list tabs" role="tablist" aria-label="분석 종류">
+        <button class="kms-tabs__tab" id="tab-code" type="button" role="tab" aria-selected="true" aria-controls="panel-code">코드 레퍼런스</button>
+        <button class="kms-tabs__tab" id="tab-design" type="button" role="tab" aria-selected="false" aria-controls="panel-design" tabindex="-1">시안 비교</button>
       </div>
 
-      <section id="panel-code" class="tabpanel" role="tabpanel" aria-labelledby="tab-code">
+      <section id="panel-code" class="kms-tabs__panel tabpanel" role="tabpanel" aria-labelledby="tab-code">
         <h2>프로젝트 코드 레퍼런스</h2>
         <p class="dim">버튼 클래스의 사용 횟수와 팝업 구현 방식을 원본 파일 위치와 함께 확인하세요.</p>
-        <div id="drop-code" class="drop">
-          <p class="drop-title">프로젝트 파일 불러오기</p>
+        <div id="drop-code" class="kms-drop">
+          <p class="kms-drop__title">프로젝트 파일 불러오기</p>
           <p class="dim">ZIP이나 폴더를 끌어다 놓거나 아래에서 선택하세요.</p>
           <div class="file-pick">
-            <label class="file">ZIP · 파일 선택<input id="pick-files" class="visually-hidden" type="file" multiple accept=".zip,.html,.htm,.js,.mjs,.cjs" /></label>
-            <label class="file">폴더 선택<input id="pick-folder" class="visually-hidden" type="file" multiple webkitdirectory /></label>
-            <button id="code-sample" type="button" class="secondary">예제 프로젝트</button>
+            <label class="kms-btn kms-btn--secondary file">ZIP · 파일 선택<input id="pick-files" class="visually-hidden" type="file" multiple accept=".zip,.html,.htm,.js,.mjs,.cjs" /></label>
+            <label class="kms-btn kms-btn--secondary file">폴더 선택<input id="pick-folder" class="visually-hidden" type="file" multiple webkitdirectory /></label>
+            <button id="code-sample" type="button" class="kms-btn kms-btn--secondary">예제 프로젝트</button>
           </div>
         </div>
-        <details class="tool-details upload-specs">
-          <summary>지원 형식과 업로드 한도</summary>
+        <details class="kms-accordion__item tool-details upload-specs">
+          <summary class="kms-accordion__trigger"><span>지원 형식과 업로드 한도</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
           <dl id="code-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
         </details>
         <div id="code-usage" class="usage" hidden>
           <p id="usage-origin" class="usage-origin"></p>
-          <label>파일 수 <span id="usage-count-text"></span><progress id="usage-count" value="0" max="1"></progress></label>
-          <label>용량 <span id="usage-bytes-text"></span><progress id="usage-bytes" value="0" max="1"></progress></label>
+          <label>파일 수 <span id="usage-count-text"></span><progress class="kms-progress__bar" id="usage-count" value="0" max="1"></progress></label>
+          <label>용량 <span id="usage-bytes-text"></span><progress class="kms-progress__bar" id="usage-bytes" value="0" max="1"></progress></label>
         </div>
         <p id="code-status" class="status" role="status" aria-live="polite"></p>
 
         <div class="ref-head">
           <h3 id="code-origin">예제 프로젝트</h3>
-          <div class="tabs" role="group" aria-label="보기">
-            <button id="view-classes" type="button" aria-pressed="true" class="small">버튼 클래스</button>
-            <button id="view-popups" type="button" aria-pressed="false" class="small secondary">팝업 방식</button>
+          <div class="kms-tabs__list tabs" role="group" aria-label="보기">
+            <button id="view-classes" type="button" aria-pressed="true" class="kms-btn kms-btn--small">버튼 클래스</button>
+            <button id="view-popups" type="button" aria-pressed="false" class="kms-btn kms-btn--secondary kms-btn--small">팝업 방식</button>
           </div>
         </div>
         <div class="field">
           <label for="code-query" id="code-query-label">클래스명 검색</label>
-          <input id="code-query" type="search" autocomplete="off" spellcheck="false" placeholder="예: btn_primary" />
+          <input class="kms-input" id="code-query" type="search" autocomplete="off" spellcheck="false" placeholder="예: btn_primary" />
         </div>
         <p id="code-note" class="hint"></p>
         <ul id="code-list" class="list"></ul>
-        <details id="code-warn" class="disclose" hidden>
-          <summary id="code-warn-title"></summary>
+        <details id="code-warn" class="kms-accordion__item disclose" hidden>
+          <summary id="code-warn-title" class="kms-accordion__trigger"><span></span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
           <ul id="code-warn-list" class="plain"></ul>
         </details>
       </section>
 
-      <section id="panel-design" class="tabpanel" role="tabpanel" aria-labelledby="tab-design" hidden>
+      <section id="panel-design" class="kms-tabs__panel tabpanel" role="tabpanel" aria-labelledby="tab-design" hidden>
         <h2>시안과 구현 화면 비교</h2>
         <p class="dim">Figma에서 내보낸 시안 이미지와 같은 화면의 캡처를 한 장씩 넣으세요. 두 이미지가 준비되면 자동으로 비교합니다.</p>
         <div class="file-pick">
-          <button id="design-sample" type="button" class="secondary">예제로 비교</button>
+          <button id="design-sample" type="button" class="kms-btn kms-btn--secondary">예제로 비교</button>
         </div>
-        <details class="tool-details upload-specs">
-          <summary>지원 형식과 업로드 한도</summary>
+        <details class="kms-accordion__item tool-details upload-specs">
+          <summary class="kms-accordion__trigger"><span>지원 형식과 업로드 한도</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
           <dl id="design-limits" class="limits" aria-label="올릴 수 있는 범위"></dl>
         </details>
         <div class="pair">
-          <div id="drop-a" class="slot drop">
-            <p class="drop-title">1. 시안 · 레퍼런스</p>
-            <div class="file-pick"><label class="file">이미지 선택<span class="visually-hidden"> — 시안 · 레퍼런스</span><input id="pick-a" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
+          <div id="drop-a" class="slot kms-drop">
+            <p class="kms-drop__title">1. 시안 · 레퍼런스</p>
+            <div class="file-pick"><label class="kms-btn kms-btn--secondary file">이미지 선택<span class="visually-hidden"> — 시안 · 레퍼런스</span><input id="pick-a" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
             <p id="meta-a" class="hint">이미지를 끌어다 놓거나 고르세요.</p>
             <img id="img-a" alt="" hidden />
           </div>
-          <div id="drop-b" class="slot drop">
-            <p class="drop-title">2. 구현 화면 캡처</p>
-            <div class="file-pick"><label class="file">이미지 선택<span class="visually-hidden"> — 구현 화면 캡처</span><input id="pick-b" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
+          <div id="drop-b" class="slot kms-drop">
+            <p class="kms-drop__title">2. 구현 화면 캡처</p>
+            <div class="file-pick"><label class="kms-btn kms-btn--secondary file">이미지 선택<span class="visually-hidden"> — 구현 화면 캡처</span><input id="pick-b" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
             <p id="meta-b" class="hint">이미지를 끌어다 놓거나 고르세요.</p>
             <img id="img-b" alt="" hidden />
           </div>
@@ -101,8 +101,8 @@
             <div><p class="dim">화면 픽셀 일치율</p><strong id="score"></strong></div>
             <p id="score-note" class="dim"></p>
           </div>
-          <details class="disclose diffmap">
-            <summary id="diff-title"></summary>
+          <details class="kms-accordion__item disclose diffmap">
+            <summary id="diff-title" class="kms-accordion__trigger"><span></span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
             <p id="diff-note" class="hint"></p>
             <img id="diff-img" alt="" />
           </details>

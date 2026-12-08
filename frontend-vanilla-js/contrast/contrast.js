@@ -2,7 +2,7 @@
 // 명암비 계산 화면. 명암비와 추천색은 core 가 계산한다 — 검사 화면과 같은 잣대다(작업 지침)
 import { contrastRatio, suggestColor } from '/engine/suggest.js';
 import { AA } from '/engine/thresholds.js';
-import { $, el, swatch, copyText } from '/lib/dom.js';
+import { $, el, swatch, copyText, tag } from '/lib/dom.js';
 import { normalizeColor, toHash, fromHash, shownRatio } from '/lib/contrast-tool.js';
 
 const status = $('status');
@@ -33,14 +33,14 @@ const render = () => {
     th.scope = 'row';
     const ok = ratio >= row.required;
     const verdict = el('td');
-    verdict.append(el('span', `badge ${ok ? 'pass' : 'fail'}`, ok ? '통과' : '미달'));
+    verdict.append(tag(ok ? 'pass' : 'fail', ok ? '통과' : '미달'));
     const fix = el('td');
     if (ok) {
       fix.textContent = '고칠 필요 없음';
     } else {
       const s = suggestColor(colors.fg, colors.bg, row.required);
       if (s) {
-        const use = el('button', 'small secondary');
+        const use = el('button', 'kms-btn kms-btn--secondary kms-btn--small');
         use.type = 'button';
         use.append(swatch(s.hex), `${s.hex} 적용 (${s.ratio.toFixed(2)} : 1)`);
         use.addEventListener('click', () => {

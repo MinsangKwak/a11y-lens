@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -15,7 +15,7 @@
     <script type="module" src="/account/account.js"></script>
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
@@ -23,16 +23,16 @@
         <h1 id="title">내 계정</h1>
         <p class="lead">주소 검사 사용량과 계정에 저장한 검사 기록을 확인하고 관리하세요.</p>
         <p id="state" class="status" role="status" aria-live="polite">계정 상태를 확인하는 중입니다…</p>
-        <p id="return-to-checker" hidden><button id="close-login-tab" class="secondary" type="button">이 탭 닫고 주소 검사 계속하기</button></p>
+        <p id="return-to-checker" hidden><button id="close-login-tab" class="kms-btn kms-btn--secondary" type="button">이 탭 닫고 주소 검사 계속하기</button></p>
       </header>
 
-      <section id="signed-out" aria-labelledby="login-title" hidden>
+      <section class="kms-panel" id="signed-out" aria-labelledby="login-title" hidden>
         <h2 id="login-title">로그인</h2>
         <div class="account-box">
           <p id="providers"></p>
           <p class="dim">로그인하면 <a href="/terms/">이용약관</a>과 <a href="/privacy/">개인정보 처리방침</a>에 동의하게 됩니다.</p>
-          <details class="tool-details">
-            <summary>로그인 정보와 검사 기록 보관</summary>
+          <details class="kms-accordion__item tool-details">
+            <summary class="kms-accordion__trigger"><span>로그인 정보와 검사 기록 보관</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
             <ul class="plain">
               <li>로그인하면 로그인 제공자가 넘겨주는 이메일 주소와 프로필 정보(이름 · 사진 주소)가 계정에 저장됩니다. 이 사이트는 그중 이메일 주소만 이 화면에 보여 줍니다.</li>
               <li>한 계정은 한 곳에서만 쓸 수 있습니다. 다른 기기나 브라우저에서 새로 로그인하면 앞선 로그인은 끝납니다.</li>
@@ -43,7 +43,7 @@
         </div>
       </section>
 
-      <section id="signed-in" aria-labelledby="me-title" hidden>
+      <section class="kms-panel" id="signed-in" aria-labelledby="me-title" hidden>
         <h2 id="me-title">사용량</h2>
         <dl class="metrics account-metrics">
           <div><dt>오늘 주소 검사</dt><dd id="m-used">0 / 0</dd></div>
@@ -56,16 +56,16 @@
         <p class="dim">같은 이메일로 로그인하면 기록과 사용량을 함께 씁니다. 이메일이 다르거나 제공되지 않는 로그인은 여기에서 연결하세요.</p>
         <ul id="linked" class="checks" aria-labelledby="linked-title"></ul>
         <div class="row-actions">
-          <a class="cta quiet" href="/pricing/">요금제 보기</a>
-          <button id="logout" type="button" class="secondary">로그아웃</button>
+          <a class="kms-btn kms-btn--secondary" href="/pricing/">요금제 보기</a>
+          <button id="logout" type="button" class="kms-btn kms-btn--secondary">로그아웃</button>
         </div>
       </section>
 
-      <section id="records" aria-labelledby="history-title" hidden>
+      <section class="kms-panel" id="records" aria-labelledby="history-title" hidden>
         <h2 id="history-title">주소 검사 기록</h2>
         <p class="dim">남는 것은 검사한 주소의 호스트와 경로, 시각, 결과 수치(건수와 자동 검사 점수)입니다. 받아 온 문서와 화면은 남기지 않습니다. 같은 주소를 다시 검사하면 바로 앞 기록과 수치를 견줘 보여 줍니다.</p>
-        <div class="scroll">
-          <table class="table history">
+        <div class="kms-table-wrap scroll">
+          <table class="kms-table history">
             <caption class="visually-hidden">주소 검사 기록</caption>
             <thead><tr><th scope="col">시각</th><th scope="col">주소</th><th scope="col">결과</th><th scope="col">지난 검사와 비교</th><th scope="col">재검사</th><th scope="col">지우기</th></tr></thead>
             <tbody id="history"></tbody>
@@ -73,18 +73,18 @@
         </div>
         <p id="history-empty" class="dim" hidden>남은 기록이 없습니다.</p>
         <div class="row-actions">
-          <button id="clear" type="button" class="secondary">기록 전부 지우기</button>
-          <button id="clear-confirm" type="button" hidden>전부 지우기 확인</button>
-          <button id="clear-cancel" type="button" class="secondary" hidden>취소</button>
+          <button id="clear" type="button" class="kms-btn kms-btn--secondary">기록 전부 지우기</button>
+          <button class="kms-btn" id="clear-confirm" type="button" hidden>전부 지우기 확인</button>
+          <button id="clear-cancel" type="button" class="kms-btn kms-btn--secondary" hidden>취소</button>
         </div>
         <p id="clear-status" class="status" role="status" aria-live="polite"></p>
       </section>
 
-      <section id="saved" aria-labelledby="files-title" hidden>
+      <section class="kms-panel" id="saved" aria-labelledby="files-title" hidden>
         <h2 id="files-title">저장한 파일 · ZIP 검사</h2>
         <p class="dim">검사 화면에서 "계정에 저장"을 켠 검사입니다. 파일 이름, 시각, 결과 수치와 넣은 원본이 남습니다. 원본은 서버에서 풀거나 실행하지 않고 받은 그대로 두며, 본인만 내려받을 수 있습니다. 한도를 넘은 검사는 요약만 남습니다.</p>
-        <div class="scroll">
-          <table class="table history">
+        <div class="kms-table-wrap scroll">
+          <table class="kms-table history">
             <caption class="visually-hidden">저장한 파일 검사 기록</caption>
             <thead><tr><th scope="col">시각</th><th scope="col">파일</th><th scope="col">결과</th><th scope="col">원본</th><th scope="col">지우기</th></tr></thead>
             <tbody id="files"></tbody>
@@ -92,18 +92,18 @@
         </div>
         <p id="files-empty" class="dim" hidden>저장한 검사가 없습니다.</p>
         <div class="row-actions">
-          <button id="fclear" type="button" class="secondary">파일 기록 전부 지우기</button>
-          <button id="fclear-confirm" type="button" hidden>전부 지우기 확인</button>
-          <button id="fclear-cancel" type="button" class="secondary" hidden>취소</button>
+          <button id="fclear" type="button" class="kms-btn kms-btn--secondary">파일 기록 전부 지우기</button>
+          <button class="kms-btn" id="fclear-confirm" type="button" hidden>전부 지우기 확인</button>
+          <button id="fclear-cancel" type="button" class="kms-btn kms-btn--secondary" hidden>취소</button>
         </div>
         <p id="fclear-status" class="status" role="status" aria-live="polite"></p>
       </section>
 
-      <section id="shares" aria-labelledby="shares-title" hidden>
+      <section class="kms-panel" id="shares" aria-labelledby="shares-title" hidden>
         <h2 id="shares-title">공유 링크</h2>
         <p class="dim">검사 결과 화면에서 만든 읽기 전용 링크입니다. 대상 이름, 점수와 건수, 걸린 자리의 선택자 · 규칙 · 측정값이 서버에 남고, 주소를 아는 사람은 로그인 없이 볼 수 있습니다. 기간이 지나면 열리지 않습니다. 링크의 주소는 만들 때만 보여 주므로 여기에는 없습니다.</p>
-        <div class="scroll">
-          <table class="table history">
+        <div class="kms-table-wrap scroll">
+          <table class="kms-table history">
             <caption class="visually-hidden">공유 링크</caption>
             <thead><tr><th scope="col">만든 시각</th><th scope="col">대상</th><th scope="col">점수</th><th scope="col">만료</th><th scope="col">지우기</th></tr></thead>
             <tbody id="share-rows"></tbody>
@@ -111,18 +111,18 @@
         </div>
         <p id="shares-empty" class="dim" hidden>만든 공유 링크가 없습니다.</p>
         <div class="row-actions">
-          <button id="sclear" type="button" class="secondary">공유 링크 전부 지우기</button>
-          <button id="sclear-confirm" type="button" hidden>전부 지우기 확인</button>
-          <button id="sclear-cancel" type="button" class="secondary" hidden>취소</button>
+          <button id="sclear" type="button" class="kms-btn kms-btn--secondary">공유 링크 전부 지우기</button>
+          <button class="kms-btn" id="sclear-confirm" type="button" hidden>전부 지우기 확인</button>
+          <button id="sclear-cancel" type="button" class="kms-btn kms-btn--secondary" hidden>취소</button>
         </div>
         <p id="sclear-status" class="status" role="status" aria-live="polite"></p>
       </section>
 
-      <section id="watching" aria-labelledby="watch-title" hidden>
+      <section class="kms-panel" id="watching" aria-labelledby="watch-title" hidden>
         <h2 id="watch-title">재검사 목록</h2>
         <p class="dim">주마다 다시 검사할 주소를 <span id="watch-max">3</span>개까지 골라 둡니다. 서버가 대신 검사하거나 메일을 보내지는 않습니다. 일주일이 지나면 여기와 검사 화면에서 알리고, 다시 검사하면 지난 점수와 견줍니다. 위의 주소 검사 기록에서 "재검사 목록에 추가"로 넣습니다.</p>
-        <div class="scroll">
-          <table class="table history">
+        <div class="kms-table-wrap scroll">
+          <table class="kms-table history">
             <caption class="visually-hidden">재검사 목록</caption>
             <thead><tr><th scope="col">주소</th><th scope="col">마지막 검사</th><th scope="col">점수</th><th scope="col">상태</th><th scope="col">빼기</th></tr></thead>
             <tbody id="watch-rows"></tbody>
@@ -132,27 +132,27 @@
         <p id="watch-status" class="status" role="status" aria-live="polite"></p>
       </section>
 
-      <section id="api-keys" aria-labelledby="keys-title" hidden>
+      <section class="kms-panel" id="api-keys" aria-labelledby="keys-title" hidden>
         <h2 id="keys-title">API 키</h2>
         <p class="dim">키로 내 주소 검사 기록과 두 색의 명암비 계산을 스크립트에서 부를 수 있습니다. 키는 <span id="key-max">2</span>개까지, 키마다 하루 <span id="key-daily">100</span>번까지 부를 수 있습니다. 서버에는 키의 지문만 남아 만든 뒤에는 다시 보여 줄 수 없습니다. 쓰는 방법은 <a href="/developers/#keys">API 문서</a>에 있습니다.</p>
         <form id="key-form" class="url-form" novalidate>
           <div class="field">
             <label for="key-name">키 이름</label>
-            <input id="key-name" type="text" maxlength="60" autocomplete="off" aria-describedby="key-name-hint" />
+            <input class="kms-input" id="key-name" type="text" maxlength="60" autocomplete="off" aria-describedby="key-name-hint" />
             <p id="key-name-hint" class="hint">어디에 쓰는 키인지 알아볼 이름을 적으세요. 예: 배포 스크립트</p>
           </div>
-          <button type="submit">키 만들기</button>
+          <button class="kms-btn" type="submit">키 만들기</button>
         </form>
         <p id="key-status" class="status" role="status" aria-live="polite"></p>
         <div id="key-once" class="account-box" hidden>
           <div class="field">
             <label for="key-value">새 키 (지금만 볼 수 있습니다)</label>
-            <input id="key-value" type="text" readonly spellcheck="false" />
+            <input class="kms-input" id="key-value" type="text" readonly spellcheck="false" />
           </div>
-          <button id="key-copy" type="button" class="secondary small">키 복사</button>
+          <button id="key-copy" type="button" class="kms-btn kms-btn--secondary kms-btn--small">키 복사</button>
         </div>
-        <div class="scroll">
-          <table class="table history">
+        <div class="kms-table-wrap scroll">
+          <table class="kms-table history">
             <caption class="visually-hidden">API 키</caption>
             <thead><tr><th scope="col">이름</th><th scope="col">앞 글자</th><th scope="col">오늘 호출</th><th scope="col">마지막 사용</th><th scope="col">끄기</th></tr></thead>
             <tbody id="key-rows"></tbody>
@@ -161,13 +161,13 @@
         <p id="keys-empty" class="dim" hidden>만든 키가 없습니다.</p>
       </section>
 
-      <section id="leave" aria-labelledby="leave-title" hidden>
+      <section class="kms-panel" id="leave" aria-labelledby="leave-title" hidden>
         <h2 id="leave-title">계정 지우기</h2>
         <p>이 계정에 연결된 모든 검사 기록과 원본 파일, 공유 링크, API 키, 재검사 목록, 사용량, 동의 기록을 서버에서 삭제합니다. 이전에 저장한 기록도 함께 삭제되며 복구할 수 없습니다.</p>
         <div class="row-actions">
-          <button id="leave-start" type="button" class="secondary danger">계정 지우기</button>
-          <button id="leave-confirm" type="button" hidden>계정 지우기 확인</button>
-          <button id="leave-cancel" type="button" class="secondary" hidden>취소</button>
+          <button id="leave-start" type="button" class="kms-btn kms-btn--danger">계정 지우기</button>
+          <button class="kms-btn" id="leave-confirm" type="button" hidden>계정 지우기 확인</button>
+          <button id="leave-cancel" type="button" class="kms-btn kms-btn--secondary" hidden>취소</button>
         </div>
         <p id="leave-status" class="status" role="status" aria-live="polite"></p>
       </section>

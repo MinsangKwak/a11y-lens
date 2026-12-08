@@ -10,6 +10,10 @@ export const el = (tag, cls, text) => {
   return node;
 };
 
+// 판정 낱말을 design-guide 키트의 배지(kms-tag) 색에 잇는다. 모르는 낱말은 기본 색이다
+const TAG_TONES = { pass: 'success', fail: 'danger', unknown: 'warning', undeterminable: 'warning', missing: 'brand' };
+export const tag = (verdict, text) => el('span', TAG_TONES[verdict] ? `kms-tag kms-tag--${TAG_TONES[verdict]}` : 'kms-tag', text);
+
 export const swatch = (color) => {
   const s = el('span', 'swatch');
   s.style.background = color;
@@ -48,7 +52,7 @@ export const copyText = async (text, status, done = '복사했습니다.') => {
     return true;
   } catch {
     status.textContent = '자동 복사가 막혀 있습니다. 아래 글상자에서 직접 복사하세요.';
-    const box = el('textarea', 'fallback');
+    const box = el('textarea', 'kms-input kms-input--area kms-input--code fallback');
     box.readOnly = true;
     box.rows = Math.min(12, text.split('\n').length + 1);
     box.value = text;

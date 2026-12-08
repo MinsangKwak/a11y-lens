@@ -215,7 +215,7 @@ const readMap = async (signal) => {
   list.replaceChildren();
   got.body.pages.forEach((href, index) => {
     const label = el('label');
-    const box = el('input');
+    const box = el('input', 'kms-check__input');
     box.type = 'checkbox';
     box.value = href;
     box.checked = index < mapMax;
@@ -262,7 +262,7 @@ const showDue = async () => {
   list.replaceChildren();
   for (const w of due) {
     const item = el('li');
-    const fill = el('button', 'small secondary', `${w.host}${w.path} 주소 넣기`);
+    const fill = el('button', 'kms-btn kms-btn--secondary kms-btn--small', `${w.host}${w.path} 주소 넣기`);
     fill.type = 'button';
     fill.addEventListener('click', () => {
       $('url').value = `https://${w.host}${w.path}`;

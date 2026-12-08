@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/developers/developers.css" />
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
     <main id="main">
@@ -25,13 +25,15 @@
       </header>
 
       <div class="guide-layout">
-        <nav class="guide-index" aria-label="API 문서 목차">
-          <a href="#rules">공통 규칙</a>
-          <a href="#keys">키로 부르기</a><!-- @api-index -->
-          <a href="#schemas">응답 형식</a>
+        <nav class="guide-index kms-toc" aria-label="API 문서 목차">
+          <ul class="kms-toc__list">
+          <li><a class="kms-toc__link" href="#rules">공통 규칙</a></li>
+          <li><a class="kms-toc__link" href="#keys">키로 부르기</a></li>
+          <li><a class="kms-toc__link" href="#schemas">응답 형식</a></li>
+          </ul>
         </nav>
         <div class="guide-copy">
-          <section aria-labelledby="rules">
+          <section class="kms-panel" aria-labelledby="rules">
             <h2 id="rules">공통 규칙</h2>
             <ul class="plain">
               <li>이 API는 화면과 같은 출처에서만 부릅니다. 다른 프로그램에서 부를 수 있는 것은 <a href="#keys">키로 부르는 API</a> 세 가지뿐입니다.</li>
@@ -42,7 +44,7 @@
               <li>응답은 <code>Cache-Control: no-store</code>입니다. 점수 배지 그림만 한 시간 동안 캐시됩니다.</li>
             </ul>
           </section>
-          <section aria-labelledby="keys">
+          <section class="kms-panel" aria-labelledby="keys">
             <h2 id="keys">키로 부르기</h2>
             <p><a href="/account/#api-keys">내 계정</a>에서 키를 만든 뒤 <code>Authorization</code> 헤더에 실어 부릅니다. 키는 계정마다 2개까지, 키마다 하루(한국 시간) 100번까지 부를 수 있고, 넘으면 <code>429</code>, <code>error: "quota"</code>로 답합니다. 키로는 읽기만 할 수 있습니다. 검사를 실행하거나 기록을 지우지는 못합니다.</p>
             <pre><code>curl -H "Authorization: Bearer al_발급받은키" \
@@ -55,7 +57,7 @@
           </section>
 <!-- @api-reference -->
 
-          <section aria-labelledby="schemas">
+          <section class="kms-panel" aria-labelledby="schemas">
             <h2 id="schemas">응답 형식</h2>
             <p>여러 길이 함께 쓰는 JSON 형식입니다.</p><!-- @api-schemas -->
           </section>

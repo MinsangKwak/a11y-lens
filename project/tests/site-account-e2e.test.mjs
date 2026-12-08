@@ -425,8 +425,8 @@ test('머리: 화면을 옮겨도 로고와 메뉴가 같은 자리에 있다', 
       await page.goto(on.base + path);
       assert.deepEqual(await spots(page), expected, `${width}px ${path}`);
     }
-    // 꼬리도 머리와 같은 폭을 쓴다
-    assert.equal(await page.evaluate(() => document.querySelector('.site-footer-inner').getBoundingClientRect().left), expected[0]);
+    // 꼬리의 글도 머리의 유리 막대와 같은 자리에서 시작한다
+    assert.equal(await page.evaluate(() => { const inner = document.querySelector('.site-footer-inner'); return inner.getBoundingClientRect().left + parseFloat(getComputedStyle(inner).paddingLeft); }), expected[0]);
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter), 'stable');
     await page.close();
   }
@@ -445,7 +445,7 @@ test('방문 분석: 동의하기 전에는 구글을 부르지 않고, 동의�
   assert.equal(asked.length, 0, '묻는 동안에는 부르지 않는다');
   // 초점을 빼앗지 않고, 건너뛰기 링크 다음에 닿는다
   assert.equal(await page.evaluate(() => document.activeElement.closest('#analytics-consent')), null);
-  await page.focus('.skip');
+  await page.focus('.kms-skip');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.closest('#analytics-consent') !== null), true);
   // 창이 본문 끝을 가리지 않게 그 높이만큼 아래를 비운다

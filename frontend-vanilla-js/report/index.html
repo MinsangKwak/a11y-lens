@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="liquid-glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -15,30 +15,30 @@
     <title>제출용 보고서 · A11y Lens</title>
   </head>
   <body class="shell tool-page">
-    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
     <main id="main">
       <header class="tool-heading no-print" aria-labelledby="title">
         <h1 id="title">제출용 보고서</h1>
         <p class="lead">방금 마친 검사 결과에 표지를 붙여 PDF로 저장하세요. 보고서는 이 브라우저에서 만들고 서버로 보내지 않습니다.</p>
       </header>
-      <div id="report-empty" class="empty-state" hidden>
+      <div id="report-empty" class="kms-panel kms-panel--sunken empty-state" hidden>
         <h2>이 탭에 검사 결과가 없습니다.</h2>
         <p>검사를 마친 뒤 결과 화면의 "PDF 리포트 만들기"를 누르면 여기에 나타납니다. 상세 결과는 같은 탭에만 남습니다.</p>
-        <a class="cta" href="/try/">검사 시작</a>
+        <a class="kms-btn" href="/try/">검사 시작</a>
       </div>
-      <section id="cover-form" class="no-print" aria-labelledby="cover-form-title" hidden>
+      <section id="cover-form" class="kms-panel no-print" aria-labelledby="cover-form-title" hidden>
         <h2 id="cover-form-title">표지에 적을 내용</h2>
         <p class="hint">적은 내용은 아래 표지에 바로 반영됩니다. 이 화면을 벗어나면 남지 않습니다. 비워 둔 칸은 표지에서 뺍니다.</p>
         <div class="cover-fields">
-          <div class="field"><label for="in-title">보고서 제목</label><input id="in-title" type="text" maxlength="80" value="웹 접근성 자동 검사 보고서" autocomplete="off" /></div>
-          <div class="field"><label for="in-to">제출처</label><input id="in-to" type="text" maxlength="80" autocomplete="off" /></div>
-          <div class="field"><label for="in-by">작성자</label><input id="in-by" type="text" maxlength="80" autocomplete="off" /></div>
-          <div class="field"><label for="in-no">문서 번호</label><input id="in-no" type="text" maxlength="40" autocomplete="off" /></div>
+          <div class="field"><label for="in-title">보고서 제목</label><input class="kms-input" id="in-title" type="text" maxlength="80" value="웹 접근성 자동 검사 보고서" autocomplete="off" /></div>
+          <div class="field"><label for="in-to">제출처</label><input class="kms-input" id="in-to" type="text" maxlength="80" autocomplete="off" /></div>
+          <div class="field"><label for="in-by">작성자</label><input class="kms-input" id="in-by" type="text" maxlength="80" autocomplete="off" /></div>
+          <div class="field"><label for="in-no">문서 번호</label><input class="kms-input" id="in-no" type="text" maxlength="40" autocomplete="off" /></div>
         </div>
         <div class="row-actions">
-          <button id="print" type="button">PDF로 저장 (인쇄)</button>
-          <a class="cta quiet" href="/try/?resume=1">결과 화면으로 돌아가기</a>
+          <button class="kms-btn" id="print" type="button">PDF로 저장 (인쇄)</button>
+          <a class="kms-btn kms-btn--secondary" href="/try/?resume=1">결과 화면으로 돌아가기</a>
         </div>
         <p class="hint">인쇄 창의 대상에서 "PDF로 저장"을 고르세요. 머리글과 바닥글을 끄면 주소가 찍히지 않습니다.</p>
         <p id="print-status" class="status" role="status" aria-live="polite"></p>

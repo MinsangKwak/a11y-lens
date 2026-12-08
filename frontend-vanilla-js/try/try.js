@@ -4,7 +4,7 @@ import {
   AUDIT, RUN_AXE, AXE_RULES, AXE_SKIPPED, toIssues, diff, diffIssues, recheck,
   suggestColor, suggestBacking, AA, VISIBLE_ONLY, fixExample,
 } from '/engine/index.js';
-import { $, el, swatch, copyText, download, termRows } from '/lib/dom.js';
+import { $, el, swatch, copyText, download, termRows, tag } from '/lib/dom.js';
 import { LIMITS, sizeText } from '/lib/limits.js';
 import { listZip, readEntry, ZipError } from '/lib/zip.js';
 import { pagesOf, baseOf, findSheet } from '/lib/zip-site.js';
@@ -52,8 +52,8 @@ const SAMPLES = {
       <small>세전 기준 · 변동될 수 있음</small>
     </div>
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%23f59e0b'/%3E%3C/svg%3E" width="120" height="40">
-    <p>이름 <input type="text"></p>
-    <button></button>
+    <p>이름 <input class="kms-input" type="text"></p>
+    <button class="kms-btn"></button>
     <table>
       <caption>신청 방법</caption>
       <tr><td>신청 채널</td><td>준비물</td></tr>
@@ -95,8 +95,8 @@ const SAMPLES = {
       <p class="fine">세전 기준 · 변동될 수 있음</p>
     </div>
     <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%23f59e0b'/%3E%3C/svg%3E" width="120" height="40" alt="가을 이벤트 배너">
-    <p><label>이름 <input type="text"></label></p>
-    <button>신청하기</button>
+    <p><label>이름 <input class="kms-input" type="text"></label></p>
+    <button class="kms-btn">신청하기</button>
     <table>
       <caption>신청 방법</caption>
       <tr><th scope="col">신청 채널</th><th scope="col">준비물</th></tr>
@@ -261,7 +261,7 @@ const renderFix = (item, fix) => {
   box.append(note);
   if (fix.css) {
     box.append(el('pre', 'snippet', fix.css));
-    const button = el('button', 'small secondary', 'CSS 복사');
+    const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', 'CSS 복사');
     button.type = 'button';
     button.addEventListener('click', () => copyText(fix.css, status, 'CSS 를 복사했습니다.'));
     box.append(button);
@@ -309,7 +309,7 @@ const renderExample = (item, issue) => {
       code.append(figure);
     }
     box.append(code);
-    const button = el('button', 'small secondary', '수정 예시 복사');
+    const button = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '수정 예시 복사');
     button.type = 'button';
     button.addEventListener('click', () => copyText(fix.after, status, '수정 예시를 복사했습니다.'));
     box.append(button);
@@ -343,7 +343,7 @@ const renderIssues = (list, items, none) => {
 const renderSummary = (contrast, axe, errors, info, initialOnly, score) => {
   const box = $('summary');
   box.replaceChildren();
-  const chip = (cls, text) => box.append(el('span', 'chip ' + cls, text));
+  const chip = (cls, text) => box.append(tag(cls, text));
   // 점수는 자동 검사가 본 범위의 통과율이다. 일부만 검사한 결과에는 붙이지 않는다
   if (score && score.score !== null) chip(score.grade === 'poor' ? 'fail' : score.grade === 'fair' ? 'unknown' : '', `자동 검사 점수 ${score.score}점`);
   // 스타일을 다 입히지 못한 화면의 "미달 0" 은 통과가 아니다. 수치보다 먼저 보이게 한다(작업 지침)
@@ -479,7 +479,7 @@ const renderDiff = (before, after, probe) => {
 
   for (const kind of ORDER) {
     const n = rows.filter((r) => r.kind === kind).length;
-    counts.append(el('span', 'chip ' + KIND[kind].cls, `${KIND[kind].label} ${n}`));
+    counts.append(tag(KIND[kind].cls, `${KIND[kind].label} ${n}`));
   }
   for (const label of skipped) list.append(el('li', 'undeterminable', `${label}: 한쪽 검사가 실패해 대조할 수 없습니다`));
   if (!rows.length && !skipped.length) empty(list, '두 검사 모두 걸린 자리가 없습니다.');
@@ -651,7 +651,7 @@ const showNotes = (report) => {
     const note = el('li', 'warn', initialOnly
       ? '초기 문서에서 화면 내용을 찾지 못했습니다. 자바스크립트 실행 후 나타나는 본문은 현재 결과에 포함되지 않습니다. '
       : '이 문서에서 명암비를 측정할 글자를 찾지 못했습니다. 브라우저에는 글자가 보인다면 해당 화면을 가져와 검사하세요. ');
-    const recover = el('button', 'small secondary', '렌더링된 화면 가져오기');
+    const recover = el('button', 'kms-btn kms-btn--secondary kms-btn--small', '렌더링된 화면 가져오기');
     recover.type = 'button';
     recover.addEventListener('click', () => {
       go('source');
@@ -691,7 +691,7 @@ const renderBaseline = (found, score) => {
   }
   const moved = found.score !== null && score !== null ? ` 점수 ${found.score}점 → ${score}점.` : '';
   $('baseline-note').textContent = `${when} 에 이 브라우저에서 검사한 같은 주소와 견줬습니다.${moved} 지난 기록에는 자리의 지문만 남겨 고친 자리는 건수로만 보여 줍니다.`;
-  counts.append(el('span', 'chip', `고친 자리 ${found.fixed}`), el('span', 'chip unknown', `남은 자리 ${found.remaining.length}`), el('span', 'chip fail', `새로 생긴 자리 ${found.added.length}`));
+  counts.append(tag('', `고친 자리 ${found.fixed}`), tag('unknown', `남은 자리 ${found.remaining.length}`), tag('fail', `새로 생긴 자리 ${found.added.length}`));
   for (const mark of found.added.slice(0, 50)) {
     const item = el('li', 'fail');
     item.append(el('span', 'kind', '신규 발견'), el('span', 'area', mark.area), el('code', 'sel', mark.selector));
@@ -771,6 +771,7 @@ const go = (name) => {
     // "이어서 확인" 은 결과와 같은 화면에 있다
     const current = i === at;
     if (current) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+    item.classList.toggle('kms-stepper__step--current', current);
     item.classList.toggle('done', i !== -1 && i < at);
   }
   // 화면이 바뀐 것을 스크린리더와 키보드 사용자가 알도록 새 단계의 제목으로 초점을 옮긴다
@@ -813,6 +814,7 @@ $('again').addEventListener('click', () => {
 $('to-next').addEventListener('click', () => {
   for (const item of $('steps').children) {
     if (item.dataset.step === 'next') item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+    item.classList.toggle('kms-stepper__step--current', item.dataset.step === 'next');
     item.classList.toggle('done', item.dataset.step !== 'next');
   }
   $('next-title').focus();
@@ -984,7 +986,7 @@ const runZip = async () => {
       const job = { source: doc.source, options: options(false), scope: { ...scope }, fetch: doc.fetch };
       const { report, errors } = reportOf(await scanFrame(doc, job), job);
       history.set(doc.key, { report, generation, before: previousReport(doc.key) });
-      const open = el('button', 'small secondary', page.path);
+      const open = el('button', 'kms-btn kms-btn--secondary kms-btn--small', page.path);
       open.type = 'button';
       open.disabled = busy;
       open.addEventListener('click', async () => {
@@ -1040,7 +1042,7 @@ const listScanned = (note, entries) => {
       row.append(cell);
       continue;
     }
-    const open = el('button', 'small secondary', doc.source);
+    const open = el('button', 'kms-btn kms-btn--secondary kms-btn--small', doc.source);
     open.type = 'button';
     open.addEventListener('click', async () => {
       if (busy) return;

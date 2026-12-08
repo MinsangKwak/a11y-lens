@@ -1,0 +1,90 @@
+/* Liquid Glass 테마: 색 토큰은 그대로 두고 재질만 유리로 바꿈 */
+/* 면은 반투명, 위쪽 빛 테두리와 아래쪽 그늘로 두께를 보이고, 뒤 배경은 흐리고 채도를 올림 */
+:root[data-theme='liquid-glass'] {
+  --material-bg: rgb(255 255 255 / 34%);
+  --material-border: 1px solid rgb(255 255 255 / 70%);
+  --material-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -10px 24px rgb(255 255 255 / 22%),
+    inset 0 0 0 1px rgb(255 255 255 / 12%), 0 10px 30px rgb(30 27 75 / 14%);
+  --material-filter: blur(10px) saturate(1.8) brightness(1.04);
+  --material-bar-bg: rgb(255 255 255 / 55%);
+  --material-bar-filter: var(--material-filter);
+  --material-control-border: 1px solid rgb(255 255 255 / 70%);
+  --fill-strength: 78%;
+  --material-press: scale(0.96);
+  --radius-control: 999px;
+  --radius-box: 22px;
+  --radius-panel: 26px;
+
+  /* 미리보기 바탕: 유리 뒤에 비칠 색과 가는 줄을 깔아 굴절이 보이게 함 */
+  --stage-bg:
+    repeating-linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0%) 0 22px,
+      rgb(255 255 255 / 45%) 22px 24px
+    ),
+    radial-gradient(circle at 18% 30%, #a78bfa, transparent 45%),
+    radial-gradient(circle at 80% 25%, #38bdf8, transparent 45%),
+    radial-gradient(circle at 60% 85%, #fb923c, transparent 45%), #e0e7ff;
+}
+
+:root[data-theme='liquid-glass'][data-mode='dark'] {
+  --material-bg: rgb(15 23 42 / 48%);
+  --material-border: 1px solid rgb(255 255 255 / 22%);
+  --material-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 35%), inset 0 -10px 24px rgb(255 255 255 / 6%),
+    inset 0 0 0 1px rgb(255 255 255 / 5%), 0 12px 32px rgb(0 0 0 / 40%);
+  --material-bar-bg: rgb(15 23 42 / 40%);
+  --material-control-border: 1px solid rgb(255 255 255 / 24%);
+  --fill-strength: 90%;
+  --stage-bg:
+    repeating-linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0%) 0 22px,
+      rgb(255 255 255 / 12%) 22px 24px
+    ),
+    radial-gradient(circle at 18% 30%, #6d28d9, transparent 45%),
+    radial-gradient(circle at 80% 25%, #0369a1, transparent 45%),
+    radial-gradient(circle at 60% 85%, #be185d, transparent 45%), #0f172a;
+}
+
+/* 굴절: 뒤 배경을 가장자리에서 렌즈처럼 휘게 함 (Chromium 전용, src/lib/liquidGlass.js) */
+:root[data-theme='liquid-glass'][data-refraction] {
+  --material-filter: url(#liquid-glass) blur(1.5px) saturate(1.8) brightness(1.04);
+}
+
+/* 유리는 뒤에 비칠 것이 있어야 보이므로 바탕에 빛 번짐을 깔아 둠 */
+:root[data-theme='liquid-glass'] body {
+  background-color: #eef0fb;
+  background-image:
+    radial-gradient(38rem 30rem at 8% 12%, rgb(124 58 237 / 38%), transparent 70%),
+    radial-gradient(34rem 28rem at 92% 22%, rgb(14 165 233 / 32%), transparent 70%),
+    radial-gradient(40rem 32rem at 70% 95%, rgb(251 146 60 / 30%), transparent 70%);
+  background-attachment: fixed;
+}
+
+:root[data-theme='liquid-glass'][data-mode='dark'] body {
+  background-color: #0b1022;
+  background-image:
+    radial-gradient(38rem 30rem at 8% 12%, rgb(124 58 237 / 42%), transparent 70%),
+    radial-gradient(34rem 28rem at 92% 22%, rgb(14 165 233 / 26%), transparent 70%),
+    radial-gradient(40rem 32rem at 70% 95%, rgb(236 72 153 / 22%), transparent 70%);
+}
+
+/* 고대비 모드에서는 유리 대신 시스템 색 면 */
+@media (forced-colors: active) {
+  :root[data-theme='liquid-glass'] {
+    --material-filter: none;
+    --material-bar-filter: none;
+  }
+}
+
+/* 투명도 줄이기 설정이면 불투명한 면으로 */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme='liquid-glass'] {
+    --material-bg: var(--color-surface);
+    --material-bar-bg: var(--color-surface);
+    --material-filter: none;
+    --material-bar-filter: none;
+  }
+}

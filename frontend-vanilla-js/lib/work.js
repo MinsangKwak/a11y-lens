@@ -1,6 +1,6 @@
 'use strict';
 import { read, write, readSession, writeSession, KEYS, SESSION_KEYS } from './store.js';
-import { el } from './dom.js';
+import { el, tag } from './dom.js';
 
 const WORK_KINDS = { zip: 'ZIP 검사', html: 'HTML 검사', sample: '예제 검사', url: '주소 검사' };
 const MAX_RECENT = 12;
@@ -62,11 +62,11 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
     main.append(el('span', 'work-meta', `${WORK_KINDS[work.kind]} · ${at}${status}`));
     row.append(main);
     const counts = el('div', 'work-counts');
-    if (work.noContrastText) counts.append(el('span', 'chip unknown', '명암비 측정 대상 없음'));
-    else if (work.contrast) counts.append(el('span', work.fail || work.checkedContrast === false ? 'chip fail' : 'chip', work.checkedContrast === false ? '명암비 실행 실패' : `명암비 미달 ${work.fail}`));
-    if (work.axe) counts.append(el('span', work.issues || work.checkedAxe === false ? 'chip fail' : 'chip', work.checkedAxe === false ? '규칙 실행 실패' : `규칙 위반 ${work.issues}`));
-    if (work.stylesMissing) counts.append(el('span', 'chip unknown', `스타일 미반영 ${work.stylesMissing}`));
-    counts.append(el('span', work.review ? 'chip unknown' : 'chip', `직접 확인 ${work.review}`));
+    if (work.noContrastText) counts.append(tag('unknown', '명암비 측정 대상 없음'));
+    else if (work.contrast) counts.append(tag(work.fail || work.checkedContrast === false ? 'fail' : '', work.checkedContrast === false ? '명암비 실행 실패' : `명암비 미달 ${work.fail}`));
+    if (work.axe) counts.append(tag(work.issues || work.checkedAxe === false ? 'fail' : '', work.checkedAxe === false ? '규칙 실행 실패' : `규칙 위반 ${work.issues}`));
+    if (work.stylesMissing) counts.append(tag('unknown', `스타일 미반영 ${work.stylesMissing}`));
+    counts.append(tag(work.review ? 'unknown' : '', `직접 확인 ${work.review}`));
     row.append(counts);
     const resume = activeId === work.id;
     const link = el('a', 'work-open', resume ? '결과 이어보기' : '다시 검사');

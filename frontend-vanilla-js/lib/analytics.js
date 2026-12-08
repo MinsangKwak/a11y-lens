@@ -83,12 +83,12 @@ const open = (asked) => {
   const copy = element('p', {},
     '어느 화면이 쓰이는지 보려고 Google Analytics를 씁니다. 동의하면 연 화면의 경로와 브라우저 정보가 Google로 전송되고 분석용 쿠키가 저장됩니다. 검사에 넣은 파일과 주소, 검사 결과는 보내지 않습니다. 동의하지 않아도 모든 기능을 쓸 수 있습니다. ',
     element('a', { href: '/privacy/#analytics' }, '방문 분석 안내 보기'));
-  const no = element('button', { type: 'button', className: 'secondary' }, '동의하지 않음');
-  const yes = element('button', { type: 'button', className: 'secondary' }, '동의');
+  const no = element('button', { type: 'button', className: 'kms-btn kms-btn--secondary' }, '동의하지 않음');
+  const yes = element('button', { type: 'button', className: 'kms-btn kms-btn--secondary' }, '동의');
   no.addEventListener('click', () => choose('denied', back));
   yes.addEventListener('click', () => choose('granted', back));
   banner = element('section', { id: 'analytics-consent', className: 'analytics-consent' },
-    element('div', { className: 'analytics-consent-inner' },
+    element('div', { className: 'analytics-consent-inner kms-panel' },
       element('div', { className: 'analytics-consent-copy' }, title, state, copy),
       element('div', { className: 'analytics-consent-actions' }, no, yes)));
   banner.setAttribute('aria-labelledby', 'analytics-title');
@@ -96,7 +96,7 @@ const open = (asked) => {
     if (event.key === 'Escape' && asked) close(toggle);
   });
   // 건너뛰기 링크 바로 뒤에 두어 키보드로 먼저 닿게 한다
-  const skip = document.querySelector('.skip');
+  const skip = document.querySelector('.kms-skip');
   if (skip) skip.after(banner); else document.body.prepend(banner);
   fit();
   if (asked) title.focus();

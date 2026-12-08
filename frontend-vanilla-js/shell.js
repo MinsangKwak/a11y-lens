@@ -69,12 +69,16 @@ if (theme) {
   const WORDS = { light: '밝게', dark: '어둡게' };
   const saved = read(KEYS.theme, null);
   let choice = saved in WORDS ? saved : null;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  // 인쇄는 고른 값과 상관없이 밝은 색으로 한다
+  const print = matchMedia('print');
   const apply = () => {
-    if (choice) document.documentElement.dataset.theme = choice;
-    else delete document.documentElement.dataset.theme;
+    document.documentElement.dataset.mode = print.matches ? 'light' : choice ?? (system.matches ? 'dark' : 'light');
     theme.textContent = `화면 색: ${WORDS[choice] ?? '시스템 설정'}`;
   };
   theme.hidden = false;
+  system.addEventListener('change', apply);
+  print.addEventListener('change', apply);
   theme.addEventListener('click', () => {
     choice = ORDER[(ORDER.indexOf(choice) + 1) % ORDER.length];
     if (choice) write(KEYS.theme, choice);

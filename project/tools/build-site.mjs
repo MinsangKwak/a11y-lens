@@ -75,7 +75,8 @@ const { AXE_RULES } = await import('../engine-typescript/core/dist/axe.js');
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, 'assets'), { recursive: true });
 await cp(join(root, 'frontend-vanilla-js'), out, { recursive: true });
-const sharedStyles = ['assets/fonts.css', 'site.css', 'lib/entry.css'];
+// design-guide 키트(토큰 · 테마 · 컴포넌트)를 앞에 두고 이 사이트의 틀을 뒤에 둔다. 한 파일로 모아 첫 화면의 요청을 줄인다
+const sharedStyles = ['assets/fonts.css', 'kit/tokens.css', 'kit/liquid-glass.css', 'kit/components.css', 'site.css', 'lib/entry.css'];
 const sheets = await Promise.all(sharedStyles.map((file) => readFile(join(out, file), 'utf8')));
 await writeFile(join(out, 'site.css'), sheets.join('\n'));
 // 만든 사람의 GitHub 주소와 문의 이메일은 frontend-vanilla-js/author.json 한 곳에서 받는다. 비어 있는 값은 그 문장째 싣지 않는다 —
@@ -103,6 +104,7 @@ const authorHtml = (html) => {
 const nav = await readFile(join(root, 'frontend-vanilla-js', '_partials', 'nav.html'), 'utf8');
 const footer = await readFile(join(root, 'frontend-vanilla-js', '_partials', 'footer.html'), 'utf8');
 await rm(join(out, '_partials'), { recursive: true, force: true });
+await rm(join(out, 'kit'), { recursive: true, force: true });
 await rm(join(out, 'author.json'), { force: true });
 const indexed = [];
 // 화면마다 대표 주소와 링크 미리보기 표시를 넣는다. 제목과 설명은 그 화면의 것을 그대로 쓴다
