@@ -4,7 +4,7 @@
 // 외부 문서 도구(Swagger UI 등)를 쓰지 않는 이유: 런타임 의존성과 CSP 예외를 늘리지 않으려는 것이다
 // 다른 언어의 화면을 만들 때는 문구를 옮기는 함수(say)를 받는다. 원본의 설명과 여기서 붙이는 이름표가 함께 옮겨진다
 
-const esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml as esc } from './escape-html.mjs';
 
 const METHODS = ['get', 'post'];
 
