@@ -5,7 +5,10 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { readFile, readdir } from 'node:fs/promises';
-import { PAGES } from '../../backend-cloudflare-workers/lib/visits.js';
+import { PAGES as COUNTED } from '../../backend-cloudflare-workers/lib/visits.js';
+
+// 시험용 빌드는 한국어가 처음 보이는 배치라 /ko/ 아래의 화면이 없다
+const PAGES = COUNTED.filter((path) => !path.startsWith('/ko/'));
 
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
 const id = /"GA_MEASUREMENT_ID"\s*:\s*"([^"]*)"/.exec(await read('backend-cloudflare-workers/wrangler.jsonc'))[1];

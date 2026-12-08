@@ -48,6 +48,8 @@ Workers Builds의 루트는 `project`, Worker 이름은 `backend-cloudflare-work
 
 운영 주소는 `wrangler.jsonc`의 `SITE_ORIGIN` 한 곳에 적습니다. 빌드는 이 값으로 화면의 canonical과 링크 미리보기 표시, `sitemap.xml`, `robots.txt`, 배포하는 `openapi.json`의 서버 주소를 만듭니다. Worker는 `workers.dev` 주소로 온 읽기 요청을 이 주소의 같은 경로로 301 이동시킵니다. 값이 비어 있으면 이 표시들과 이동을 모두 뺍니다.
 
+처음 보이는 언어는 `wrangler.jsonc`의 `SITE_LANG`(`en` · `ko`)에 적습니다. 그 언어의 화면이 `/` 아래에, 다른 언어는 `/ko/`나 `/en/` 아래에 놓이고, Worker는 처음 보이는 언어의 이름을 단 주소(`/en/try/`)를 `/` 아래의 같은 화면으로 301 이동시킵니다.
+
 도메인을 바꿀 때는 순서를 지킵니다.
 
 1. Cloudflare에서 Worker에 Custom Domain을 붙이고 새 주소가 열리는지 확인합니다.

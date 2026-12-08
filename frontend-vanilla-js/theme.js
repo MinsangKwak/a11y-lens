@@ -9,11 +9,14 @@
   } catch {
     // 저장 공간이 막힌 환경에서는 시스템 설정을 따른다
   }
-  // 영어를 고른 브라우저가 한국어 주소로 들어오면 같은 화면의 영어 주소로 옮긴다. 이름은 lib/store.js 의 KEYS.lang 과 같다.
-  // 고른 적이 없으면 주소의 언어를 그대로 둔다. 브라우저 언어로 넘겨짚지 않는다
+  // 고른 언어와 다른 언어의 주소로 들어오면 같은 화면의 고른 언어 주소로 옮긴다. 이름은 lib/store.js 의 KEYS.lang 과 같다.
+  // 처음 보이는 언어의 화면은 /…, 다른 언어는 /<언어>/… 에 있다. 고른 적이 없으면 주소의 언어를 그대로 둔다
   try {
-    if (document.documentElement.lang === 'ko' && JSON.parse(localStorage.getItem('a11y-lens:lang.v1')) === 'en') {
-      location.replace('/en' + location.pathname + location.search + location.hash);
+    const shown = document.documentElement.lang;
+    const chosen = JSON.parse(localStorage.getItem('a11y-lens:lang.v1'));
+    if ((chosen === 'ko' || chosen === 'en') && (shown === 'ko' || shown === 'en') && chosen !== shown) {
+      const path = location.pathname;
+      location.replace((path.startsWith('/' + shown + '/') ? path.slice(shown.length + 1) : '/' + chosen + path) + location.search + location.hash);
       return;
     }
   } catch {

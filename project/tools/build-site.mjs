@@ -62,10 +62,14 @@ const daum = (() => {
 
 // 화면의 언어. 한국어로 쓴 화면이 원본이고, 다른 언어는 번역 사전(frontend-vanilla-js/locales/pages.<언어>.json)으로 옮겨 /<언어>/ 아래에 한 벌 더 만든다.
 // 스크립트가 쓰는 문구는 화면이 /locales/<언어>.js 를 받아 옮긴다(frontend-vanilla-js/lib/i18n.js)
+// 처음 보이는 언어. 그 언어의 화면이 / 아래에, 다른 언어는 /<언어>/ 아래에 놓인다. wrangler.jsonc 의 SITE_LANG 이 정하고,
+// 시험은 환경 변수로 바꿔 두 배치를 모두 만든다
+const first = process.env.SITE_LANG ?? setting('SITE_LANG');
 const LOCALES = [
-  { code: 'ko', prefix: '', name: '한국어', og: 'ko_KR' },
-  { code: 'en', prefix: '/en', name: 'English', og: 'en_US' },
-];
+  { code: 'ko', name: '한국어', short: 'KO', og: 'ko_KR' },
+  { code: 'en', name: 'English', short: 'EN', og: 'en_US' },
+].map((locale) => ({ ...locale, prefix: locale.code === first ? '' : `/${locale.code}` }));
+if (!LOCALES.some((locale) => !locale.prefix)) throw new Error(`SITE_LANG 은 ${LOCALES.map((locale) => locale.code).join(' · ')} 가운데 하나여야 합니다.`);
 
 // <!-- @login --> … <!-- @/login --> 는 켜진 빌드에만, @nologin 은 꺼진 빌드에만 남긴다
 const block = (name) => new RegExp(`[ \\t]*<!-- @${name} -->\\n?([\\s\\S]*?)[ \\t]*<!-- @/${name} -->\\n?`, 'g');
@@ -114,7 +118,7 @@ const footer = await readFile(join(root, 'frontend-vanilla-js', '_partials', 'fo
 await rm(join(out, '_partials'), { recursive: true, force: true });
 await rm(join(out, 'kit'), { recursive: true, force: true });
 await rm(join(out, 'author.json'), { force: true });
-const pageWords = Object.fromEntries(await Promise.all(LOCALES.slice(1).map(async ({ code }) => {
+const pageWords = Object.fromEntries(await Promise.all(LOCALES.filter((locale) => locale.code !== 'ko').map(async ({ code }) => {
   const file = `pages.${code}.json`;
   await rm(join(out, 'locales', file), { force: true });
   return [code, translator(JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'locales', file), 'utf8')))];
@@ -202,9 +206,8 @@ const preloadHtml = async (html) => {
   }
   return html.replace('  </head>', preloads.map((dep) => `    <link rel="modulepreload" href="${dep}" />\n`).join('') + '  </head>');
 };
-// 언어 전환 링크. 같은 화면의 다른 언어 주소로 잇는다. 스크립트 없이도 눌린다
-const switchHtml = (locale, here) => LOCALES.filter((other) => other !== locale)
-  .map((other) => `<a class="kms-btn kms-btn--outline kms-btn--small lang-switch" href="${other.prefix}${here ?? '/'}" hreflang="${other.code}" lang="${other.code}">${other.name}</a>`).join('');
+// 언어 전환. 같은 화면의 언어별 주소를 나란히 두고 지금 언어를 표시한다. 링크라서 스크립트 없이도 눌린다
+const switchHtml = (locale, here) => `<div class="kms-segmented lang-switch" role="group" aria-label="Language">${LOCALES.map((other) => `<span><a class="kms-segmented__item" href="${other.prefix}${here ?? '/'}" hreflang="${other.code}" lang="${other.code}" aria-label="${other.short} ${other.name}"${other === locale ? ' aria-current="true"' : ''}>${other.short}</a></span>`).join('')}</div>`;
 const changes = JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'changelog', 'changes.json'), 'utf8'));
 const core = JSON.parse(await readFile(join(root, 'project', 'engine-typescript', 'core', 'package.json'), 'utf8'));
 if (changes[0].version !== core.version) throw new Error(`변경 기록의 맨 위 버전(${changes[0].version})이 엔진 버전(${core.version})과 다릅니다.`);
@@ -221,7 +224,8 @@ for (const file of pages) {
     const words = pageWords[locale.code];
     const say = words ? words.say : (text) => text;
     let html = gate(source.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
-    if (words) html = localizeLinks(words.page(html), locale.prefix).replace('<html lang="ko"', `<html lang="${locale.code}"`);
+    if (words) html = words.page(html).replace('<html lang="ko"', `<html lang="${locale.code}"`);
+    if (locale.prefix) html = localizeLinks(html, locale.prefix);
     // 변경 기록과 API 문서는 원본(changes.json · openapi.json) 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다.
     // 화면의 글을 옮긴 뒤에 끼운다. 원본의 문장은 만들면서 하나씩 옮기고, 판마다 바뀌는 숫자(규칙 수 · 버전)는 사전의 열쇠에 들어가지 않는다
     if (name === 'changelog/index.html') html = html.replace('<!-- @changes -->', renderChanges(changes, say));
