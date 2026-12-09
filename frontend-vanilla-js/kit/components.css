@@ -25,8 +25,14 @@
   overflow: hidden;
 }
 
-.kms-card:hover, .kms-card:has(.kms-card__link:focus-visible) {
+.kms-card:has(.kms-card__link:focus-visible) {
   border-color: var(--color-brand-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kms-card:hover {
+    border-color: var(--color-brand-text);
+  }
 }
 
 .kms-card__thumb {
@@ -68,10 +74,12 @@
   inset: 0;
 }
 
-.kms-card:hover .kms-card__link {
-  color: var(--color-brand-text);
-  text-underline-offset: .24em;
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .kms-card:hover .kms-card__link {
+    color: var(--color-brand-text);
+    text-underline-offset: .24em;
+    text-decoration: underline;
+  }
 }
 
 .kms-card__link:focus-visible {
@@ -101,16 +109,20 @@
   border: var(--material-control-border);
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   align-self: flex-start;
   font-weight: 700;
   position: relative;
 }
 
-.kms-card__save:hover, .kms-card__save[aria-pressed="true"] {
+@media (hover: hover) and (pointer: fine) {
+  .kms-card__save:hover {
+    color: var(--color-brand-text);
+    border-color: var(--color-brand-text);
+  }
+}
+
+.kms-card__save[aria-pressed="true"] {
   color: var(--color-brand-text);
   border-color: var(--color-brand-text);
 }
@@ -361,10 +373,7 @@
 
 .kms-entry__link {
   color: var(--color-text);
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   text-decoration: none;
 }
 
@@ -376,8 +385,10 @@
   position: absolute;
 }
 
-.kms-entry__link:hover, .kms-entry:hover .kms-entry__link {
-  color: var(--color-brand-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-entry__link:hover, .kms-entry:hover .kms-entry__link {
+    color: var(--color-brand-text);
+  }
 }
 
 .kms-entry__arrow {
@@ -387,8 +398,10 @@
   display: inline-block;
 }
 
-.kms-entry:hover .kms-entry__arrow {
-  transform: translate(2px, -2px);
+@media (hover: hover) and (pointer: fine) {
+  .kms-entry:hover .kms-entry__arrow {
+    transform: translate(2px, -2px);
+  }
 }
 
 [dir="rtl"] .kms-entry__arrow {
@@ -424,15 +437,14 @@
 .kms-entry__links a {
   font-size: var(--text-sm);
   color: var(--color-text);
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   font-weight: 500;
 }
 
-.kms-entry__links a:hover {
-  color: var(--color-brand-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-entry__links a:hover {
+    color: var(--color-brand-text);
+  }
 }
 
 .kms-entry__tags {
@@ -475,12 +487,14 @@
     grid-column: span 6;
   }
 
-  .kms-entry:hover:before {
-    background: var(--color-sunken);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    .kms-entry:hover:before {
+      background: var(--color-sunken);
+    }
 
-  .kms-entries:hover > .kms-entry:not(:hover) {
-    opacity: .7;
+    .kms-entries:hover > .kms-entry:not(:hover) {
+      opacity: .7;
+    }
   }
 }
 
@@ -581,7 +595,7 @@
 }
 
 .kms-figures {
-  gap: var(--space-4) var(--space-5);
+  gap: var(--space-4) var(--space-6);
   display: grid;
 }
 
@@ -823,8 +837,10 @@
   font-weight: 700;
 }
 
-.kms-table tbody tr:hover > * {
-  background: color-mix(in srgb, var(--color-brand-subtle) var(--fill-strength), transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kms-table tbody tr:hover > * {
+    background: color-mix(in srgb, var(--color-brand-subtle) var(--fill-strength), transparent);
+  }
 }
 
 .kms-table .kms-table__num {
@@ -893,8 +909,10 @@
     display: block;
   }
 
-  .kms-table tbody tr:hover > * {
-    background: none;
+  @media (hover: hover) and (pointer: fine) {
+    .kms-table tbody tr:hover > * {
+      background: none;
+    }
   }
 }
 
@@ -1171,8 +1189,10 @@
   display: inline-flex;
 }
 
-.kms-btn:hover:not([aria-disabled="true"], :disabled) {
-  background: var(--btn-bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  .kms-btn:hover:not([aria-disabled="true"], :disabled) {
+    background: var(--btn-bg-hover);
+  }
 }
 
 .kms-btn:active:not([aria-disabled="true"], :disabled) {
@@ -1209,8 +1229,10 @@
   --btn-border: 1px solid var(--color-danger);
 }
 
-.kms-btn--danger:hover:not([aria-disabled="true"], :disabled) {
-  --btn-text: var(--color-on-danger);
+@media (hover: hover) and (pointer: fine) {
+  .kms-btn--danger:hover:not([aria-disabled="true"], :disabled) {
+    --btn-text: var(--color-on-danger);
+  }
 }
 
 .kms-btn--small {
@@ -1432,16 +1454,15 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   align-items: center;
   display: flex;
 }
 
-.kms-combobox__option:hover {
-  background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kms-combobox__option:hover {
+    background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+  }
 }
 
 .kms-combobox__option[aria-selected="true"] {
@@ -1532,8 +1553,10 @@
   font-weight: 700;
 }
 
-.kms-drop__input:hover::file-selector-button {
-  border-color: var(--color-brand-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-drop__input:hover::file-selector-button {
+    border-color: var(--color-brand-text);
+  }
 }
 
 .kms-drop__input:focus-visible {
@@ -1566,8 +1589,10 @@
   display: inline-grid;
 }
 
-.kms-icon-btn:hover {
-  background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kms-icon-btn:hover {
+    background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+  }
 }
 
 .kms-icon-btn:active {
@@ -1673,8 +1698,10 @@
   display: inline-grid;
 }
 
-.kms-segmented__item:hover {
-  color: var(--color-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-segmented__item:hover {
+    color: var(--color-text);
+  }
 }
 
 .kms-segmented__item[aria-current], .kms-segmented__item[aria-pressed="true"] {
@@ -1823,8 +1850,10 @@
   opacity: 1;
 }
 
-.kms-input:hover:not(:disabled) {
-  border-color: var(--color-brand-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-input:hover:not(:disabled) {
+    border-color: var(--color-brand-text);
+  }
 }
 
 .kms-input:focus-visible {
@@ -1987,10 +2016,7 @@
   box-shadow: var(--material-shadow);
   backdrop-filter: var(--material-bar-filter);
   cursor: pointer;
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   place-items: center;
   padding: .625rem;
   display: grid;
@@ -2003,9 +2029,11 @@
   display: none;
 }
 
-.kms-to-top:hover {
-  color: var(--color-brand-text);
-  border-color: var(--color-brand-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-to-top:hover {
+    color: var(--color-brand-text);
+    border-color: var(--color-brand-text);
+  }
 }
 
 @media print {
@@ -2038,19 +2066,18 @@
 .kms-crumb__list a {
   min-height: var(--tap);
   color: var(--color-brand-text);
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   align-items: center;
   font-weight: 700;
   text-decoration: none;
   display: inline-flex;
 }
 
-.kms-crumb__list a:hover {
-  text-underline-offset: 4px;
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .kms-crumb__list a:hover {
+    text-underline-offset: 4px;
+    text-decoration: underline;
+  }
 }
 
 .kms-crumb__list [aria-current] {
@@ -2100,9 +2127,11 @@
   display: grid;
 }
 
-.kms-pagination__button:hover:not(:disabled) {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kms-pagination__button:hover:not(:disabled) {
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+  }
 }
 
 .kms-pagination__button:active:not(:disabled) {
@@ -2159,8 +2188,10 @@
   display: grid;
 }
 
-.kms-pager__link:hover {
-  border-color: var(--color-brand-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-pager__link:hover {
+    border-color: var(--color-brand-text);
+  }
 }
 
 .kms-pager__link:active {
@@ -2218,20 +2249,19 @@
 .kms-footer__links a {
   min-height: var(--tap);
   color: var(--color-text-muted);
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   align-items: center;
   font-weight: 500;
   text-decoration: none;
   display: inline-flex;
 }
 
-.kms-footer__links a:hover {
-  color: var(--color-brand-text);
-  text-underline-offset: 4px;
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .kms-footer__links a:hover {
+    color: var(--color-brand-text);
+    text-underline-offset: 4px;
+    text-decoration: underline;
+  }
 }
 
 .kms-footer__copy {
@@ -2293,10 +2323,7 @@
   padding: 0 var(--space-3);
   color: var(--color-text-muted);
   border-radius: var(--radius-control);
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   align-items: center;
   font-size: .9375rem;
   font-weight: 600;
@@ -2304,9 +2331,11 @@
   display: inline-flex;
 }
 
-.kms-nav a:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kms-nav a:hover {
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+  }
 }
 
 .kms-nav a[aria-current] {
@@ -2326,10 +2355,7 @@
   color: var(--color-text);
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   background: none;
   border: 0;
   place-items: center;
@@ -2337,8 +2363,10 @@
   display: inline-grid;
 }
 
-.kms-header__tool:hover {
-  background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kms-header__tool:hover {
+    background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+  }
 }
 
 .kms-header__tool svg {
@@ -2562,10 +2590,7 @@
   padding: 6px var(--space-2);
   color: var(--color-text-muted);
   border-radius: var(--radius-control);
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   line-height: 1.5;
   text-decoration: none;
   display: flex;
@@ -2580,9 +2605,11 @@
   height: 6px;
 }
 
-.kms-toc__link:hover {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kms-toc__link:hover {
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+  }
 }
 
 .kms-toc__link[aria-current] {
@@ -2621,8 +2648,10 @@
   margin-bottom: -1px;
 }
 
-.kms-tabs__tab:hover {
-  color: var(--color-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-tabs__tab:hover {
+    color: var(--color-text);
+  }
 }
 
 .kms-tabs__tab:focus-visible {
@@ -2698,16 +2727,15 @@
   color: #fff;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   background: #ffffff14;
   border: 1px solid #ffffff80;
 }
 
-.kms-lightbox__btn:hover, .kms-lightbox__nav:hover {
-  background: #fff3;
+@media (hover: hover) and (pointer: fine) {
+  .kms-lightbox__btn:hover, .kms-lightbox__nav:hover {
+    background: #fff3;
+  }
 }
 
 .kms-lightbox__stage {
@@ -2762,10 +2790,7 @@
   cursor: pointer;
   width: 3rem;
   height: 3rem;
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   background: #05081499;
   border: 1px solid #ffffff80;
   border-radius: 50%;
@@ -2827,6 +2852,10 @@
 }
 
 /* modal-dialog */
+@media (hover: hover) and (pointer: fine) {
+  
+}
+
 .kms-dialog {
   width: min(22rem, calc(100vw - var(--space-8)));
   padding: var(--space-6);
@@ -2944,10 +2973,7 @@
   height: var(--tap);
   color: var(--color-text);
   border-radius: var(--radius-control);
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   background: none;
   border: 0;
   flex: none;
@@ -2956,8 +2982,10 @@
   display: inline-grid;
 }
 
-.kms-search__close:hover {
-  background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kms-search__close:hover {
+    background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent);
+  }
 }
 
 .kms-search__close:focus-visible {
@@ -2988,10 +3016,7 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   display: flex;
 }
 
@@ -3002,9 +3027,16 @@
   margin-inline-start: auto;
 }
 
-.kms-search__option:hover, .kms-search__option[aria-selected="true"] {
+.kms-search__option[aria-selected="true"] {
   color: var(--color-brand-text);
   background: var(--color-brand-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kms-search__option:hover {
+    color: var(--color-brand-text);
+    background: var(--color-brand-subtle);
+  }
 }
 
 .kms-search__option[aria-selected="true"] {
@@ -3049,18 +3081,17 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   background: none;
   font-weight: 500;
 }
 
-.kms-search__chip:hover {
-  color: var(--color-brand-text);
-  background: var(--color-brand-subtle);
-  border-color: var(--color-brand-text);
+@media (hover: hover) and (pointer: fine) {
+  .kms-search__chip:hover {
+    color: var(--color-brand-text);
+    background: var(--color-brand-subtle);
+    border-color: var(--color-brand-text);
+  }
 }
 
 .kms-search__results {
@@ -3077,17 +3108,20 @@
   padding: var(--space-3);
   color: var(--color-text);
   border-radius: var(--radius-control);
-  transition: color var(--duration-base),
-    background-color var(--duration-base),
-    border-color var(--duration-base),
-    box-shadow var(--duration-base);
+  transition: var(--transition-control);
   gap: 2px;
   text-decoration: none;
   display: grid;
 }
 
-.kms-search__results a:hover, .kms-search__results a:focus-visible {
+.kms-search__results a:focus-visible {
   background: var(--color-brand-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kms-search__results a:hover {
+    background: var(--color-brand-subtle);
+  }
 }
 
 .kms-search__results b {

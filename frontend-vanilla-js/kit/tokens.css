@@ -30,6 +30,10 @@
   --transition-fast: 150ms ease;
   --duration-press: 90ms;
   --duration-base: 200ms;
+  /* 단추·링크처럼 누르는 요소의 색·면 전환 */
+  --transition-control:
+    color var(--duration-base), background-color var(--duration-base),
+    border-color var(--duration-base), box-shadow var(--duration-base);
 
   /* 선 대신 여백으로 구분, 대문자 자간 라벨, 떠 있는 둥근 반투명 머리 막대 */
   --rule-heavy: 1px solid var(--color-border);
