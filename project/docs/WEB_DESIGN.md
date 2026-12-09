@@ -44,6 +44,7 @@ PC에서 검사 단계는 왼쪽에 고정된 순서로 읽고 오른쪽에서 �
 
 - 본문 · 보조 문구 · 주요 동작의 색은 키트의 `--color-text` · `--color-text-muted` · `--color-brand` 를 쓴다. 색상 견본과 결과 상태는 실제 측정값과 텍스트 판정을 함께 제공한다.
 - 구역은 패널로 묶고 패널 안의 항목은 여백과 가로선으로 나눈다. 범위 선택에는 체크박스를 쓰고 한 행의 이름과 설명을 함께 눌러 선택한다.
+- 상단 메뉴의 KO · EN 전환(`kms-segmented`)으로 언어를 고른다. 처음에는 영어로 열리고 주소는 언어와 상관없이 하나다. 고른 언어를 두는 방식은 [배포 문서](DEPLOY.md)에 있다.
 - 상단 메뉴는 검토 도구를 묶는다. 현재 페이지는 `aria-current`로 표시하며 모바일 메뉴는 키보드와 Esc로 조작할 수 있다. 스크립트를 쓸 수 없는 경우에도 메뉴 링크를 읽을 수 있다.
 - 글꼴은 키트의 고딕 묶음을 쓰고, 한글 고딕이 없는 기기에서는 Noto Sans CJK KR 를 서브셋한 Lens Korean UI 를 쓴다. 코드와 수치는 고정폭을 유지한다. 공통 글꼴 선언, 키트, 기본 스타일, 홈·메뉴 스타일은 빌드할 때 `site.css` 한 파일에 모은다.
 - `frontend-vanilla-js/site.css`는 공통 요소, `frontend-vanilla-js/lib/entry.css`는 홈과 메뉴, `frontend-vanilla-js/try/try.css`는 검사 단계, `frontend-vanilla-js/lib/tools.css`와 `frontend-vanilla-js/lib/account.css`는 도구와 계정 화면을 담당한다.
