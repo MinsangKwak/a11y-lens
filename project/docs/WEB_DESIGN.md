@@ -1,10 +1,14 @@
 # A11y Lens 웹 인터페이스
 
-첫 방문자는 홈에서 검사 대상이나 예제를 선택한다. 다시 방문한 사람은 같은 브라우저에 남은 작업을 이어간다. 사이트 주소와 ZIP을 사용할 수 있는 조건은 회원 기능 설정에 맞춰 안내한다.
+홈에서는 처음 방문한 사람이 검사 대상이나 예제를 고를 수 있다. 재방문자는 같은 브라우저에 남은 작업을 이어간다. 사이트 주소와 ZIP 검사의 이용 조건은 현재 회원 기능 설정에 맞춰 표시한다.
 
 ## 디자인 시스템
 
-화면은 [design-guide](https://github.com/MinsangKwak/design-guide)의 컴포넌트와 토큰으로 그린다. design-guide 가 빌드한 `tokens.css` · `liquid-glass.css` · `components.css` 를 `frontend-vanilla-js/kit/` 에 그대로 두고, 빌드가 `site.css` 한 파일로 모은다. `kit/` 의 파일은 직접 고치지 않는다. 컴포넌트가 모자라면 design-guide 에 먼저 더하고 아래 순서로 다시 가져온다.
+공통 컴포넌트와 토큰의 원본은 [design-guide](https://github.com/MinsangKwak/design-guide)에서 관리한다.
+
+1. 공통 부품을 추가하거나 변경할 때는 design-guide에서 먼저 수정한다.
+2. 키트를 빌드한 뒤 `tokens.css`, `liquid-glass.css`, `components.css`를 `frontend-vanilla-js/kit/`에 복사한다. 이 폴더의 파일은 직접 편집하지 않는다.
+3. 사이트 빌드가 세 파일을 `site.css` 하나로 묶는다.
 
 ```sh
 cd design-guide/frontend-react && node scripts/build-kit.mjs

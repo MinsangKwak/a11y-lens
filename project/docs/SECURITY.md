@@ -2,7 +2,11 @@
 
 ## 취약점 제보
 
-취약점은 공개 이슈로 올리지 말고 저장소 Security 탭의 **Report a vulnerability**로 보내 주세요. 그 기능을 쓸 수 없으면 [개인정보 처리방침](https://a11y-lens.minsangkwak.com/privacy/)의 문의 이메일로 보냅니다. 재현 주소, 요청·응답, 영향 범위를 함께 적어 주세요.
+취약점은 비공개로 제보해 주세요. 공개 이슈에 올리면 수정 전에 세부 정보가 노출될 수 있습니다.
+
+1. 저장소의 **Security → Report a vulnerability**를 엽니다.
+2. 해당 기능을 사용할 수 없으면 [개인정보 처리방침](https://a11y-lens.minsangkwak.com/privacy/)의 문의 이메일을 이용합니다.
+3. 제보에 재현 주소, 요청·응답, 영향 범위를 포함합니다.
 
 운영 서비스(`a11y-lens.minsangkwak.com`)를 시험할 때는 본인 계정만 사용하고, 다른 이용자의 기록 열람·삭제나 대량 요청은 하지 않습니다.
 
