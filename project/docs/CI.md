@@ -1,6 +1,6 @@
 # 검사와 검증
 
-웹 화면, 검사 엔진, 주소 검사와 계정 API를 각각 검증합니다. PR에는 실행한 명령, 실패 사례, 확인한 화면·환경을 기록합니다.
+변경한 기능에 맞춰 검사 명령을 선택합니다. `pnpm verify`는 공통 엔진과 CLI를, `pnpm site:test`는 웹 화면과 주소 검사·계정 API를 확인합니다. PR에는 실행한 명령, 실패 사례, 확인한 화면과 환경을 기록합니다.
 
 ## 로컬 검증
 
@@ -20,7 +20,7 @@ pnpm site:test
 | `psql -d webtest -f backend-cloudflare-workers/supabase/test/web.test.sql` | 빈 테스트용 PostgreSQL에서 실제 웹 SQL의 사용량 한도, 보관, 계정 간 격리와 삭제 동작 |
 | `psql -d webextras -f backend-cloudflare-workers/supabase/test/web-extras.test.sql` | 새 DB에서 공유 링크·API 키·재검사 목록의 한도, 만료, 격리와 삭제 동작 |
 
-두 명령에는 속성 테스트가 들어 있습니다. 씨앗이 고정되어 결과가 매번 같고, 실패하면 씨앗과 입력을 출력합니다. `PROP_SEED`와 `PROP_RUNS`로 씨앗과 횟수를 바꿉니다. 확인하는 성질은 [불변 조건 문서](INVARIANTS.md)에 있습니다.
+`pnpm verify`와 `pnpm site:test`는 고정 시드로 속성 테스트를 실행합니다. 실패하면 시드와 입력값을 출력하므로 같은 조건으로 재현할 수 있습니다. 시드는 `PROP_SEED`, 실행 횟수는 `PROP_RUNS`로 바꿉니다. 확인하는 성질은 [불변 조건 문서](INVARIANTS.md)에 있습니다.
 
 브라우저 테스트는 로컬 서버를 열고 모의 인증 서버와 검사 대상을 사용합니다. 배포 환경의 OAuth 콜백과 보관 작업은 [운영 확인 절차](DEPLOY.md)로 확인합니다.
 

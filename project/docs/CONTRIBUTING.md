@@ -1,6 +1,8 @@
 # 기여 안내
 
-작업 보고, 커밋과 PR은 한국어로 작성합니다. 대상과 확인한 결과를 먼저 밝힙니다. 제품 사용 흐름과 디렉터리 역할은 [README](../../README.md)에 있습니다. 루트에는 `frontend-vanilla-js`, `backend-cloudflare-workers`, `project` 세 폴더와 README·LICENSE만 둡니다. 엔진·도구·테스트·문서는 `project/`에 두고 `pnpm` 명령도 거기서 실행합니다.
+작업 보고, 커밋, PR은 한국어로 작성하고 변경 대상과 확인 결과를 먼저 적습니다. 서비스 사용 흐름과 폴더별 역할은 [README](../../README.md)에 있습니다.
+
+저장소 루트에는 `frontend-vanilla-js`, `backend-cloudflare-workers`, `project` 세 폴더와 README·LICENSE를 둡니다. 엔진·도구·테스트·문서는 `project/`에서 관리하며 `pnpm` 명령도 이 폴더에서 실행합니다.
 
 ## 판정과 결과 표시
 

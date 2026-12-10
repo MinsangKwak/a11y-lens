@@ -1,10 +1,13 @@
 # 웹 서비스 배포·운영
 
-Cloudflare Worker 하나가 웹 화면과 API를 제공합니다. `frontend-vanilla-js/`와 빌드한 공통 엔진(`project/engine-typescript/core`)은 저장소 루트의 `dist/site/`에 모이고, `/api/*`는 `backend-cloudflare-workers/index.js`가 먼저 처리합니다. 실제 서비스 주소는 배포한 Worker의 Domains & Routes 또는 최신 배포 로그에서 확인합니다.
+Cloudflare Worker 하나가 정적 웹 화면과 API를 함께 제공합니다. 운영 주소는 해당 Worker의 **Domains & Routes** 또는 최신 배포 로그에서 확인합니다.
+
+- **웹 화면** — `frontend-vanilla-js/`와 빌드한 공통 엔진(`project/engine-typescript/core`)을 저장소 루트의 `dist/site/`에 모읍니다.
+- **API 요청** — `/api/*` 경로는 `backend-cloudflare-workers/index.js`가 먼저 처리합니다.
 
 ## 배포 구성
 
-GitHub Pages는 쓰지 않습니다. GitHub는 코드만 보관하고, 화면과 API는 Cloudflare Worker 하나가 제공합니다.
+GitHub는 코드만 보관하고, `main`에 변경이 반영되면 Cloudflare Workers Builds가 빌드와 배포를 실행합니다. GitHub Pages는 쓰지 않습니다.
 
 ![배포 구성: GitHub 저장소의 main 반영, Cloudflare Workers Builds, Worker, Custom Domain, Supabase, Browser Rendering, Google Analytics 4, 검색 엔진의 연결](assets/deploy-architecture.svg)
 
