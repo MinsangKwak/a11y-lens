@@ -7,7 +7,7 @@ Cloudflare Worker 하나가 정적 웹 화면과 API를 함께 제공합니다. 
 
 ## 배포 구성
 
-GitHub에 코드를 보관하고 `main`에 변경이 반영되면 Cloudflare Workers Builds가 빌드와 배포를 실행합니다.
+GitHub는 코드만 보관하고, `main`에 변경이 반영되면 Cloudflare Workers Builds가 빌드와 배포를 실행합니다. GitHub Pages는 쓰지 않습니다.
 
 ![배포 구성: GitHub 저장소의 main 반영, Cloudflare Workers Builds, Worker, Custom Domain, Supabase, Browser Rendering, Google Analytics 4, 검색 엔진의 연결](assets/deploy-architecture.svg)
 

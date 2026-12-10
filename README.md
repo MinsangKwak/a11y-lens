@@ -1,12 +1,12 @@
 # A11y Lens
 
-A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 **수정 요청서**로 정리하는 도구입니다. 수정본을 다시 검사하면 이전 결과와 대조해 해결된 항목과 재확인이 필요한 항목을 확인할 수 있습니다.
+A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 **수정 요청서**로 만들고, 수정본을 다시 넣으면 **실제로 해결됐는지 대조**해 주는 웹 도구입니다. 찾기, 수정 요청, 재확인으로 이어지는 검수 왕복을 줄입니다.
 
 **[검사해 보기](https://a11y-lens.minsangkwak.com/try/)** · [예제 결과 보기](https://a11y-lens.minsangkwak.com/try/?kind=sample&view=structure) · [만든 방식](https://a11y-lens.minsangkwak.com/about/) · [API 문서](https://a11y-lens.minsangkwak.com/developers/)
 
 ## 결정과 결과
 
-1인이 기획·개발·운영합니다. 아래 표는 구현 당시의 제약, 선택한 방법, 저장소 테스트로 확인한 결과를 연결합니다. 측정 근거는 [불변 조건 문서](project/docs/INVARIANTS.md)에 있습니다.
+혼자 기획·개발·운영하는 서비스입니다. 아래 표는 당시의 제약, 고른 방법, 저장소 테스트로 확인한 결과를 짝지어 보여 줍니다. 측정 근거는 [불변 조건 문서](project/docs/INVARIANTS.md)에 있습니다.
 
 | 문제 | 결정 | 확인한 결과 |
 | --- | --- | --- |
