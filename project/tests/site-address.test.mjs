@@ -50,6 +50,20 @@ test('sitemap 은 검색에 싣는 화면만, robots 는 서버 길과 본인 �
   assert.equal(listed[0], origin + '/');
   const robots = await read('dist/site-account/robots.txt');
   for (const line of ['Disallow: /api/', 'Disallow: /account/', 'Disallow: /history/', 'Disallow: /admin/', `Sitemap: ${origin}/sitemap.xml`]) assert.ok(robots.split('\n').includes(line), line);
+  // AI 로봇을 막는 줄이 없다. 이름을 적은 묶음도 같은 길만 막고 나머지를 연다
+  assert.equal(/^Disallow: \/$/m.test(robots), false);
+  const groups = robots.split('\n\n').filter((group) => group.includes('User-agent:'));
+  assert.equal(groups.length, 2);
+  for (const name of ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'PerplexityBot', 'Google-Extended', 'CCBot']) assert.ok(groups[1].split('\n').includes(`User-agent: ${name}`), name);
+  const rulesOf = (group) => group.split('\n').filter((line) => /^(Allow|Disallow):/.test(line));
+  assert.deepEqual(rulesOf(groups[1]), rulesOf(groups[0]));
+  assert.equal(rulesOf(groups[1])[0], 'Allow: /');
+  // AI 도구용 안내는 검색에 싣는 화면을 모두, 그 화면만 적는다
+  const llms = await read('dist/site-account/llms.txt');
+  assert.ok(llms.startsWith('# A11y Lens\n\n> '));
+  assert.deepEqual([...llms.matchAll(/^- \[[^\]]+\]\((https:[^)]+\/)\)/gm)].map((match) => match[1]).sort(), [...listed].sort());
+  for (const hidden of ['/account/', '/history/', '/admin/', '/shared/']) assert.equal(llms.includes(`${origin}${hidden}`), false, hidden);
+  assert.ok(robots.includes(`${origin}/llms.txt`));
   // 끈 빌드의 sitemap 에는 그 빌드에 없는 화면이 나오지 않는다
   const off = await read('dist/site/sitemap.xml');
   assert.equal(/\/pricing\/|\/developers\/|\/privacy\/|\/terms\//.test(off), false);

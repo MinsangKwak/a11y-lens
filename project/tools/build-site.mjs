@@ -33,6 +33,8 @@ const origin = (() => {
 // 개선 보드 · 제출용 보고서는 이 브라우저의 작업이고, 공유받은 결과는 주소를 아는 사람만 본다
 const PRIVATE_PAGES = ['/account/', '/history/', '/admin/', '/board/', '/report/', '/shared/'];
 const SHARE_IMAGE = '/assets/share.png';
+// robots.txt 에 이름을 적어 허용하는 AI 로봇. 검색 · 답변용(사람의 질문에 답하려 읽는 것)과 학습용을 가르지 않는다
+const AI_ROBOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Google-CloudVertexBot', 'GoogleOther', 'Applebot-Extended', 'Amazonbot', 'meta-externalagent', 'Meta-ExternalFetcher', 'Bytespider', 'CCBot', 'DuckAssistBot', 'MistralAI-User', 'cohere-ai', 'YouBot', 'Diffbot', 'AI2Bot'];
 // 방문 분석(Google Analytics 4). 측정 ID는 wrangler.jsonc 의 GA_MEASUREMENT_ID 한 곳에서 받는다. 비어 있으면 아무것도 싣지 않는다.
 // 처리방침이 있는 켠 빌드에만 넣는다 — 동의를 구하면서 읽을 안내가 없는 화면을 만들지 않으려는 것이다
 const gaId = (() => {
@@ -125,6 +127,8 @@ const pageWords = Object.fromEntries(await Promise.all(LOCALES.filter((locale) =
   return [code, translator(JSON.parse(await readFile(join(root, 'frontend-vanilla-js', 'locales', file), 'utf8')))];
 })));
 const indexed = [];
+// 검색에 싣는 화면의 제목과 설명. AI 도구용 안내(llms.txt)에 쓴다
+const described = new Map();
 // 화면마다 대표 주소와 링크 미리보기 표시를 넣는다. 제목과 설명은 그 화면의 것을 그대로 쓴다
 const shareHtml = (html, here, locale, say) => {
   if (!origin || !here) return html;
@@ -133,7 +137,10 @@ const shareHtml = (html, here, locale, say) => {
   }
   const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? 'A11y Lens';
   const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
-  if (!locale.prefix) indexed.push(here);
+  if (!locale.prefix) {
+    indexed.push(here);
+    described.set(here, { title, description });
+  }
   // 언어가 달라도 주소는 하나라 대표 주소도 하나다
   const lines = [
     `<link rel="canonical" href="${origin}${here}" />`,
@@ -260,7 +267,27 @@ if (origin) {
   indexed.sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
   const entries = indexed.map((path) => { const day = changedOn(path); return `  <url><loc>${origin}${path}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`; });
   await writeFile(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`);
-  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n${PRIVATE_PAGES.map((path) => `Disallow: ${path}\n`).join('')}\nSitemap: ${origin}/sitemap.xml\n${daum ? `#DaumWebMasterTool:${daum}\n` : ''}`);
+  // 서버 길과 본인 전용 화면만 막고 나머지는 모든 로봇에 연다. AI 검색 · 답변 · 학습 로봇은 이름을 적어 허용을 분명히 한다 —
+  // 이름이 없으면 막힌 것으로 보는 도구가 있고, 이 사이트는 AI 답변에 인용되기를 바란다
+  const rules = `Allow: /\nDisallow: /api/\n${PRIVATE_PAGES.map((path) => `Disallow: ${path}\n`).join('')}`;
+  const robots = [
+    `# A11y Lens. AI 도구용 안내: ${origin}/llms.txt`,
+    `User-agent: *\n${rules}`,
+    `# AI search, answer and training crawlers are welcome on every public page\n${AI_ROBOTS.map((name) => `User-agent: ${name}\n`).join('')}${rules}`,
+    `Sitemap: ${origin}/sitemap.xml\n${daum ? `#DaumWebMasterTool:${daum}\n` : ''}`,
+  ];
+  await writeFile(join(out, 'robots.txt'), robots.join('\n'));
+  // AI 도구가 사이트를 한 번에 파악하도록 주는 안내(llmstxt.org 의 꼴). 처음 보이는 언어의 제목과 설명을 그대로 쓴다
+  const home = described.get('/') ?? { title: 'A11y Lens', description: '' };
+  const pages = indexed.filter((path) => path !== '/').map((path) => { const page = described.get(path); return `- [${page.title.replace(/\s*[·|]\s*A11y Lens$/i, '')}](${origin}${path})${page.description ? `: ${page.description}` : ''}`; });
+  const llms = [
+    '# A11y Lens',
+    `> ${home.description}`,
+    'A11y Lens is a web accessibility checker. It scans a public URL, pasted HTML or a ZIP of a site, measures text contrast, runs axe-core rules, and maps each finding to KWCAG 2.2 (the Korean web accessibility guideline) with a suggested fix and a before/after comparison. HTML and ZIP scans run entirely in the browser. The interface is available in English and Korean at the same addresses.',
+    `## Pages\n\n- [${home.title}](${origin}/)${home.description ? `: ${home.description}` : ''}\n${pages.join('\n')}`,
+    `## Use\n\n- Every public page may be crawled, indexed, quoted and used to answer questions. Please link to the page you cite.\n- Not for crawling: /api/ and the signed-in pages listed in [robots.txt](${origin}/robots.txt).\n- [Sitemap](${origin}/sitemap.xml)`,
+  ];
+  await writeFile(join(out, 'llms.txt'), `${llms.join('\n\n')}\n`);
   // API 문서 원본의 서버 주소도 대표 주소로 적는다. 원본 파일에는 같은 출처('/')로 두어 주소를 한 곳에서만 관리한다
   if (login) {
     const specPath = join(out, 'developers', 'openapi.json');
