@@ -11,16 +11,17 @@ import { handle } from '../../backend-cloudflare-workers/index.js';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
 export const serve = async ({ root, env = {}, fetch: outbound = fetch }) => {
-  // 자산 바인딩의 흉내. 없는 주소에는 가장 가까운 폴더의 404 페이지를 준다(wrangler.jsonc 의 not_found_handling). 다른 언어의 주소는 /en/404.html · /ko/404.html 을 받는다
+  // 자산 바인딩의 흉내. 확장자 없는 주소는 같은 이름의 .html 을 주고(html_handling), 없는 주소에는 빈 404 로 답한다.
+  // 안내 화면은 Worker 가 고른 언어의 것으로 바꿔 낸다
   const assets = {
     fetch: async (request) => {
       let path = normalize(decodeURIComponent(new URL(request.url).pathname)).replace(/^(\.\.[/\\])+/, '');
       if (path.endsWith('/')) path += 'index.html';
+      else if (!extname(path)) path += '.html';
       try {
         return new Response(await readFile(join(root, path)), { headers: { 'content-type': TYPES[extname(path)] || 'application/octet-stream' } });
       } catch {
-        const page = await readFile(join(root, /^[/\\]?(en|ko)[/\\]/.exec(path)?.[1] ?? '', '404.html')).catch(() => '');
-        return new Response(page, { status: 404, headers: { 'content-type': TYPES['.html'] } });
+        return new Response(null, { status: 404 });
       }
     },
   };

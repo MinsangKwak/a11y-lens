@@ -21,7 +21,7 @@ import { configured, identityOf, supabase } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // 로그인 뒤 돌아갈 자리. 받은 주소로 그대로 보내면 남의 사이트로 넘기는 통로가 된다
-const NEXT = ['/try/', '/account/', '/account/#url-scan', '/pricing/'];
+const NEXT = ['/try/', '/try/?kind=zip', '/account/', '/account/#url-scan', '/pricing/'];
 
 const headersWith = (fields, cookies) => {
   const headers = new Headers(fields);
@@ -597,12 +597,23 @@ const chosen = (request, url, env) => {
   return new Response(null, { status: 302, headers: { location: clean.pathname + clean.search, 'set-cookie': `${LANG_COOKIE}=${code}; Path=/; Secure; SameSite=Lax; Max-Age=31536000`, 'cache-control': 'no-store' } });
 };
 
+// 없는 주소의 안내 화면도 고른 언어로 낸다. 자산 설정(not_found_handling)은 쿠키를 모르고 처음 보이는 언어의 안내만 주므로 여기서 고른다.
+// 화면을 여는 요청에만 답하고, 스크립트나 그림을 찾는 요청에는 빈 404 를 그대로 둔다
+const missing = async (request, url, env, code, found) => {
+  if (found.status !== 404 || !reading(request) || !(request.headers.get('accept') ?? '').includes('text/html')) return found;
+  const other = LANGS.includes(env.SITE_LANG) && LANGS.includes(code) && code !== env.SITE_LANG;
+  const guide = await env.ASSETS.fetch(new Request(new URL(other ? `/${code}/404` : '/404', url), { headers: request.headers }));
+  if (guide.status !== 200) return found;
+  return new Response(guide.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', vary: 'Cookie', 'cache-control': 'private, no-cache' } });
+};
+
 // 화면을 고른 언어의 것으로 낸다. 같은 주소가 언어에 따라 달리 나가므로 중간 저장소가 섞어 쓰지 않게 알린다
 const page = async (request, url, env) => {
-  if (!reading(request) || !LANGS.includes(env.SITE_LANG) || !url.pathname.endsWith('/')) return env.ASSETS.fetch(request);
   const code = parseCookies(request.headers.get('cookie'))[LANG_COOKIE];
+  if (!reading(request) || !LANGS.includes(env.SITE_LANG) || !url.pathname.endsWith('/')) return missing(request, url, env, code, await env.ASSETS.fetch(request));
   const other = LANGS.includes(code) && code !== env.SITE_LANG;
   const found = await env.ASSETS.fetch(other ? new Request(new URL(`/${code}${url.pathname}`, url), request) : request);
+  if (found.status === 404) return missing(request, url, env, code, found);
   const headers = new Headers(found.headers);
   headers.append('vary', 'Cookie');
   headers.set('cache-control', 'private, no-cache');

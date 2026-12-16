@@ -9,8 +9,8 @@
   "assets": {
     "directory": "../dist/site",
     "binding": "ASSETS",
-    // 없는 주소에 빈 응답 대신 안내 페이지를 준다
-    "not_found_handling": "404-page",
+    // 없는 주소의 안내 페이지는 Worker 가 고른 언어의 것으로 준다(index.js 의 missing). 여기에 not_found_handling 을 적으면
+    // 주소창으로 여는 요청을 자산이 먼저 받아 처음 보이는 언어의 안내만 나간다
     // /api/ 는 자산을 찾아보기 전에 Worker 가 먼저 받는다. 이 줄이 없으면 주소창으로 여는 요청(로그인 시작,
     // 로그인 뒤 돌아오는 callback)은 자산 쪽이 먼저 받아 404 안내 페이지로 답한다 — fetch 로 부르는 /api/me 는
     // 되는데 로그인만 안 되는 꼴이 된다. 2026-11-23 첫 배포에서 그렇게 깨졌다
