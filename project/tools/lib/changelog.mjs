@@ -23,7 +23,17 @@ export const checkChanges = (changes) => {
 };
 
 // 다른 언어의 화면을 만들 때는 문구를 옮기는 함수(say)를 받는다
-export const renderChanges = (changes, say = (text) => text) => checkChanges(changes).map((entry) => `          <li>
+const anchor = (entry) => `v-${entry.version.replace(/\./g, '-')}`;
+
+// 결과가 달라진 까닭을 찾는 사람이 판정이 바뀐 버전만, 남는 자료가 달라진 버전만 골라 가게 맨 위에 바로가기를 둔다.
+// 판정은 kind 가 '판정 변경 없음' 이 아닌 기록, 자료는 data 를 true 로 적은 기록이다
+export const renderChangeIndex = (changes, say = (text) => text) => {
+  const row = (label, entries) => `          <p class="change-index">${say(label)}${entries.map((entry) => ` <a href="#${anchor(entry)}">${say('엔진')} ${esc(entry.version)}</a>`).join(' ·')}</p>`;
+  const list = checkChanges(changes);
+  return [row('판정에 영향을 준 버전', list.filter((entry) => entry.kind !== '판정 변경 없음')), row('서버나 브라우저에 남는 것이 달라진 버전', list.filter((entry) => entry.data === true))].join('\n');
+};
+
+export const renderChanges = (changes, say = (text) => text) => checkChanges(changes).map((entry) => `          <li id="${anchor(entry)}">
             <p class="change-when"><strong>${say('엔진')} ${esc(entry.version)}</strong><time datetime="${esc(entry.date)}">${esc(entry.date)}</time> · ${esc(say(entry.kind))}</p>
             <div>
               <h3>${esc(say(entry.title))}</h3>

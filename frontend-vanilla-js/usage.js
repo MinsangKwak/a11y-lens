@@ -37,7 +37,7 @@ const render = () => {
   if (!view.signedIn) {
     body.append(el('p', 'dim', t('로그인하면 사이트 주소를 넣어 검사할 수 있습니다.')));
     const links = el('p', 'links');
-    links.append(link('/account/', t('로그인')), link('/pricing/', t('요금제')));
+    links.append(link('/account/', t('로그인 · 내 계정')), link('/pricing/', t('이용 한도')));
     body.append(links);
     return;
   }
@@ -45,7 +45,7 @@ const render = () => {
   if (view.bonus > 0) body.append(el('p', 'dim', t('추가 검사권 {bonus}회', { bonus: view.bonus })));
   if (view.left === 0) body.append(el('p', 'dim', t('오늘 횟수를 모두 썼습니다. 한국 시간 자정에 다시 채워집니다.')));
   const links = el('p', 'links');
-  links.append(link('/pricing/', t('한도 늘리기')), link('/account/', t('내 기록')));
+  links.append(link('/account/', t('내 계정 열기')), link('/pricing/', t('이용 한도')));
   body.append(links);
 };
 

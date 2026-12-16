@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/lib/tools.css" />
     <link rel="stylesheet" href="/lib/pages.css" />
     <meta name="description" content="가입 없이 예제 화면으로 검사, 수정 전후 비교, 보고서, 개선 보드를 차례로 써 보는 데모" />
+    <script type="module" src="/demo/demo.js"></script>
     <title>데모 · A11y Lens</title>
   </head>
   <body class="shell tool-page">
@@ -24,10 +25,10 @@
       <section class="kms-panel" aria-labelledby="demo-flow">
         <h2 id="demo-flow">차례로 써 보기</h2>
         <ol class="demo-list">
-          <li><div><h3>1. 예제 화면 검사</h3><p>일부러 문제를 넣은 예제 화면의 명암비와 접근성 규칙을 검사합니다. 점수, KWCAG 항목별 결과, 수정 예시가 함께 나옵니다.</p></div><a class="kms-btn" href="/try/?kind=sample">예제 검사 열기</a></li>
+          <li><div><h3>1. 예제 화면 검사</h3><p>일부러 문제를 넣은 예제 화면의 명암비와 접근성 규칙을 검사합니다. 점수, KWCAG 항목별 결과, 수정 예시가 함께 나옵니다.</p></div><a class="kms-btn" href="/try/?kind=sample&amp;view=result">예제 검사 결과 열기</a></li>
           <li><div><h3>2. 수정 전후 비교</h3><p>같은 예제의 수정 전과 수정 후를 이어서 검사해 고친 항목, 남은 항목, 새로 생긴 항목을 나눠 보여 줍니다.</p></div><a class="kms-btn kms-btn--secondary" href="/try/?kind=sample&amp;view=compare">비교 결과 열기</a></li>
-          <li><div><h3>3. 화면 구조 살펴보기</h3><p>검사를 마친 화면에서 포커스 순서 번호, 스크린리더 읽기 순서, 대체 텍스트 품질, 44px 미만 터치 영역을 확인합니다. 색각 보기로 색약에서의 화면도 볼 수 있습니다.</p></div><a class="kms-btn kms-btn--secondary" href="/try/?kind=sample">예제에서 확인</a></li>
-          <li><div><h3>4. 제출용 보고서와 개선 보드</h3><p>검사 결과 화면의 "PDF 리포트 만들기"로 표지가 있는 PDF를 만들고, "개선 보드로 보내기"로 담당자와 상태를 붙입니다. 검사를 먼저 마쳐야 내용이 채워집니다.</p></div><a class="kms-btn kms-btn--secondary" href="/board/">개선 보드 열기</a></li>
+          <li><div><h3>3. 화면 구조 살펴보기</h3><p>검사를 마친 화면에서 포커스 순서 번호, 스크린리더 읽기 순서, 대체 텍스트 품질, 44px 미만 터치 영역을 확인합니다. 색각 보기로 색약에서의 화면도 볼 수 있습니다.</p></div><a class="kms-btn kms-btn--secondary" href="/try/?kind=sample&amp;view=structure">예제에서 확인</a></li>
+          <li><div><h3>4. 제출용 보고서와 개선 보드</h3><p>검사 결과 화면의 "PDF 리포트 만들기"로 표지가 있는 PDF를 만들고, "개선 보드로 보내기"로 담당자와 상태를 붙입니다. 검사를 먼저 마쳐야 내용이 채워지므로, 아직 보낸 결과가 없으면 예제 결과부터 엽니다.</p></div><a id="demo-board" class="kms-btn kms-btn--secondary" href="/try/?kind=sample&amp;view=result">예제 결과 열기</a></li>
           <li><div><h3>5. 검사 없이 쓰는 도구</h3><p>두 색의 명암비 계산과 사람이 확인해야 하는 항목의 수동 점검표는 바로 쓸 수 있습니다.</p></div><a class="kms-btn kms-btn--secondary" href="/contrast/">명암비 계산 열기</a></li>
         </ol>
       </section>

@@ -161,6 +161,9 @@ const setBusy = (on, label = t('검사를 진행하고 있습니다.')) => {
     latest = null;
     $('source-notes').replaceChildren();
     $('work-save-note').textContent = '';
+    $('result-headline').hidden = true;
+    $('result-score-note').hidden = true;
+    $('export-menu').open = false;
     frame.hidden = false;
     $('preview-empty').hidden = true;
   }
@@ -168,10 +171,11 @@ const setBusy = (on, label = t('검사를 진행하고 있습니다.')) => {
   $('scan-label').textContent = label;
   // 검사 프레임을 숨기면 배치 실측값이 달라지므로 결과 목록만 감춘다.
   $('result-board').hidden = !on && !latest;
-  $('result-results').hidden = on || !latest;
+  $('result-results').hidden = $('result-numbers').hidden = on || !latest;
   $('result-board').setAttribute('aria-busy', String(on));
   runButton.disabled = on;
-  for (const id of ['again', 'restart']) $(id).disabled = on;
+  for (const id of ['again', 'again-end', 'restart']) $(id).disabled = on;
+  $('again-end').hidden = $('to-next').hidden = on || !latest;
   $('to-next').disabled = on || !latest;
   for (const button of $('pages').querySelectorAll('button')) button.disabled = on;
   $('download').disabled = on || !latest;
@@ -371,6 +375,21 @@ const renderSummary = (contrast, axe, errors, info, initialOnly, score) => {
     chip('', t('규칙 {tested}개 실행', { tested: axe.rules.tested }));
   }
   for (const e of errors) chip('fail', t('{0} 검사 실패: {message}', { 0: e.stage === 'axe' ? t('규칙') : t('명암비'), message: e.message }));
+};
+
+// 결과 맨 위의 한 줄. 고칠 것 · 직접 볼 것 · 합의된 예외를 나눠 적고, 점수가 무엇을 재고 무엇을 뺐는지 바로 아래에 붙인다
+const renderHeadline = (report) => {
+  const counts = countsOf(report);
+  const allowed = report.findings.filter((f) => f.verdict === 'allowed').length;
+  const parts = [t('수정할 항목 {0}건', { 0: counts.fail + counts.issues }), t('직접 확인 {0}건', { 0: counts.score.undeterminable })];
+  if (allowed) parts.push(t('합의된 예외 {0}건', { 0: allowed }));
+  $('result-headline').textContent = parts.join(' · ');
+  $('result-headline').hidden = false;
+  const note = $('result-score-note');
+  note.hidden = false;
+  note.textContent = counts.score.score === null
+    ? t('검사를 모두 마치지 못했거나 측정한 대상이 없어 점수를 매기지 않았습니다.')
+    : t('자동 검사 {score}점은 자동으로 잰 범위의 통과율입니다. 직접 확인 {0}건과 수동 점검 항목은 점수에 넣지 않았습니다.', { score: counts.score.score, 0: counts.score.undeterminable });
 };
 
 const levelOf = () => (document.querySelector('input[name="level"]:checked').value === 'visible' ? VISIBLE_ONLY : AA);
@@ -714,6 +733,7 @@ const paintReport = (report, before, probe) => {
   $('sec-axe').hidden = !report.scope.axe;
   const initialOnly = report.coverage === 'initial-document-only';
   renderSummary(contrast, report.axe, report.errors, report.fetch, initialOnly, countsOf(report).score);
+  renderHeadline(report);
   renderKwcag(report);
   $('baseline').hidden = true;
   showNotes(report);
@@ -813,10 +833,21 @@ $('to-source').addEventListener('click', () => {
 });
 $('back-scope').addEventListener('click', () => go('scope'));
 $('restart').addEventListener('click', () => go('scope'));
-$('again').addEventListener('click', () => {
-  $('recheck-context').hidden = false;
-  $('recheck-context').textContent = t('같은 대상의 수정본을 넣어주세요. 같은 경로와 선택자끼리 직전 결과와 비교합니다. 검사 범위를 바꾸면 공통으로 검사한 항목만 비교합니다.');
-  go('source');
+// 다시 검사는 결과 위와 목록 끝 두 곳에서 시작할 수 있다
+for (const id of ['again', 'again-end']) {
+  $(id).addEventListener('click', () => {
+    $('recheck-context').hidden = false;
+    $('recheck-context').textContent = t('같은 대상의 수정본을 넣어주세요. 같은 경로와 선택자끼리 직전 결과와 비교합니다. 검사 범위를 바꾸면 공통으로 검사한 항목만 비교합니다.');
+    go('source');
+  });
+}
+// 넓은 화면에서는 범위와 수치를 펼쳐 두고, 좁은 화면에서는 접어 수정할 항목이 먼저 보이게 한다
+$('result-numbers').open = matchMedia('(min-width: 48rem)').matches;
+// 내보내기 묶음은 Esc 로 닫고 연 자리로 초점을 돌려보낸다
+$('export-menu').addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !$('export-menu').open) return;
+  $('export-menu').open = false;
+  $('export-menu').querySelector('summary').focus();
 });
 $('to-next').addEventListener('click', () => {
   for (const item of $('steps').children) {
@@ -1166,8 +1197,9 @@ if (query.get('resume') !== '1' && KINDS.includes(requestedKind)) {
   $('scope-recap').textContent = recap();
   go('source');
   const transfer = new URLSearchParams(location.hash.slice(1));
-  if (requestedKind === 'sample' && query.get('view') === 'structure') {
-    openSampleReview = true;
+  // 홈의 "예제 결과 보기" 는 검사까지 돌려 결과를 바로 연다
+  if (requestedKind === 'sample' && ['structure', 'result'].includes(query.get('view'))) {
+    openSampleReview = query.get('view') === 'structure';
     runButton.click();
   }
   if (requestedKind === 'sample' && query.get('view') === 'compare') {

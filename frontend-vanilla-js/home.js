@@ -36,8 +36,9 @@ const showRecent = () => {
   const active = currentWork();
   appendWorkRows($('recent-work'), records, active?.id ?? null);
   $('recent-section').hidden = !records.length;
-  $('resume-work').href = active ? '/try/?resume=1' : '/try/?kind=sample';
-  $('resume-work').textContent = active ? t('결과 이어보기') : t('예제로 둘러보기');
+  // 같은 탭에 마지막 결과가 남아 있으면 첫 버튼이 그 결과를 잇는다. 없으면 예제를 검사까지 돌려 결과를 연다
+  $('resume-work').href = active ? '/try/?resume=1' : '/try/?kind=sample&view=result';
+  $('resume-work').textContent = active ? t('결과 이어보기') : t('예제 결과 보기');
 };
 $('quick-start').addEventListener('submit', (event) => {
   event.preventDefault();

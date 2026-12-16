@@ -3,6 +3,9 @@
 .admin-figures div { padding: var(--space-4); border-radius: var(--radius-box); background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent); }
 .admin-figures dt { color: var(--color-text-muted); font-size: var(--text-sm); }
 .admin-figures dd { margin: var(--space-1) 0 0; font-family: var(--font-sans); font-size: var(--text-2xl); font-weight: 700; }
+/* 지표가 길게 이어지므로 묶음마다 바로 가는 링크를 맨 위에 둔다 */
+.admin-jump { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); margin-bottom: var(--space-4); }
+.admin-jump a { display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--text-sm); font-weight: 600; }
 .admin-table { max-width: 51rem; }
 .admin-table td, .admin-table th { font-variant-numeric: tabular-nums; }
 .admin-table th[scope="row"] { font-weight: 400; overflow-wrap: anywhere; }

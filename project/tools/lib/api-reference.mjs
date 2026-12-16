@@ -90,15 +90,22 @@ const operation = (spec, path, method, op, say) => {
   return parts.join('');
 };
 
-// 태그 순서대로 길을 묶는다. 목차와 본문이 같은 목록에서 나오게 한 곳에서 만든다
+// 태그 순서대로 길을 묶는다. 목차와 본문이 같은 목록에서 나오게 한 곳에서 만든다.
+// 다른 프로그램에서 키로 부르는 길(/api/v1/)의 묶음은 맨 앞에 둔다. 문서를 찾아온 사람이 먼저 찾는 것이다
+const external = (group) => group.operations.length > 0 && group.operations.every(({ path }) => path.startsWith('/api/v1/'));
 export const groupsOf = (spec) => (spec.tags ?? []).map((tag, index) => ({
   id: `group-${index + 1}`,
   tag,
   operations: Object.entries(spec.paths).flatMap(([path, item]) => METHODS.filter((method) => item[method]?.tags?.includes(tag.name)).map((method) => ({ path, method, op: item[method] }))),
-}));
+})).sort((a, b) => Number(external(b)) - Number(external(a)));
 
 export const renderApiIndex = (spec, say = same) => groupsOf(spec).map((group) => `
-          <a href="#${group.id}">${esc(say(group.tag.name))}</a>`).join('');
+          <li><a class="kms-toc__link" href="#${group.id}">${esc(say(group.tag.name))}</a></li>`).join('');
+
+// 키로 부르는 길을 "키로 부르기" 안내 바로 아래에 한 줄씩 적어 상세로 바로 가게 한다
+export const renderApiExternal = (spec, say = same) => `            <ul class="api-quick" aria-label="${say('키로 부르는 API')}">${groupsOf(spec).filter(external).flatMap((group) => group.operations).map(({ path, method, op }) => `
+              <li><a href="#${slug(method, path)}"><span class="api-method">${method.toUpperCase()}</span> <code>${esc(path)}</code></a> <span>${esc(say(op.summary))}</span></li>`).join('')}
+            </ul>`;
 
 export const renderApiReference = (spec, say = same) => groupsOf(spec).map((group) => `
           <section class="kms-panel" aria-labelledby="${group.id}">

@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { renderApiIndex, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
-import { renderChanges } from './lib/changelog.mjs';
+import { renderApiIndex, renderApiExternal, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
+import { renderChanges, renderChangeIndex } from './lib/changelog.mjs';
 import { translator } from './lib/i18n.mjs';
 import { hoverOnly } from './lib/hover-only.mjs';
 import { escapeHtml } from './lib/escape-html.mjs';
@@ -233,8 +233,12 @@ for (const file of pages) {
     if (words) html = words.page(html).replace('<html lang="ko"', `<html lang="${locale.code}"`);
     // 변경 기록과 API 문서는 원본(changes.json · openapi.json) 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다.
     // 화면의 글을 옮긴 뒤에 끼운다. 원본의 문장은 만들면서 하나씩 옮기고, 판마다 바뀌는 숫자(규칙 수 · 버전)는 사전의 열쇠에 들어가지 않는다
-    if (name === 'changelog/index.html') html = html.replace('<!-- @changes -->', renderChanges(changes, say));
-    if (name === 'developers/index.html') html = html.replace('<!-- @api-index -->', renderApiIndex(spec, say)).replace('<!-- @api-reference -->', renderApiReference(spec, say)).replace('<!-- @api-schemas -->', renderSchemas(spec, say));
+    if (name === 'changelog/index.html') html = html.replace('<!-- @changes -->', renderChanges(changes, say)).replace('<!-- @change-index -->', renderChangeIndex(changes, say));
+    if (name === 'developers/index.html') {
+      html = html.replace('<!-- @api-index -->', renderApiIndex(spec, say)).replace('<!-- @api-external -->', renderApiExternal(spec, say)).replace('<!-- @api-reference -->', renderApiReference(spec, say)).replace('<!-- @api-schemas -->', renderSchemas(spec, say));
+      // 예제 명령의 주소 자리는 대표 주소로 채운다. 복사한 사람이 바꿀 곳을 키 하나로 줄인다
+      if (origin) html = html.replace(/(<span class="api-origin">)[^<]*(<\/span>)/, `$1${origin}$2`);
+    }
     html = html.replace('<!-- @lang-switch -->', switchHtml(locale, here))
       .replace('<!-- @rule-count -->', String(AXE_RULES.length)).replace('<!-- @engine-version -->', core.version).replace('<!-- @api-version -->', spec.info.version);
     html = shareHtml(authorHtml(html), here, locale, say);

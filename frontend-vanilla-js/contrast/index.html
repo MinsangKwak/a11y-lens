@@ -34,6 +34,7 @@
                 <input id="fg-pick" type="color" value="#767676" aria-label="글자색 고르기" />
                 <input class="kms-input" id="fg" type="text" value="#767676" autocomplete="off" spellcheck="false" aria-describedby="color-help" />
               </div>
+              <p id="fg-error" class="kms-field__error" hidden></p>
             </div>
             <div class="field">
               <label for="bg">바탕색</label>
@@ -41,18 +42,25 @@
                 <input id="bg-pick" type="color" value="#ffffff" aria-label="바탕색 고르기" />
                 <input class="kms-input" id="bg" type="text" value="#FFFFFF" autocomplete="off" spellcheck="false" aria-describedby="color-help" />
               </div>
+              <p id="bg-error" class="kms-field__error" hidden></p>
             </div>
             <p id="color-help" class="hint">#RGB, #RRGGBB, rgb(148, 148, 148) 꼴로 적습니다.</p>
             <div class="row-actions">
               <button id="example" type="button" class="kms-btn kms-btn--secondary">미달 예시 넣기</button>
               <button id="swap" type="button" class="kms-btn kms-btn--secondary">글자색과 바탕색 바꾸기</button>
               <button id="share" type="button" class="kms-btn kms-btn--secondary">이 계산의 주소 복사</button>
+              <button id="restore" type="button" class="kms-btn kms-btn--secondary" hidden>마지막으로 계산한 색 되돌리기</button>
             </div>
             <p id="status" class="status" role="status" aria-live="polite"></p>
           </form>
 
           <div class="calc-out">
             <h3>검사 결과</h3>
+            <div id="calc-wait" class="kms-panel kms-panel--sunken empty-state" hidden>
+              <p><strong>계산을 미뤘습니다.</strong></p>
+              <p>읽지 못한 색을 바로잡으면 명암비와 추천색을 다시 계산합니다. 그동안 이전 판정은 보여 주지 않습니다.</p>
+            </div>
+            <div id="calc-result">
             <p class="ratio-line"><span>명암비</span><strong id="ratio">4.54 : 1</strong></p>
             <div id="preview" class="preview-box">
               <p class="big">큰 글씨 24px 가나다 Aa</p>
@@ -66,6 +74,7 @@
               </table>
             </div>
             <p class="hint">큰 글씨는 24px 이상, 굵으면 18.66px 이상입니다. 통과 여부는 반올림하기 전 값으로 정합니다.</p>
+            </div>
           </div>
         </div>
       </section>

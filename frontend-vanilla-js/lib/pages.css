@@ -33,6 +33,17 @@
   .cover-fields, .demo-list li, .change-list > li { grid-template-columns: 1fr; }
   .cover-facts > div { grid-template-columns: 1fr; gap: 0; }
 }
+/* 좁은 화면의 보드는 가로로 미는 표 대신 한 줄을 세로 묶음으로 읽는다. 칸 앞에 머리글 이름(data-label)을 적는다 */
+@media (max-width: 48rem) {
+  .board-table { min-width: 0; }
+  .board-table, .board-table tbody, .board-table tr, .board-table td { display: block; }
+  .board-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .board-table tr { padding-block: var(--space-4); border-bottom: 1px solid var(--color-border); }
+  .board-table td { padding: var(--space-1) 0; border: 0; }
+  .board-table td::before { content: attr(data-label); display: block; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
+  .board-table td:last-child::before { display: none; }
+  .board-table input, .board-table select { width: 100%; }
+}
 @media print {
   @page { margin: 15mm; }
   .no-print, .kms-skip, #site-header, .site-footer { display: none !important; }

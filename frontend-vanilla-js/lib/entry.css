@@ -64,7 +64,7 @@ html { scrollbar-gutter: stable; }
 .masthead .plan-usage p { margin: 0; }
 .masthead .plan-usage #usage-body { display: grid; gap: var(--space-2); }
 .masthead .plan-usage .links { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-.masthead .plan-usage .links a { display: inline; min-height: 0; padding: 0; color: var(--color-brand-text); text-decoration: underline; }
+.masthead .plan-usage .links a { display: inline-flex; min-height: var(--tap); padding: 0; color: var(--color-brand-text); text-decoration: underline; }
 .masthead-menu, .masthead-menu:not([open]) .menu-close-word { display: none; }
 .masthead-menu summary::after { display: none; }
 
@@ -119,7 +119,9 @@ html { scrollbar-gutter: stable; }
 }
 .desk-intro h1 { margin: 0 0 var(--space-6); font-size: clamp(2.375rem, 4.3vw, 4.25rem); line-height: 1.2; letter-spacing: -.04em; }
 .desk-lead { margin: 0; color: var(--color-text-muted); font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.8; }
-.desk-form { margin: clamp(1.75rem, 3vw, 3rem) 0 var(--space-2); }
+.desk-quick { display: grid; gap: var(--space-2); margin-top: clamp(1.75rem, 3vw, 3rem); }
+.desk-quick .kms-btn { flex: 1 1 9rem; min-height: 3.125rem; }
+.desk-form { margin: var(--space-6) 0 var(--space-2); }
 .desk-fields { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .desk-fields .kms-input { flex: 1 1 11rem; width: auto; min-height: 3.125rem; }
 .desk-fields .kms-btn { min-height: 3.125rem; }
@@ -206,20 +208,10 @@ html { scrollbar-gutter: stable; }
 }
 
 
-/* 방문 분석 동의는 화면 아래에 떠 있는 유리 패널이다. 본문 위에 겹치므로 뒤를 더 세게 흐리고 면을 짙게 둔다 */
-.analytics-consent { position: fixed; inset: auto 0 0; z-index: 20; padding: 0 var(--gutter) var(--space-4); pointer-events: none; }
-.analytics-consent-inner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4) var(--space-8);
-  width: min(100%, calc(var(--frame) - 2 * var(--gutter)));
-  margin-inline: auto;
-  background: var(--glass-float-bg);
-  box-shadow: var(--glass-float-shadow);
-  backdrop-filter: var(--glass-float-filter);
-  pointer-events: auto;
-}
-.analytics-consent-copy { flex: 1 1 24rem; min-width: 0; }
+/* 방문 분석 동의는 본문 흐름 안에 놓는 유리 패널이다. 화면 위에 띄우지 않으므로 입력란과 단추의 초점을 가리지 않는다 */
+.analytics-consent { margin-block: var(--space-6); }
+.analytics-consent-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); }
+.analytics-consent-copy { flex: 1 1 20rem; min-width: 0; }
 .analytics-consent h2 { margin: 0 0 var(--space-1); font-size: var(--text-base); font-weight: 700; }
 .analytics-consent p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.6; }
 .analytics-consent .analytics-state { color: var(--color-text); }

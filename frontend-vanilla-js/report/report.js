@@ -32,7 +32,9 @@ if (!work) {
     apply();
   };
   // 제목 칸의 처음 값은 화면 파일에 한국어로 적혀 있다. 속성 value 는 빌드가 옮기지 않으므로 여기서 옮긴다
+  // 처음 값도 함께 바꿔야 손대지 않은 제목을 적던 글로 세지 않는다
   $('in-title').value = t($('in-title').value);
+  $('in-title').defaultValue = $('in-title').value;
   bind('in-title', 'cover-title');
   bind('in-to', 'cover-to', 'row-to');
   bind('in-by', 'cover-by', 'row-by');
@@ -45,6 +47,11 @@ if (!work) {
   $('print').addEventListener('click', () => {
     $('print-status').textContent = t('인쇄 창을 열었습니다. 대상에서 PDF로 저장을 고르세요.');
     window.print();
+  });
+  // 표지에 적은 내용은 저장하지 않는다. 적은 것이 있으면 떠나기 전에 브라우저가 한 번 묻게 한다. 언어 전환은 shell.js 가 이미 물었다
+  window.addEventListener('beforeunload', (event) => {
+    if (document.documentElement.dataset.leaving) return;
+    if ([...document.querySelectorAll('#cover-form [data-unsaved]')].some((field) => field.value !== field.defaultValue)) event.preventDefault();
   });
   $('cover-form').hidden = false;
   $('paper').hidden = false;
