@@ -16,6 +16,7 @@ alter default privileges in schema public grant all on tables to anon, authentic
 \ir ../web.sql
 \ir ../web-files.sql
 \ir ../web-admin.sql
+\ir ../web-visitors.sql
 
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
 -- a 계정의 로그인 둘(a1 이 먼저, a2 가 나중)과 b 계정의 로그인 하나
@@ -333,6 +334,90 @@ select pg_temp.expect('수치에 이메일 · 주소가 섞이지 않는다', pu
 -- 밀려난 로그인으로는 운영자도 받지 못한다
 set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a1';
 select pg_temp.expect('밀려난 로그인은 수치가 없다', public.web_admin_stats(30), null::jsonb);
+reset role;
+
+-- ── 방문자 수와 접속 환경의 합계(web-visitors.sql) ──────────────────────────
+set role anon;
+reset request.jwt.claim.sub;
+reset request.jwt.claim.session_id;
+-- 처음 온 브라우저 하나, 다시 온 브라우저 하나, 같은 날 두 번째 화면 하나
+select public.web_count_view('/', 'direct', array['hour:09', 'visitor:day', 'visitor:week', 'visitor:month', 'visitor:new', 'device:desktop', 'browser:Chrome', 'os:Windows', 'country:KR', 'lang:ko']);
+select public.web_count_view('/try/', 'ref:www.example.com', array['hour:09', 'visitor:day', 'visitor:back', 'gap:2-7', 'device:mobile', 'browser:Safari', 'os:iOS', 'country:US', 'lang:en']);
+select public.web_count_view('/guide/', 'internal', array['hour:10']);
+-- 로봇과 운영자의 조회는 화면 조회로 세지 않는다
+select public.web_count_view(null, null, array['bot:GPTBot']);
+select public.web_count_view(null, null, array['bot:GPTBot']);
+select public.web_count_view(null, null, array['internal:view']);
+-- 꼴이 다른 값은 버린다. 갈래 이름 · 빈 이름 · 기호 · 33자 · 쌍점 없는 값 · null
+select public.web_count_view(null, null, array['person:1234', 'visitor:', 'country:K R', 'bot:<script>', 'bot:' || repeat('a', 33), 'visitor', ':day', null]);
+select public.web_count_view(null, null, array['bot:' || repeat('a', 32)]);
+-- 한 번에 12개를 넘기면 합계를 올리지 않는다. 조회는 센다
+select public.web_count_view('/about/', 'direct', array['hour:01', 'hour:02', 'hour:03', 'hour:04', 'hour:05', 'hour:06', 'hour:07', 'hour:08', 'hour:11', 'hour:12', 'hour:13', 'hour:14', 'hour:15']);
+select public.web_count_view('/about/', 'direct', null);
+-- 표는 함수로만 다룬다
+do $$
+begin
+  begin
+    perform 1 from public.web_visit_facets;
+    raise exception '실패: 로그인하지 않은 사람이 방문자 합계를 읽었다';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.web_visit_facets (day, kind, key, hits) values (current_date, 'visitor', 'day', 1000);
+    raise exception '실패: 로그인하지 않은 사람이 방문자 합계를 직접 썼다';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.web_admin_insights(30);
+    raise exception '실패: 로그인하지 않은 사람이 추가 수치 함수를 불렀다';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+select pg_temp.expect('꼴이 맞는 합계만 남는다', (select count(*) from public.web_visit_facets), 21::bigint);
+select pg_temp.expect('같은 날 · 갈래 · 이름은 한 줄에 더한다', (select hits from public.web_visit_facets where kind = 'bot' and key = 'GPTBot'), 2);
+select pg_temp.expect('32자 이름은 받는다', (select count(*) from public.web_visit_facets where key = repeat('a', 32)), 1::bigint);
+select pg_temp.expect('12개를 넘긴 요청의 합계는 없다', (select count(*) from public.web_visit_facets where kind = 'hour' and key = '01'), 0::bigint);
+select pg_temp.expect('조회는 예전 함수가 그대로 센다', (select sum(hits) from public.web_visits where path = '/about/' and source = 'direct' and day = public.web_today()), 2::bigint);
+select pg_temp.expect('로봇 요청은 조회에 없다', (select count(*) from public.web_visits where source is null or path is null), 0::bigint);
+
+-- 하루에 생기는 줄은 400개까지다. 이미 있는 줄은 그 뒤에도 계속 센다
+insert into public.web_visit_facets (day, kind, key, hits) select public.web_today(), 'bot', 'fill-' || g, 1 from generate_series(1, 378) g;
+set role anon;
+select public.web_count_view(null, null, array['bot:row-400', 'bot:row-401', 'bot:GPTBot']);
+reset role;
+select pg_temp.expect('400번째 줄은 생긴다', (select count(*) from public.web_visit_facets where key = 'row-400'), 1::bigint);
+select pg_temp.expect('401번째 줄은 생기지 않는다', (select count(*) from public.web_visit_facets where key = 'row-401'), 0::bigint);
+select pg_temp.expect('한도에 닿아도 있던 줄은 센다', (select hits from public.web_visit_facets where kind = 'bot' and key = 'GPTBot'), 3);
+delete from public.web_visit_facets where key like 'fill-%' or key like 'row-%' or key = repeat('a', 32);
+-- 기간 밖의 합계는 넣지 않는다. 지난달 · 지난주의 방문자는 이번 달 · 이번 주에 넣지 않는다
+insert into public.web_visit_facets (day, kind, key, hits) values
+  (public.web_today() - 29, 'visitor', 'day', 10), (public.web_today() - 30, 'visitor', 'day', 100),
+  (date_trunc('week', public.web_today()::timestamp)::date - 1, 'visitor', 'week', 50),
+  (date_trunc('month', public.web_today()::timestamp)::date - 1, 'visitor', 'month', 70);
+
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000b1';
+select pg_temp.expect('운영자가 아니면 추가 수치가 없다', public.web_admin_insights(30), null::jsonb);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a2';
+select pg_temp.expect('기간의 방문자', (public.web_admin_insights(30)->>'visitors')::integer, 12);
+select pg_temp.expect('오늘의 방문자', (public.web_admin_insights(30)->>'visitorsToday')::integer, 2);
+select pg_temp.expect('이번 주에 처음 온 방문자', (public.web_admin_insights(30)->>'visitorsWeek')::integer, 1);
+select pg_temp.expect('이번 달에 처음 온 방문자', (public.web_admin_insights(30)->>'visitorsMonth')::integer, 1);
+select pg_temp.expect('처음 온 방문자', (public.web_admin_insights(30)->>'visitorsNew')::integer, 1);
+select pg_temp.expect('다시 온 방문자', (public.web_admin_insights(30)->>'visitorsBack')::integer, 1);
+select pg_temp.expect('운영자의 조회', (public.web_admin_insights(30)->>'internalViews')::integer, 1);
+select pg_temp.expect('로봇 이름별 횟수', public.web_admin_insights(30)->'facets'->'bot', '[{"key": "GPTBot", "hits": 3}]'::jsonb);
+select pg_temp.expect('나라는 많은 순서, 같으면 이름 순서', public.web_admin_insights(30)->'facets'->'country', '[{"key": "KR", "hits": 1}, {"key": "US", "hits": 1}]'::jsonb);
+select pg_temp.expect('방문자 갈래는 접속 환경 목록에 섞지 않는다', public.web_admin_insights(30)->'facets' ? 'visitor', false);
+select pg_temp.expect('날짜별 방문자의 합은 기간의 방문자와 같다', (select sum((d->>'visitors')::integer) from jsonb_array_elements(public.web_admin_insights(30)->'visitorsByDay') d), 12::bigint);
+select pg_temp.expect('사용한 계정 수는 숫자다', jsonb_typeof(public.web_admin_insights(30)->'activeAccounts'), 'number');
+select pg_temp.expect('추가 수치에 이메일 · 주소가 섞이지 않는다', public.web_admin_insights(30)::text ~ 'site\.example|@', false);
+-- 밀려난 로그인으로는 운영자도 받지 못한다
+set request.jwt.claim.session_id = '00000000-0000-0000-0000-0000000000a1';
+select pg_temp.expect('밀려난 로그인은 추가 수치가 없다', public.web_admin_insights(30), null::jsonb);
 reset role;
 
 select 'web.sql 확인 통과' as result;
