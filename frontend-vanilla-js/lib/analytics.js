@@ -57,11 +57,18 @@ const element = (tag, props, ...children) => {
 };
 
 let banner = null;
+// 알림이 본문 끝을 덮지 않게 그 높이만큼 아래를 비우고, 초점을 받은 입력란과 단추가 알림 뒤에 가리지 않게 화면이 멈추는 자리도 올린다(WCAG 2.4.11)
+const fit = () => {
+  const height = banner ? `${banner.offsetHeight}px` : '';
+  document.body.style.paddingBottom = height;
+  document.documentElement.style.scrollPaddingBottom = height;
+};
 const close = (focus) => {
   if (!banner) return;
   const inside = banner.contains(document.activeElement);
   banner.remove();
   banner = null;
+  fit();
   if (inside) focus?.focus({ preventScroll: focus !== toggle });
 };
 const choose = (choice, focus) => {
@@ -70,8 +77,7 @@ const choose = (choice, focus) => {
   close(focus);
 };
 
-// 화면 위에 띄우면 좁은 화면에서 입력란과 단추의 초점을 가린다(WCAG 2.4.11). 그래서 본문 흐름 안에 둔다.
-// 처음에는 초점을 빼앗지 않는다. 푸터에서 다시 열 때는 창의 제목으로 초점을 옮긴다
+// 본문 배치를 건드리지 않게 화면 아래에 알림으로 띄운다. 처음에는 초점을 빼앗지 않는다. 푸터에서 다시 열 때는 창의 제목으로 초점을 옮긴다
 const open = (asked) => {
   if (banner) { banner.querySelector('h2').focus(); return; }
   const main = document.getElementById('main') ?? document.querySelector('main');
@@ -95,11 +101,10 @@ const open = (asked) => {
   banner.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && asked) close(toggle);
   });
-  // 화면이 자리를 정해 두었으면 거기에, 아니면 본문의 첫 구역 바로 뒤에 둔다
-  const slot = document.querySelector('[data-consent-slot]');
-  if (slot) slot.append(banner);
-  else if (main?.firstElementChild) main.firstElementChild.after(banner);
-  else document.body.append(banner);
+  // 건너뛰기 링크 바로 뒤에 두어 키보드와 스크린리더로 먼저 닿게 한다
+  const skip = document.querySelector('.kms-skip');
+  if (skip) skip.after(banner); else document.body.prepend(banner);
+  fit();
   if (asked) title.focus();
 };
 
@@ -108,6 +113,7 @@ if (/^G-[A-Z0-9]+$/.test(id)) {
     toggle.hidden = false;
     toggle.addEventListener('click', () => open(true));
   }
+  addEventListener('resize', fit);
   const choice = saved();
   if (choice === 'granted') load();
   // 브라우저가 추적 거부 신호(GPC)를 보내면 묻지 않고 부르지도 않는다. 푸터에서 직접 켤 수는 있다
