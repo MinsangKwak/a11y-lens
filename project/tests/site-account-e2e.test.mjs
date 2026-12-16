@@ -93,7 +93,8 @@ test('검사 화면이 하나의 계정 응답으로 주소·파일 검사와 �
   try {
     await page.goto(on.base + '/try/');
     await page.click('#to-source');
-    await page.locator('#save-gate').waitFor({ state: 'visible' });
+    await page.check('input[name="kind"][value="zip"]');
+    await page.locator('#zip-gate').waitFor({ state: 'visible' });
     await usage(page);
     await page.waitForLoadState('networkidle');
     assert.equal(meCalls, 1);
@@ -110,7 +111,8 @@ test('로그인 전: 주소 검사 대신 로그인 길을 보여 주고 요금�
   assert.equal(await page.locator('#url-gate').isVisible(), true);
   assert.match(await (await usage(page)).innerText(), /로그인하면/);
   await page.goto(on.base + '/pricing/');
-  assert.match(await page.locator('table.plans').innerText(), /하루 5회/);
+  assert.match(await page.locator('.plan-terms').last().innerText(), /주소 검사\s+하루 5회/);
+  assert.doesNotMatch(await page.locator('table.plans').innerText(), /무료/, '준비 중인 플랜의 표는 지금 쓰는 조건과 따로 둔다');
   assert.match(await page.locator('main').innerText(), /결제할 수 있는 요금제는 아직 없습니다/);
   await page.goto(on.base + '/account/');
   await page.waitForSelector('#signed-out:not([hidden])');
@@ -311,6 +313,13 @@ test('ZIP 검사는 회원만: 비회원이 넣으면 가입을 권하는 창을
   const zip = { name: 'site.zip', mimeType: 'application/zip', buffer: Buffer.from(makeZip([{ path: 'index.html', content: '<!doctype html><html lang="ko"><head><title>가</title><style>p{color:#999;background:#fff}</style></head><body><main><h1>가</h1><p>흐린 ZIP 문구입니다</p></main></body></html>' }])) };
   const guest = await open(on.base, '/try/');
   await guest.page.click('#to-source');
+  // 로그인 없이 쓰는 예제가 먼저 골라져 있고, ZIP 을 고르면 파일을 넣기 전에 조건을 알린다
+  assert.equal(await guest.page.isChecked('input[name="kind"][value="sample"]'), true);
+  await guest.page.check('input[name="kind"][value="zip"]');
+  await guest.page.locator('#zip-gate').waitFor({ state: 'visible' });
+  assert.equal(await guest.page.locator('#drop-zip').isHidden(), true);
+  assert.match(await guest.page.locator('#zip-login').getAttribute('href'), /^\/(account\/|api\/auth\/login\?provider=)/);
+  // 숨긴 자리로 파일이 들어와도 받아들이지 않고 가입을 권한다
   await guest.page.setInputFiles('#pick-zip', zip);
   await guest.page.waitForSelector('dialog#member-gate[open]');
   assert.equal(await guest.page.evaluate(() => document.activeElement.id), 'member-gate-title', '창은 제목부터 읽는다');
@@ -333,6 +342,9 @@ test('ZIP 검사는 회원만: 비회원이 넣으면 가입을 권하는 창을
   const { context, page, errors } = await signIn();
   await page.goto(on.base + '/try/');
   await page.click('#to-source');
+  await page.check('input[name="kind"][value="zip"]');
+  await page.locator('#drop-zip').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#zip-gate').isHidden(), true);
   await page.setInputFiles('#pick-zip', zip);
   await page.waitForSelector('#zip-picked:not([hidden])');
   await page.click('#run');
@@ -426,7 +438,7 @@ test('머리: 화면을 옮겨도 로고와 메뉴가 같은 자리에 있다', 
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     await page.goto(on.base + '/about/');
     const expected = await spots(page);
-    assert.equal(expected.length, 11);
+    assert.equal(expected.length, 8);
     for (const path of ['/', '/try/', '/contrast/', '/history/', '/guide/', '/pricing/', '/account/', '/developers/', '/admin/']) {
       await page.goto(on.base + path);
       assert.deepEqual(await spots(page), expected, `${width}px ${path}`);
@@ -449,13 +461,9 @@ test('방문 분석: 동의하기 전에는 구글을 부르지 않고, 동의�
   const banner = page.locator('#analytics-consent');
   await banner.waitFor();
   assert.equal(asked.length, 0, '묻는 동안에는 부르지 않는다');
-  // 초점을 빼앗지 않고, 건너뛰기 링크 다음에 닿는다
+  // 초점을 빼앗지 않는다. 화면 위에 띄우지 않고 본문 흐름에 두어 입력란과 버튼을 가리지 않는다
   assert.equal(await page.evaluate(() => document.activeElement.closest('#analytics-consent')), null);
-  await page.focus('.kms-skip');
-  await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.closest('#analytics-consent') !== null), true);
-  // 창이 본문 끝을 가리지 않게 그 높이만큼 아래를 비운다
-  assert.equal(await page.evaluate(() => parseFloat(document.body.style.paddingBottom) >= document.getElementById('analytics-consent').offsetHeight), true);
+  assert.deepEqual(await page.evaluate(() => [document.getElementById('analytics-consent').closest('main') !== null, getComputedStyle(document.getElementById('analytics-consent')).position, document.body.style.paddingBottom]), [true, 'static', '']);
   await banner.getByRole('button', { name: '동의하지 않음' }).click();
   assert.equal(await banner.count(), 0);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
@@ -505,6 +513,16 @@ test('방문 분석: 작은 화면에서도 동의 창이 가로로 넘치지 �
   await page.goto(on.base + '/');
   await page.locator('#analytics-consent').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  // 가장 작은 화면에서도 초점을 받은 입력란과 버튼이 동의 창에 가리지 않는다
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const id of ['quick-url', 'resume-work']) {
+    await page.focus(`#${id}`);
+    assert.equal(await page.evaluate((name) => {
+      const box = document.getElementById(name).getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return top !== null && top.closest('#analytics-consent') === null;
+    }, id), true, id);
+  }
   await small.close();
   const quiet = await browser.newContext();
   await quiet.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }));

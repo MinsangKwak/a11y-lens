@@ -16,11 +16,12 @@ const confirming = (on) => {
   $('clear').hidden = on;
   $('clear-confirm').hidden = !on;
   $('clear-cancel').hidden = !on;
-  (on ? $('clear-confirm') : $('clear')).focus();
+  // 확인 단계에서는 취소에 먼저 초점을 둔다. Enter 를 잇달아 눌러도 지워지지 않는다
+  (on ? $('clear-cancel') : $('clear')).focus();
 };
 
 $('clear').addEventListener('click', () => {
-  status.textContent = t('첫클릭·수동 점검표·최근 검사 요약과 이 탭의 상세 결과, 움직임 설정을 지웁니다. 되돌릴 수 없습니다.');
+  status.textContent = t('개선 보드, 수동 점검표, 첫클릭 응답, 최근 검사 요약과 비교 기록, 이 탭의 상세 결과를 지웁니다. 언어 · 화면 색 · 움직임 설정과 방문 분석 동의도 처음으로 돌아갑니다. 계정에 저장한 기록은 그대로 둡니다. 지운 기록은 되살릴 수 없습니다.');
   confirming(true);
 });
 $('clear-cancel').addEventListener('click', () => {

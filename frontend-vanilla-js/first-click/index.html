@@ -32,7 +32,7 @@
             <div class="field">
               <label for="question">참여자에게 보여 줄 질문</label>
               <input class="kms-input" id="question" type="text" maxlength="180" autocomplete="off" />
-              <p class="hint">질문이나 목표 영역을 바꾸면 이전 선택 집계를 비우고 새로 셉니다.</p>
+              <p class="hint">질문이나 목표 영역을 바꾸면 이전 선택 집계를 비우고 새로 셉니다. 기록이 있으면 바꾸기 전에 몇 건이 비워지는지 알리고 묻습니다.</p>
             </div>
             <div class="row-actions">
               <button id="aim" type="button" class="kms-btn kms-btn--secondary" aria-pressed="false">목표 영역 다시 그리기</button>
@@ -65,6 +65,7 @@
             </div>
           </details>
 
+          <div id="reset-confirm" class="history-confirm" role="group" aria-labelledby="reset-note" hidden><p id="reset-note"></p><button id="reset-no" class="kms-btn kms-btn--secondary" type="button">취소</button><button id="reset-yes" class="kms-btn" type="button">집계를 비우고 바꾸기</button></div>
           <p id="status" class="status" role="status" aria-live="polite"></p>
 
           <div class="row-actions">
@@ -75,7 +76,7 @@
           </div>
         </section>
 
-        <aside class="study-guide kms-panel" aria-labelledby="side-title">
+        <aside id="study-guide" class="study-guide kms-panel" aria-labelledby="side-title">
           <h2 id="side-title">목표 선택률 읽는 법</h2>
           <p>목표 영역은 참여자가 처음 누르기를 기대하는 자리입니다. 샘플은 "이용약관 전문 보기"를 목표로 둡니다.</p>
           <p>선택률이 낮으면 문구·위치·대비 중 무엇이 찾기를 막는지 봅니다. 숫자는 어디가 문제인지 가리킬 뿐, 원인을 말하지 않습니다.</p>

@@ -195,6 +195,13 @@ const scan = async (signal, given) => {
 // ── 사이트맵으로 여러 페이지 ─────────────────────────────────────────────────
 const mapStatus = (text) => { $('sitemap-status').textContent = text; };
 let mapMax = 5;
+let mapLeft = 0;
+// 실행 버튼 옆에 이번에 쓸 횟수와 남은 횟수를 적는다. 목록을 읽는 것은 세지 않는다
+const showCost = () => {
+  const picked = $('sitemap-list').querySelectorAll('input:checked').length;
+  $('sitemap-cost').hidden = false;
+  $('sitemap-cost').textContent = t('고른 {picked}페이지를 검사하면 주소 검사 {picked}회를 씁니다. 오늘 남은 횟수는 {left}회이고 한국 시간 자정에 다시 채워집니다.', { picked, left: mapLeft });
+};
 
 const readMap = async (signal) => {
   const input = $('url').value.trim();
@@ -211,6 +218,7 @@ const readMap = async (signal) => {
     return;
   }
   mapMax = Math.min(got.body.max, got.body.left);
+  mapLeft = got.body.left;
   const list = $('sitemap-list');
   list.replaceChildren();
   got.body.pages.forEach((href, index) => {
@@ -219,11 +227,13 @@ const readMap = async (signal) => {
     box.type = 'checkbox';
     box.value = href;
     box.checked = index < mapMax;
+    box.addEventListener('change', showCost);
     label.append(box, el('span', '', href));
     list.append(label);
   });
   $('sitemap-box').hidden = false;
   $('sitemap-run').hidden = false;
+  showCost();
   mapStatus(t('같은 사이트의 페이지 {total}개 중 {length}개를 보여 줍니다. 오늘 남은 횟수에 맞춰 {mapMax}개까지 고를 수 있습니다.', { total: got.body.total, length: got.body.pages.length, mapMax }));
   list.querySelector('input')?.focus();
 };

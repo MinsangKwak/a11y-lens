@@ -10,22 +10,61 @@ const status = $('board-status');
 let items = mergeBoard([], read(KEYS.board, [])).items;
 const save = () => write(KEYS.board, items);
 
-const render = () => {
+const count = () => {
+  const by = (state) => items.filter((item) => item.state === state).length;
+  return t('전체 {length}줄 · 할 일 {0} · 진행 중 {1} · 완료 {2}', { length: items.length, 0: by('todo'), 1: by('doing'), 2: by('done') });
+};
+
+// 찾기와 상태로 추린 목록. 화면에 보이는 줄과 "보이는 줄" 내보내기가 같은 목록을 쓴다
+const shownItems = () => {
   const query = $('board-query').value.trim().toLocaleLowerCase('ko-KR');
   const filter = $('board-filter').value;
-  const shown = items.filter((item) => (filter === 'all' || item.state === filter)
+  return items.filter((item) => (filter === 'all' || item.state === filter)
     && [item.source, item.what, item.rule, item.assignee].join(' ').toLocaleLowerCase('ko-KR').includes(query));
+};
+
+// 추린 목록과 전체가 다를 때만 내보낼 범위를 둘로 나눠 보여 준다. 버튼 이름에 실릴 줄 수를 적는다
+const showScope = (shown) => {
+  const narrowed = shown.length !== items.length;
+  $('board-scope').textContent = !items.length ? '' : narrowed
+    ? t('전체 {total}줄 중 {shown}줄을 표시합니다. 내보낼 범위를 고르세요.', { total: items.length, shown: shown.length })
+    : t('전체 {total}줄을 표시합니다.', { total: items.length });
+  $('board-md').textContent = narrowed ? t('보이는 {0}줄 Markdown 복사', { 0: shown.length }) : t('Markdown 복사');
+  $('board-csv').textContent = narrowed ? t('보이는 {0}줄 CSV 받기', { 0: shown.length }) : t('CSV 받기');
+  $('board-md-all').textContent = t('전체 {0}줄 Markdown 복사', { 0: items.length });
+  $('board-csv-all').textContent = t('전체 {0}줄 CSV 받기', { 0: items.length });
+  $('board-md-all').hidden = $('board-csv-all').hidden = !narrowed;
+  $('board-md').disabled = $('board-csv').disabled = !shown.length;
+  $('board-clear').disabled = !items.length;
+  $('board-empty').hidden = shown.length > 0;
+  document.querySelector('.board-table').hidden = !shown.length;
+  $('board-empty-title').textContent = items.length ? t('조건에 맞는 항목이 없습니다.') : t('보드가 비어 있습니다.');
+  // 빈 보드에서는 다음에 할 일을 바로 누르게 한다. 이 탭에 보낼 결과가 있으면 그것부터 권한다
+  const ready = items.length ? 0 : boardItems(currentWork()?.report ?? { findings: [] }).length;
+  $('board-import').hidden = !ready;
+  $('board-import').textContent = t('이 탭의 검사 결과 {0}건 보내기', { 0: ready });
+  $('board-start').hidden = items.length > 0;
+};
+
+// 좁은 화면에서는 줄을 세로로 쌓으므로 칸마다 머리글 이름을 함께 적어 둔다
+const cell = (label, ...children) => {
+  const td = el('td');
+  td.dataset.label = label;
+  td.append(...children);
+  return td;
+};
+
+const render = () => {
+  const shown = shownItems();
   const body = $('board-rows');
   body.replaceChildren();
   for (const item of shown) {
     const row = el('tr');
-    row.append(el('td', '', item.source));
-    const what = el('td', '', t(item.what));
+    row.append(cell(t('화면'), item.source));
+    const what = cell(t('확인할 사항'), t(item.what));
     if (item.rule) what.append(el('br'), el('code', '', item.rule));
     row.append(what);
-    const where = el('td');
-    where.append(el('code', '', item.selector || t('원본 결과에서 위치 확인')));
-    row.append(where);
+    row.append(cell(t('위치'), el('code', '', item.selector || t('원본 결과에서 위치 확인'))));
     const name = `${t(item.what)} ${item.selector}`.trim();
     const who = el('input', 'kms-input');
     who.type = 'text';
@@ -37,9 +76,7 @@ const render = () => {
       item.assignee = who.value.trim().slice(0, 40);
       status.textContent = save() ? t('담당자를 적었습니다.') : t('브라우저 저장 공간이 막혀 있어 남기지 못했습니다.');
     });
-    const whoCell = el('td');
-    whoCell.append(who);
-    row.append(whoCell);
+    row.append(cell(t('담당자'), who));
     const state = el('select', 'kms-input kms-input--select');
     state.setAttribute('aria-label', t('{name} 상태', { name }));
     for (const [value, label] of Object.entries(BOARD_STATES)) {
@@ -50,12 +87,17 @@ const render = () => {
     state.value = item.state;
     state.addEventListener('change', () => {
       item.state = state.value;
-      status.textContent = save() ? t('상태를 {0}(으)로 바꿨습니다.', { 0: BOARD_STATES[item.state] }) : t('브라우저 저장 공간이 막혀 있어 남기지 못했습니다.');
+      // 건수는 바로 고쳐 알린다. 줄은 고치던 사람이 그 줄을 떠날 때 걸러 낸다(아래 focusout)
+      status.textContent = save() ? t('상태를 {0}(으)로 바꿨습니다.', { 0: BOARD_STATES[item.state] }) + ' ' + count() : t('브라우저 저장 공간이 막혀 있어 남기지 못했습니다.');
+      showScope(shownItems());
     });
-    const stateCell = el('td');
-    stateCell.append(state);
-    row.append(stateCell);
-    const dropCell = el('td');
+    row.append(cell(t('상태'), state));
+    // 상태를 바꿔 지금 조건에서 벗어난 줄은 초점이 그 줄을 떠난 뒤에 목록에서 뺀다. 고르는 도중에 줄이 사라지면 초점을 잃는다
+    row.addEventListener('focusout', (event) => {
+      if (row.contains(event.relatedTarget) || shownItems().includes(item)) return;
+      row.remove();
+      status.textContent = t('상태가 바뀐 줄을 지금 목록에서 뺐습니다.') + ' ' + count();
+    });
     const drop = el('button', 'kms-btn kms-btn--secondary kms-btn--small', t('빼기'));
     drop.type = 'button';
     drop.setAttribute('aria-label', t('{name} 보드에서 빼기', { name }));
@@ -63,23 +105,13 @@ const render = () => {
       items = items.filter((other) => other !== item);
       save();
       render();
-      status.textContent = t('한 줄을 뺐습니다.');
+      status.textContent = t('한 줄을 뺐습니다.') + ' ' + count();
       $('board-query').focus();
     });
-    dropCell.append(drop);
-    row.append(dropCell);
+    row.append(cell(t('빼기'), drop));
     body.append(row);
   }
-  $('board-empty').hidden = shown.length > 0;
-  document.querySelector('.board-table').hidden = !shown.length;
-  $('board-empty-title').textContent = items.length ? t('조건에 맞는 항목이 없습니다.') : t('보드가 비어 있습니다.');
-  for (const id of ['board-clear', 'board-md', 'board-csv']) $(id).disabled = !items.length;
-  return shown.length;
-};
-
-const count = () => {
-  const by = (state) => items.filter((item) => item.state === state).length;
-  return t('전체 {length}줄 · 할 일 {0} · 진행 중 {1} · 완료 {2}', { length: items.length, 0: by('todo'), 1: by('doing'), 2: by('done') });
+  showScope(shown);
 };
 
 // 검사 화면에서 넘어왔으면 같은 탭의 결과를 옮겨 담는다. 이미 있는 줄은 담당자와 상태를 그대로 둔다
@@ -101,9 +133,10 @@ status.textContent = note + count();
 
 $('board-query').addEventListener('input', () => { render(); status.textContent = count(); });
 $('board-filter').addEventListener('change', () => { render(); status.textContent = count(); });
+// 지우는 확인은 취소에 먼저 초점을 둔다. Enter 를 잇달아 눌러도 지워지지 않는다
 const confirming = (on) => {
   $('board-confirm').hidden = !on;
-  (on ? $('board-clear-yes') : $('board-clear')).focus();
+  (on ? $('board-clear-no') : $('board-clear')).focus();
 };
 $('board-clear').addEventListener('click', () => confirming(true));
 $('board-clear-no').addEventListener('click', () => confirming(false));
@@ -115,8 +148,13 @@ $('board-clear-yes').addEventListener('click', () => {
   $('board-query').focus();
   status.textContent = ok ? t('보드를 비웠습니다.') : t('브라우저가 기록 삭제를 막고 있습니다. 브라우저의 사이트 데이터 설정을 확인해 주세요.');
 });
-$('board-md').addEventListener('click', () => copyText(boardMarkdown(items), status, t('Markdown 표를 복사했습니다.')));
-$('board-csv').addEventListener('click', () => {
-  download('a11y-lens-board.csv', boardCsv(items), 'text/csv;charset=utf-8');
-  status.textContent = t('CSV 파일을 받았습니다.');
-});
+// 버튼에 적힌 범위 그대로 내보낸다
+const exportMarkdown = (list) => copyText(boardMarkdown(list), status, t('{0}줄의 Markdown 표를 복사했습니다.', { 0: list.length }));
+const exportCsv = (list) => {
+  download('a11y-lens-board.csv', boardCsv(list), 'text/csv;charset=utf-8');
+  status.textContent = t('{0}줄을 담은 CSV 파일을 받았습니다.', { 0: list.length });
+};
+$('board-md').addEventListener('click', () => exportMarkdown(shownItems()));
+$('board-csv').addEventListener('click', () => exportCsv(shownItems()));
+$('board-md-all').addEventListener('click', () => exportMarkdown(items));
+$('board-csv-all').addEventListener('click', () => exportCsv(items));

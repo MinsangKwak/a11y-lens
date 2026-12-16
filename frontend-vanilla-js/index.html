@@ -21,27 +21,33 @@
         <div class="desk-intro">
           <h1 id="title">웹 접근성 검사</h1>
           <p class="desk-lead">읽기 어려운 글자와 접근성 오류를 찾고,<br class="desk-break" /> 수정 전후의 화면을 비교하세요.</p>
+          <div class="desk-quick" role="group" aria-labelledby="quick-free">
+            <p id="quick-free" class="kms-field__label">로그인 없이 바로 검사</p>
+            <div class="desk-fields">
+              <a id="resume-work" class="kms-btn" href="/try/?kind=sample&amp;view=result">예제 결과 보기</a>
+              <a class="kms-btn kms-btn--secondary" href="/try/?kind=html">HTML 붙여넣기</a>
+            </div>
+            <p class="kms-field__hint">예제와 HTML은 이 브라우저에서 검사하고 서버로 보내지 않습니다.</p>
+          </div>
           <form id="quick-start" class="desk-form kms-field" action="/try/" method="get" novalidate>
 <!-- @login -->
-            <label for="quick-url" class="kms-field__label">검사할 사이트 주소</label>
+            <label for="quick-url" class="kms-field__label">사이트 주소로 검사 · 로그인 필요</label>
             <div class="desk-fields">
               <input class="kms-input" id="quick-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://example.com" aria-describedby="quick-note" />
+              <button class="kms-btn kms-btn--secondary" type="submit">주소 검사하기</button>
+            </div>
+            <p class="desk-note kms-field__hint" id="quick-note">주소와 ZIP 파일은 로그인한 뒤에 검사합니다. 횟수는 <a href="/pricing/">이용 한도</a>에 있습니다. <a href="/try/?kind=zip">ZIP으로 검사</a></p>
 <!-- @/login -->
 <!-- @nologin -->
-            <label for="quick-kind" class="kms-field__label">검사 대상</label>
+            <label for="quick-kind" class="kms-field__label">다른 검사 대상</label>
             <div class="desk-fields">
               <select class="kms-input kms-input--select" id="quick-kind" name="kind" aria-describedby="quick-note"><option value="zip">사이트 ZIP 파일</option><option value="html">HTML 붙여넣기</option><option value="sample">준비된 예제</option></select>
-<!-- @/nologin -->
-              <button class="kms-btn" type="submit">검사 시작하기</button>
+              <button class="kms-btn kms-btn--secondary" type="submit">검사 시작하기</button>
             </div>
-<!-- @login -->
-            <p class="desk-note kms-field__hint" id="quick-note">주소와 ZIP은 로그인 후 검사합니다. 가입 없이 <a href="/try/?kind=html">HTML을 붙여넣어 검사</a>하거나 <a href="/demo/">데모</a>를 볼 수 있습니다.</p>
-<!-- @/login -->
-<!-- @nologin -->
             <p class="desk-note kms-field__hint" id="quick-note">ZIP과 HTML은 이 브라우저에서 검사합니다. 처음이라면 <a href="/demo/">데모</a>부터 보세요.</p>
 <!-- @/nologin -->
           </form>
-          <a id="resume-work" class="desk-text-link" href="/try/?kind=sample">예제로 둘러보기</a>
+          <div data-consent-slot></div>
         </div>
         <div class="contrast-proof kms-panel" role="group" aria-labelledby="proof-title">
           <h2 id="proof-title" class="kms-panel__title">명암비 미리보기</h2>

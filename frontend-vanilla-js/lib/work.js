@@ -57,7 +57,11 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
     const row = el('li', 'work-row');
     row.append(el('span', 'work-symbol', work.kind === 'zip' ? 'ZIP' : work.kind === 'url' ? t('주소') : work.kind === 'sample' ? t('예제') : 'HTML'));
     const main = el('div');
-    main.append(el('span', 'work-name', work.name));
+    // 같은 탭에 상세 결과가 남은 항목과 요약만 남은 항목은 누를 때 일어나는 일이 다르다. 이름 옆에 적어 구별한다
+    const resume = activeId === work.id;
+    const name = el('span', 'work-name', work.name + ' ');
+    name.append(tag(resume ? 'missing' : '', resume ? t('상세 있음') : t('요약만')));
+    main.append(name);
     const at = new Date(work.at).toLocaleString(locale, { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     const status = work.status === 'limited' ? t(' · 초기 문서만 검사됨') : work.status !== 'complete' ? t(' · 검사 일부 실패') : '';
     main.append(el('span', 'work-meta', `${WORK_KINDS[work.kind]} · ${at}${status}`));
@@ -69,7 +73,6 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
     if (work.stylesMissing) counts.append(tag('unknown', t('스타일 미반영 {stylesMissing}', { stylesMissing: work.stylesMissing })));
     counts.append(tag(work.review ? 'unknown' : '', t('직접 확인 {review}', { review: work.review })));
     row.append(counts);
-    const resume = activeId === work.id;
     const link = el('a', 'work-open', resume ? t('결과 이어보기') : t('다시 검사'));
     link.href = resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`;
     link.setAttribute('aria-label', `${link.textContent} · ${work.name}`);

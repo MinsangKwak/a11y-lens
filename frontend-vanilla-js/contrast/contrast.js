@@ -14,8 +14,26 @@ const ROWS = [
 ];
 
 let colors = fromHash(location.hash) ?? { fg: '#767676', bg: '#FFFFFF' };
+// 읽지 못한 입력란(fg · bg). 하나라도 있으면 판정 · 추천색 · 주소 복사를 미룬다. 입력과 다른 색의 판정이 함께 보이지 않게 한다
+const invalid = new Set();
+const NAMES = { fg: t('글자색'), bg: t('바탕색') };
+const showWaiting = () => {
+  const waiting = invalid.size > 0;
+  $('calc-wait').hidden = !waiting;
+  $('calc-result').hidden = waiting;
+  $('restore').hidden = !waiting;
+  $('share').disabled = waiting;
+  for (const key of ['fg', 'bg']) {
+    const wrong = invalid.has(key);
+    $(key).setAttribute('aria-invalid', String(wrong));
+    $(key).setAttribute('aria-describedby', wrong ? `${key}-error color-help` : 'color-help');
+    $(`${key}-error`).hidden = !wrong;
+  }
+};
 
 const render = () => {
+  invalid.clear();
+  showWaiting();
   $('fg').value = colors.fg;
   $('bg').value = colors.bg;
   $('fg-pick').value = colors.fg.toLowerCase();
@@ -68,11 +86,20 @@ const commit = (message = '') => {
 const fromText = (id, key) => {
   const value = normalizeColor($(id).value);
   if (!value) {
-    status.textContent = t('{0}을 읽지 못했습니다. #767676 이나 rgb(118, 118, 118) 처럼 적어 주세요.', { 0: key === 'fg' ? t('글자색') : t('바탕색') });
+    invalid.add(key);
+    $(`${key}-error`).textContent = t('{0}을 읽지 못했습니다. #767676 이나 rgb(118, 118, 118) 처럼 적어 주세요.', { 0: NAMES[key] });
+    showWaiting();
+    status.textContent = t('{0}을 읽지 못해 계산을 미뤘습니다.', { 0: NAMES[key] });
     return;
   }
   colors = { ...colors, [key]: value };
-  commit();
+  invalid.delete(key);
+  // 다른 칸이 아직 틀렸으면 그 칸의 글은 그대로 두고 기다린다
+  if (invalid.size) {
+    showWaiting();
+    return;
+  }
+  commit(t('명암비는 {0} : 1 입니다.', { 0: shownRatio(contrastRatio(colors.fg, colors.bg), ROWS.map((r) => r.required)) }));
 };
 
 $('fg').addEventListener('change', () => fromText('fg', 'fg'));
@@ -89,6 +116,10 @@ $('swap').addEventListener('click', () => {
   commit(t('글자색과 바탕색을 바꿨습니다.'));
 });
 $('share').addEventListener('click', () => copyText(location.origin + location.pathname + toHash(colors.fg, colors.bg), status, t('주소를 복사했습니다.')));
+$('restore').addEventListener('click', () => {
+  commit(t('마지막으로 계산한 색({fg} · {bg})으로 되돌렸습니다.', colors));
+  $('fg').focus();
+});
 $('form').addEventListener('submit', (event) => event.preventDefault());
 window.addEventListener('hashchange', () => {
   const next = fromHash(location.hash);

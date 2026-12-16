@@ -5,7 +5,7 @@
 
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../tools/serve-site.mjs';
 import { createWorld, ENV, SUPABASE, html } from './fake-supabase.mjs';
@@ -74,6 +74,11 @@ const scanUrl = async (page, url) => {
   await page.waitForFunction(() => document.getElementById('url-status').textContent.includes('마쳤'), null, { timeout: 30000 });
 };
 
+// 보고서 파일 형식은 내보내기 묶음 안에 있다. 닫혀 있으면 펼친 뒤 고른다
+const openExport = async (page) => {
+  if ((await page.locator('#export-menu').getAttribute('open')) === null) await page.click('#export-menu > summary');
+};
+
 test('검사 결과: 점수와 KWCAG 항목별 표, 수정 예시가 나오고 자동 검사의 범위를 함께 밝힌다', async () => {
   const { page, errors } = await open(off.base, '/try/');
   await runSample(page, 'before');
@@ -89,6 +94,7 @@ test('검사 결과: 점수와 KWCAG 항목별 표, 수정 예시가 나오고 �
   assert.match(await page.locator('#issues').innerText(), /자리 표시입니다|넣습니다|적습니다/);
 
   // 배지는 서버 없이 내려받는다
+  await openExport(page);
   const [badge] = await Promise.all([page.waitForEvent('download'), page.click('#download-badge')]);
   assert.equal(badge.suggestedFilename(), 'a11y-lens-badge.svg');
   assert.match(await page.locator('#status').innerText(), /통과율이며 준수 인증이 아닙니다/);
@@ -137,6 +143,7 @@ test('제출용 보고서: 같은 탭의 결과로 표지와 본문을 그리고
 
   const { page, errors } = await open(off.base, '/try/?kind=sample&view=compare');
   await page.waitForFunction(() => !document.getElementById('compare').hidden && document.getElementById('status').textContent.includes('마쳤'), null, { timeout: 60000 });
+  await openExport(page);
   await page.click('#open-report');
   await page.waitForURL(/\/report\/$/);
   await page.waitForSelector('#paper:not([hidden])');
@@ -189,6 +196,15 @@ test('개선 보드: 걸린 항목을 옮기고 담당자와 상태가 새로고
 
   await page.selectOption('#board-filter', 'doing');
   assert.equal(await page.locator('#board-rows tr').count(), 1);
+  // 추린 동안에는 보이는 줄만 내보낼지 전체를 내보낼지 버튼 이름으로 고른다
+  assert.match(await page.locator('#board-scope').innerText(), new RegExp(`전체 ${count}줄 중 1줄`));
+  const lines = async (button) => {
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click(button)]);
+    return (await readFile(await file.path(), 'utf8')).trim().split('\n').length - 1;
+  };
+  assert.equal(await page.locator('#board-csv').innerText(), '보이는 1줄 CSV 받기');
+  assert.equal(await lines('#board-csv'), 1, '보이는 줄만 나간다');
+  assert.equal(await lines('#board-csv-all'), count, '전체 버튼은 조건과 상관없이 모두 내보낸다');
   await page.selectOption('#board-filter', 'done');
   await page.waitForSelector('#board-empty:not([hidden])');
   assert.match(await page.locator('#board-empty-title').innerText(), /조건에 맞는 항목이 없습니다/);
@@ -197,7 +213,7 @@ test('개선 보드: 걸린 항목을 옮기고 담당자와 상태가 새로고
   assert.equal(csv.suggestedFilename(), 'a11y-lens-board.csv');
 
   await page.click('#board-clear');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'board-clear-yes', '확인 버튼으로 초점이 간다');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'board-clear-no', '되돌릴 수 없는 일이라 취소에 먼저 초점이 간다');
   await page.click('#board-clear-no');
   assert.equal(await page.locator('#board-rows tr').count(), count, '취소하면 그대로다');
   await page.click('#board-clear');
@@ -236,6 +252,7 @@ test('데모 · 변경 기록 · 보드 · 보고서는 작은 화면에서 옆�
 test('공유 링크: 동의를 거절하면 만들지 않고, 만든 링크는 로그인 없이 열리며, 지우면 바로 열리지 않는다', async () => {
   const { context, page, errors } = await signIn();
   await scanUrl(page, 'https://site.example.com/');
+  await openExport(page);
   await page.waitForSelector('#share-open:not([hidden]):not([disabled])');
   await page.click('#share-open');
   await page.waitForSelector('dialog#share-consent[open]');
@@ -245,6 +262,7 @@ test('공유 링크: 동의를 거절하면 만들지 않고, 만든 링크는 �
   assert.match(await page.locator('#share-status').innerText(), /만들지 않았습니다/);
   assert.equal(world.user('tester@example.com').shares.length, 0, '거절하면 서버에 아무것도 남지 않는다');
 
+  await openExport(page);
   await page.click('#share-open');
   await page.selectOption('#share-days', '7');
   await page.click('#share-yes');

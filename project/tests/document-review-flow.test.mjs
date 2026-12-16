@@ -10,6 +10,11 @@ const browser = await launchBrowser();
 const { base, server } = await serve({ root: fileURLToPath(new URL('../../dist/site/', import.meta.url)) });
 test.after(async () => { await browser.close(); server.close(); });
 
+// 보고서 파일 형식은 내보내기 묶음 안에 있다. 닫혀 있으면 펼친 뒤 고른다
+const openExport = async (page) => {
+  if ((await page.locator('#export-menu').getAttribute('open')) === null) await page.click('#export-menu > summary');
+};
+
 test('결과에서 실제 문서의 일곱 목록과 위치·페이지 이동, 320px 재배치, HTML 보고서를 사용한다', async () => {
   const page = await browser.newPage({ viewport: { width: 1100, height: 820 } });
   try {
@@ -38,6 +43,7 @@ test('결과에서 실제 문서의 일곱 목록과 위치·페이지 이동, 3
     await page.waitForFunction(() => document.querySelector('#viewport-review [role=status]').textContent.includes('240'));
     await viewport.getByRole('button', { name: '텍스트 간격 확대' }).click();
     await page.waitForFunction(() => document.querySelector('#viewport-review button[aria-pressed="true"]') !== null);
+    await openExport(page);
     const receipt = page.waitForEvent('download');
     await page.click('#download-html');
     const file = await receipt;

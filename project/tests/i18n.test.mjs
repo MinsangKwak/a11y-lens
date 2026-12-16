@@ -177,6 +177,36 @@ test('처음 온 브라우저에 영어로 예제를 검사해 보이면 결과�
   await page.close();
 });
 
+test('언어 전환: 적던 글이 있으면 먼저 묻고, 없는 주소의 안내도 고른 언어로 낸다', async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = watch(page);
+  await page.goto(english.base + '/try/?kind=html');
+  await page.fill('#html', '<p>draft</p>');
+  await page.click('.lang-switch a[hreflang="ko"]');
+  const guard = page.locator('dialog[open]');
+  await guard.waitFor();
+  assert.match(await guard.innerText(), /Switch to Korean\?[\s\S]*discards what you entered/);
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Keep editing');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#html'), '<p>draft</p>', '취소하면 적던 글이 그대로다');
+  assert.equal(await page.evaluate(() => document.activeElement.hreflang), 'ko', '누른 링크로 초점이 돌아간다');
+  await page.click('.lang-switch a[hreflang="ko"]');
+  await guard.getByRole('button', { name: 'Discard and switch' }).click();
+  await page.waitForFunction(() => document.documentElement.lang === 'ko');
+  // 한국어를 고른 뒤 없는 주소를 열면 안내도 한국어다. 처음 온 브라우저에는 처음 보이는 언어로 낸다
+  const lost = await page.goto(english.base + '/no-such-page');
+  assert.equal(lost.status(), 404);
+  assert.equal(await langOf(page), 'ko');
+  assert.match(await page.locator('h1').innerText(), /페이지를 찾을 수 없습니다/);
+  const fresh = await browser.newPage();
+  assert.equal((await fresh.goto(english.base + '/no-such-page')).status(), 404);
+  assert.equal(await fresh.evaluate(() => document.documentElement.lang), 'en');
+  await fresh.close();
+  assert.deepEqual(errors.filter((error) => !error.includes('404')), []);
+  await context.close();
+});
+
 test('언어 전환: 주소는 그대로 두고 화면만 바꾸며, 고른 언어를 다음에도 쓴다', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();

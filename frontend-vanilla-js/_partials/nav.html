@@ -1,6 +1,6 @@
     <header class="masthead kms-header-bar" id="site-header">
       <div class="masthead-inner kms-header">
-        <a class="masthead-brand kms-brand" href="/" aria-label="A11y Lens 홈">
+        <a class="masthead-brand kms-brand" aria-label="A11y Lens 홈" href="/">
           <svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="currentColor"><path d="M2 3h12v5H7v8H2zm28 26H18v-5h7v-8h5zM8 22 21 9l3 3-13 13z"/></svg>
           A11y Lens
         </a>
@@ -9,7 +9,6 @@
         </details>
         <nav id="site-nav" class="masthead-nav" aria-label="사이트">
           <ul class="masthead-links kms-nav">
-            <li><a href="/">홈</a></li>
             <li><a href="/try/">검사 시작</a></li>
             <li><details class="masthead-group" name="masthead-panel">
               <summary>검토 도구</summary>
@@ -22,22 +21,27 @@
             </details></li>
             <li><a href="/board/">개선 보드</a></li>
             <li><a href="/history/">최근 작업</a></li>
-            <li><a href="/guide/">사용 안내</a></li>
+            <li><details class="masthead-group" name="masthead-panel">
+              <summary>도움말</summary>
+              <ul class="masthead-flyout">
+                <li><a href="/guide/">사용 안내</a></li>
+                <li><a href="/demo/">데모</a></li>
 <!-- @login -->
-            <li><a href="/pricing/">이용 한도</a></li>
-            <li><a href="/account/">내 계정</a></li>
+                <li><a href="/pricing/">이용 한도</a></li>
 <!-- @/login -->
+              </ul>
+            </details></li>
           </ul>
         </nav>
 <!-- @lang-switch -->
 <!-- @login -->
         <details class="account-usage masthead-account" name="masthead-surface">
-          <summary aria-label="주소 검사 사용량">사용량</summary>
+          <summary aria-label="내 계정과 주소 검사 사용량">내 계정</summary>
           <div class="plan-usage masthead-flyout" role="group" aria-labelledby="usage-title">
             <span class="visually-hidden" id="usage-title">주소 검사 사용량</span>
             <div id="usage-body">
               <p class="dim">로그인하면 사이트 주소를 검사할 수 있습니다.</p>
-              <p class="links"><a href="/account/">로그인</a><a href="/pricing/">이용 한도</a></p>
+              <p class="links"><a href="/account/">로그인 · 내 계정</a><a href="/pricing/">이용 한도</a></p>
             </div>
           </div>
         </details>

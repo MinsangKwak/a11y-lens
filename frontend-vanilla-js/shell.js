@@ -39,6 +39,14 @@ if (header && toggle && nav) {
   });
 }
 
+// 좁은 화면에서 안내 표를 줄마다 세로 묶음으로 읽을 수 있게 칸마다 머리글 이름을 옮겨 적는다(tools.css 의 .guide-table)
+for (const table of document.querySelectorAll('.guide-table')) {
+  const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+  for (const row of table.tBodies[0]?.rows ?? []) {
+    [...row.cells].forEach((cell, index) => { cell.dataset.label = heads[index] ?? ''; });
+  }
+}
+
 const motion = document.getElementById('motion-toggle');
 if (motion) {
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,11 +73,47 @@ if (motion) {
 
 // 언어 전환. 링크는 같은 주소에 ?lang= 을 붙인 것이고 서버가 고른 언어를 적은 뒤 같은 주소로 돌려보낸다.
 // 보던 자리(검색어 · 해시)를 잃지 않게 지금 주소에 lang 만 얹어 보낸다
+const switchTo = (link) => {
+  const next = new URL(location.href);
+  next.searchParams.set('lang', link.hreflang);
+  return next.pathname + next.search + next.hash;
+};
+// 화면을 새로 받으면 적던 글(data-unsaved 를 단 입력란)이 사라진다. 적던 글이 있을 때만 먼저 묻는다. 적던 글을 대신 저장하거나 보내지는 않는다
+const unsaved = () => [...document.querySelectorAll('[data-unsaved]')].some((field) => field.value !== field.defaultValue);
+const askSwitch = (link) => {
+  const dialog = Object.assign(document.createElement('dialog'), { className: 'kms-dialog' });
+  const title = Object.assign(document.createElement('h2'), { className: 'kms-dialog__title', id: 'lang-guard-title', textContent: link.hreflang === 'en' ? t('영어로 전환할까요?') : t('한국어로 전환할까요?') });
+  const note = Object.assign(document.createElement('p'), { className: 'kms-dialog__desc', textContent: t('언어를 바꾸면 이 화면에 입력한 내용이 사라집니다.') });
+  const stay = Object.assign(document.createElement('button'), { type: 'button', className: 'kms-btn', textContent: t('계속 작성') });
+  const go = Object.assign(document.createElement('button'), { type: 'button', className: 'kms-btn kms-btn--secondary', textContent: t('입력을 지우고 전환') });
+  const actions = Object.assign(document.createElement('div'), { className: 'kms-dialog__actions' });
+  actions.append(stay, go);
+  dialog.append(title, note, actions);
+  dialog.setAttribute('aria-labelledby', title.id);
+  stay.addEventListener('click', () => dialog.close());
+  go.addEventListener('click', () => {
+    // 이미 물었으므로 화면이 떠나기 전에 한 번 더 묻지 않게 알린다(report.js)
+    document.documentElement.dataset.leaving = 'lang';
+    location.assign(switchTo(link));
+  });
+  // 닫으면(Esc 포함) 창을 치우고 누른 전환 링크로 초점을 돌려보낸다
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    link.focus();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  stay.focus();
+};
 for (const link of document.querySelectorAll('.lang-switch a')) {
-  link.addEventListener('click', () => {
-    const next = new URL(location.href);
-    next.searchParams.set('lang', link.hreflang);
-    link.href = next.pathname + next.search + next.hash;
+  link.addEventListener('click', (event) => {
+    if (link.hasAttribute('aria-current')) return;
+    if (unsaved()) {
+      event.preventDefault();
+      askSwitch(link);
+      return;
+    }
+    link.href = switchTo(link);
   });
 }
 

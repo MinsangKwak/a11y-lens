@@ -53,8 +53,22 @@
 .try:has(#step-result:not([hidden])) .audit-intro p { max-width: none; }
 .jump-preview, .board:has(.results[hidden]) .jump-preview { display: none; }
 .result-heading { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4) var(--space-8); }
-.result-heading .actions { margin: 0; }
-.result-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 var(--space-6); }
+.result-headline { margin: 0 0 var(--space-1); max-width: none; color: var(--color-text); font-size: var(--text-lg); font-weight: 700; }
+.result-headline + .hint { margin-bottom: var(--space-3); }
+.result-numbers { margin-block: var(--space-2); }
+.result-numbers .recap { margin-bottom: var(--space-2); }
+.result-numbers .summary { margin: 0; }
+.result-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); margin: var(--space-3) 0 var(--space-4); }
+/* 파일 형식은 필요할 때 펼쳐 고른다. 펼친 묶음은 버튼 줄 아래로 내려 다른 버튼을 밀지 않는다 */
+.export-menu { display: contents; }
+.export-menu > summary { list-style: none; }
+.export-menu > summary::-webkit-details-marker { display: none; }
+.export-menu > summary::after { content: ''; width: .4rem; height: .4rem; margin: -.15rem 0 0 var(--space-2); border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.export-menu[open] > summary::after { margin-top: var(--space-1); transform: rotate(225deg); }
+.export-list { display: flex; flex-wrap: wrap; gap: var(--space-2); flex-basis: 100%; padding: var(--space-3); border-radius: var(--radius-box); background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent); }
+.result-end { margin-top: var(--space-8); }
+.kind-need { font-size: inherit; font-weight: 400; }
+.kind-terms { margin: calc(-1 * var(--space-3)) 0 var(--space-6); }
 .scan-working { position: relative; padding: var(--space-6); margin-bottom: var(--space-6); border-radius: var(--radius-box); background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent); overflow: hidden; }
 .scan-working h3 { margin: var(--space-1) 0 var(--space-2); color: var(--color-brand-text); }
 .scan-working p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
@@ -123,8 +137,10 @@
   .stepbar, .try:has(#step-result:not([hidden])) .stepbar { flex-direction: row; margin: var(--space-6) 0 var(--space-3); }
   .step-intro { margin-bottom: var(--space-6); }
   .kinds label { flex: 1 1 45%; }
-  .result-heading { flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
-  .result-heading .actions { margin: 0; }
+  .result-heading { flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-2); }
+  /* 결과를 볼 때는 화면 소개를 접어 수정할 항목 수와 첫 항목이 한 화면에 들어오게 한다. 단계 표시는 남긴다 */
+  .try:has(#step-result:not([hidden])) .audit-intro > div { display: none; }
+  .try:has(#step-result:not([hidden])) .stepbar { margin-top: 0; }
   .preview iframe { height: 20rem; }
 }
 @media (forced-colors: active) {

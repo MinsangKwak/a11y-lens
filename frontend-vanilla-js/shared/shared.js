@@ -13,8 +13,16 @@ const show = async () => {
   const report = got?.ok ? slimReport(got.body.report) : null;
   $('paper').hidden = !report;
   $('shared-empty').hidden = Boolean(report);
+  // 안내는 빈 화면의 제목 하나로 한다. 상태 문장은 같은 말을 화면에 두 번 적지 않게 보조기기에만 알린다
+  $('shared-status').classList.toggle('visually-hidden', !report);
   if (!report) {
-    $('shared-status').textContent = got && !got.ok && got.status !== 404 ? t('결과를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.') : t('이 링크로는 결과를 볼 수 없습니다.');
+    // 서버가 없다고 답했을 때만 만료 · 삭제로 단정한다. 그 밖의 실패는 다시 시도할 수 있게 한다
+    const failed = Boolean(got) && !got.ok && got.status !== 404;
+    const unreachable = failed || (!got && /^[A-Za-z0-9_-]{20,64}$/.test(token));
+    $('shared-retry').hidden = !unreachable;
+    $('shared-empty-title').textContent = unreachable ? t('결과를 불러오지 못했습니다.') : t('이 링크로는 결과를 볼 수 없습니다.');
+    $('shared-empty-note').textContent = unreachable ? t('연결이 끊겼거나 서버가 잠시 답하지 못했습니다. 다시 시도해 주세요.') : t('주소가 잘렸거나, 기간이 지났거나, 만든 사람이 링크를 지웠습니다. 링크를 보낸 사람에게 새 링크를 요청해 주세요.');
+    $('shared-status').textContent = $('shared-empty-title').textContent;
     return;
   }
   const model = reportModel(report);
@@ -33,5 +41,9 @@ const show = async () => {
   document.title = t('{source} · 공유받은 검사 결과 · A11y Lens', { source: model.source });
   $('shared-status').textContent = t('공유받은 결과를 열었습니다.');
 };
+$('shared-retry').addEventListener('click', () => {
+  $('shared-status').textContent = t('결과를 불러오는 중입니다…');
+  show();
+});
 window.addEventListener('hashchange', show);
 show();

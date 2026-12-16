@@ -58,6 +58,31 @@ const draw = () => {
   ['b0', 'b1', 'b2', 'b3'].forEach((id, i) => { $(id).value = String(Math.round(data.box[i] * 100)); });
 };
 
+// 응답이 쌓여 있으면 질문 · 목표를 바꾸기 전에 비워질 횟수를 알리고 묻는다. 취소하면 집계와 입력을 그대로 둔다
+let pending = null;
+const askReset = (change) => {
+  if (!data.points.length) return change.apply();
+  pending = change;
+  $('reset-note').textContent = t('지금 바꾸면 기록한 선택 {0}건의 집계를 비웁니다. 바꿀까요?', { 0: data.points.length });
+  $('reset-confirm').hidden = false;
+  $('reset-no').focus();
+  return undefined;
+};
+const answerReset = (apply) => {
+  const change = pending;
+  pending = null;
+  $('reset-confirm').hidden = true;
+  if (!change) return;
+  if (apply) change.apply();
+  else {
+    change.revert();
+    status.textContent = t('바꾸지 않았습니다. 기록한 선택 {0}건은 그대로입니다.', { 0: data.points.length });
+  }
+  change.from.focus();
+};
+$('reset-no').addEventListener('click', () => answerReset(false));
+$('reset-yes').addEventListener('click', () => answerReset(true));
+
 const LABEL = { setup: t('테스트 설정'), try: t('참여 화면'), result: t('응답 결과') };
 
 const go = (next, focus = true) => {
@@ -70,6 +95,10 @@ const go = (next, focus = true) => {
   $('setup').hidden = stage !== 'setup';
   $('numbers').hidden = stage !== 'setup';
   $('prompt').hidden = stage !== 'try';
+  // 목표가 무엇인지 적은 해설은 참여하는 동안 보이지도 읽히지도 않게 한다. 보이면 답을 알려 주는 셈이다
+  $('study-guide').hidden = stage === 'try';
+  $('reset-confirm').hidden = true;
+  pending = null;
   $('metrics').hidden = stage !== 'result';
   $('start').hidden = stage !== 'setup';
   $('again').hidden = stage !== 'result';
@@ -83,6 +112,15 @@ const go = (next, focus = true) => {
   draw();
   // 단계가 바뀌면 화면 읽기 프로그램이 새 제목부터 읽도록 초점을 옮긴다
   if (focus) $('stage-title').focus();
+};
+
+const applyBox = (box) => {
+  const had = data.points.length;
+  data = withBox(data, box);
+  save();
+  status.textContent = had ? t('목표 영역을 바꿨습니다. 이전 선택 집계는 비웠습니다.') : t('목표 영역을 바꿨습니다.');
+  $('show-result').hidden = true;
+  draw();
 };
 
 const choose = (point) => {
@@ -104,15 +142,11 @@ const choose = (point) => {
     status.textContent = t('영역이 너무 작습니다. 첫 번째 모서리부터 다시 선택하세요.');
     return;
   }
-  data = withBox(data, box);
-  save();
   aiming = false;
   screen.disabled = true;
   $('aim').setAttribute('aria-pressed', 'false');
   $('aim').textContent = t('목표 영역 다시 그리기');
-  status.textContent = t('목표 영역을 바꿨습니다. 이전 선택 집계는 비웠습니다.');
-  $('show-result').hidden = true;
-  draw();
+  askReset({ apply: () => applyBox(box), revert: draw, from: $('aim') });
 };
 
 screen.addEventListener('click', (event) => {
@@ -139,11 +173,18 @@ $('question').addEventListener('change', () => {
     $('question').value = data.question;
     return;
   }
-  const before = data.points.length;
-  data = withQuestion(data, question);
-  save();
-  status.textContent = before && !data.points.length ? t('질문을 바꿔 이전 선택 집계를 비웠습니다.') : '';
-  $('show-result').hidden = data.points.length === 0;
+  if (question === data.question) return;
+  askReset({
+    apply: () => {
+      const before = data.points.length;
+      data = withQuestion(data, question);
+      save();
+      status.textContent = before ? t('질문을 바꿔 이전 선택 집계를 비웠습니다.') : '';
+      $('show-result').hidden = true;
+    },
+    revert: () => { $('question').value = data.question; },
+    from: $('question'),
+  });
 });
 
 $('aim').addEventListener('click', () => {
@@ -166,11 +207,7 @@ $('aim').addEventListener('click', () => {
       draw();
       return;
     }
-    data = withBox(data, box);
-    save();
-    status.textContent = t('목표 영역을 바꿨습니다. 이전 선택 집계는 비웠습니다.');
-    $('show-result').hidden = true;
-    draw();
+    askReset({ apply: () => applyBox(box), revert: draw, from: $(id) });
   });
 });
 

@@ -191,8 +191,22 @@ test('첫클릭: 목표 안과 밖을 한 번씩 고르면 2회 · 1회 · 50%',
   assert.equal(await page.locator('#m-rate').innerText(), '50%');
   // 키보드만으로도 참여할 수 있다
   await page.click('#again');
+  // 참여하는 동안에는 목표와 판정 방식을 적은 해설을 보이지 않는다
+  assert.equal(await page.locator('#study-guide').isHidden(), true);
   await page.focus('#screen');
   await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#m-total').innerText(), '3');
+  // 응답이 있을 때 질문을 바꾸면 먼저 묻고, 취소하면 질문과 집계가 그대로다
+  await page.click('#back');
+  const asked = await page.locator('#question').inputValue();
+  await page.fill('#question', '다른 질문');
+  await page.locator('#question').blur();
+  await page.locator('#reset-confirm').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#reset-note').innerText(), /3건/);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'reset-no');
+  await page.click('#reset-no');
+  assert.equal(await page.locator('#question').inputValue(), asked);
+  await page.click('#show-result');
   assert.equal(await page.locator('#m-total').innerText(), '3');
   assert.deepEqual(errors, []);
   await page.close();
@@ -317,10 +331,11 @@ test('메뉴: 모든 페이지에 같은 메뉴가 있고 현재 위치를 알�
   for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/history/', '/guide/', '/board/', '/report/', '/demo/', '/changelog/']) {
     const { page } = await open(path);
     assert.equal(await page.locator('.masthead nav a').count(), 9, path);
-    // 메뉴에 없는 페이지(보고서 · 데모 · 변경 기록)는 현재 위치 표시가 없다
-    const here = page.locator('.masthead nav a[aria-current="page"]');
-    if (['/report/', '/demo/', '/changelog/'].includes(path)) assert.equal(await here.count(), 0, path);
+    // 홈은 로고가 현재 위치를 알린다. 메뉴에 없는 페이지(보고서 · 변경 기록)는 현재 위치 표시가 없다
+    const here = page.locator('.masthead a[aria-current="page"]');
+    if (['/report/', '/changelog/'].includes(path)) assert.equal(await here.count(), 0, path);
     else assert.equal(await here.getAttribute('href'), path, path);
+    if (path === '/') assert.equal(await page.locator('.masthead-brand').getAttribute('aria-current'), 'page');
     await page.close();
   }
 });
@@ -338,7 +353,14 @@ test('명암비 계산: 미달 예시에 추천색을 적용하면 통과로 바
   assert.match(page.url(), /#fg=767676&bg=FFFFFF$/);
   await page.fill('#fg', 'nope');
   await page.locator('#fg').blur();
-  assert.match(await page.locator('#status').innerText(), /읽지 못했습니다/);
+  assert.match(await page.locator('#status').innerText(), /글자색을 읽지 못해 계산을 미뤘습니다/);
+  // 읽지 못한 값 옆에 이전 판정을 남기지 않는다
+  assert.equal(await page.locator('#calc-result').isHidden(), true);
+  assert.equal(await page.locator('#fg').getAttribute('aria-invalid'), 'true');
+  assert.equal(await page.locator('#fg-error').isVisible(), true);
+  await page.click('#restore');
+  assert.equal(await page.locator('#fg').inputValue(), '#767676');
+  assert.equal(await page.locator('#calc-result').isVisible(), true);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -347,7 +369,7 @@ test('수동 점검표: 판정이 새로고침 뒤에도 남고 안내에서 지
   const { page, errors } = await open('/checklist/');
   await page.check('#keyboard-1');
   await page.check('#zoom-2');
-  assert.match(await page.locator('#summary').innerText(), /통과 1[\s\S]*문제 있음 1[\s\S]*통과 50%/);
+  assert.match(await page.locator('#summary').innerText(), /통과 1[\s\S]*문제 있음 1[\s\S]*판정 2건 중 통과 1건/);
   await page.reload();
   assert.equal(await page.isChecked('#keyboard-1'), true);
   await page.goto(base + '/guide/');
@@ -478,7 +500,7 @@ test('좁은 화면에서 상세 검사 기준과 검토 도구 메뉴를 키보
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('#level-box').isVisible(), true);
   await page.locator('#menu-toggle').click();
-  const toolsMenu = page.locator('#site-nav details > summary');
+  const toolsMenu = page.locator('#site-nav details > summary').first();
   await toolsMenu.focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('#site-nav a[href="/contrast/"]').isVisible(), true);

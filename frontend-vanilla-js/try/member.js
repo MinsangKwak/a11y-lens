@@ -6,10 +6,14 @@ import { $ } from '/lib/dom.js';
 
 const dialog = $('member-gate');
 
-const ask = (me) => new Promise((done) => {
-  // 제공자가 하나면 바로 그 로그인으로 보내고 검사 화면으로 돌아오게 한다. 여럿이면 고르는 화면으로 보낸다
+// 제공자가 하나면 바로 그 로그인으로 보내고 ZIP 선택으로 돌아오게 한다. 여럿이면 고르는 화면으로 보낸다
+const loginHref = (me) => {
   const one = me?.providers?.length === 1 ? me.providers[0] : null;
-  $('member-gate-yes').href = one ? `/api/auth/login?provider=${encodeURIComponent(one.id)}&next=${encodeURIComponent('/try/')}` : '/account/';
+  return one ? `/api/auth/login?provider=${encodeURIComponent(one.id)}&next=${encodeURIComponent('/try/?kind=zip')}` : '/account/';
+};
+
+const ask = (me) => new Promise((done) => {
+  $('member-gate-yes').href = loginHref(me);
   $('member-gate-no').onclick = () => {
     dialog.close();
     done();
@@ -21,6 +25,16 @@ const ask = (me) => new Promise((done) => {
 });
 
 export const init = (account) => {
+  // 파일을 고르기 전에 조건을 알린다. 회원이 아니면 놓는 자리 대신 로그인 안내를 보여 주고, 로그인했으면 "로그인 필요" 표시를 뗀다
+  account.then((me) => {
+    const member = Boolean(me?.user && me.features?.zip);
+    $('zip-gate').hidden = member;
+    $('drop-zip').hidden = !member;
+    $('zip-limits').hidden = !member;
+    $('zip-login').href = loginHref(me);
+    for (const need of document.querySelectorAll('[data-need-login]')) need.hidden = Boolean(me?.user);
+    if (me?.user) $('kind-terms').hidden = true;
+  });
   // 쓸 수 있으면 true. 아니면 창을 띄우고 닫힐 때까지 기다린 뒤 false 를 준다
   return async () => {
     const me = await account;

@@ -24,14 +24,16 @@ const showSummary = () => {
   const completed = s.total - s.pending;
   $('review-progress').max = s.total;
   $('review-progress').value = completed;
-  $('progress-value').textContent = t('{completed} / {total}개 확인 · {0}%', { completed, total: s.total, 0: Math.round(100 * completed / s.total) });
+  // 끝나기 전에는 남은 수를 먼저 읽게 한다. 비율만 적으면 분모가 다른 통과 건수와 섞여 다 끝난 것처럼 읽힌다
+  $('progress-value').textContent = t('{completed} / {total}개 확인 · 남은 항목 {pending}개', { completed, total: s.total, pending: s.pending });
+  $('next-pending').hidden = s.pending === 0;
   const box = $('summary');
   box.replaceChildren(
     tag('pass', t('통과 {pass}', { pass: s.pass })),
     tag('fail', t('문제 있음 {problem}', { problem: s.problem })),
     tag('allowed', t('해당 없음 {skipped}', { skipped: s.skipped })),
     tag('', t('미확인 {pending}', { pending: s.pending })),
-    tag('', s.rate === null ? t('판정 전') : t('판정한 항목 중 통과 {rate}%', { rate: s.rate })),
+    tag('', s.rate === null ? t('판정 전') : t('판정 {judged}건 중 통과 {pass}건', { judged: s.pass + s.problem, pass: s.pass })),
   );
 };
 
@@ -124,6 +126,17 @@ const render = () => {
   applyFilter();
 };
 
+// 지금 초점이 있는 항목의 다음부터 찾고, 끝까지 없으면 처음부터 다시 찾는다. 걸러져 숨은 항목은 보이게 한 뒤 간다
+$('next-pending').addEventListener('click', () => {
+  const rows = [...$('items').children];
+  const from = rows.findIndex((row) => row.contains(document.activeElement));
+  const next = [...rows.slice(from + 1), ...rows.slice(0, from + 1)].find((row) => data.entries[row.dataset.item].state === '미확인');
+  if (!next) return;
+  next.hidden = false;
+  next.querySelector('input[type="radio"]:checked').focus();
+  next.scrollIntoView({ block: 'start' });
+});
+
 $('target').addEventListener('input', () => {
   data.target = $('target').value;
   save();
@@ -139,7 +152,8 @@ const confirming = (on) => {
   $('reset').hidden = on;
   $('reset-confirm').hidden = !on;
   $('reset-cancel').hidden = !on;
-  (on ? $('reset-confirm') : (nextTarget ? $('apply-incoming') : $('reset'))).focus();
+  // 지우는 확인은 취소에 먼저 초점을 둔다
+  (on ? $('reset-cancel') : (nextTarget ? $('apply-incoming') : $('reset'))).focus();
 };
 $('reset').addEventListener('click', () => {
   nextTarget = null;
