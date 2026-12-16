@@ -98,7 +98,7 @@ export const adminView = (stats) => {
       [t('추적 거부 브라우저의 유입({0}일)', { 0: number(stats.days) }), count(stats.untracked)],
       [t('운영자 조회({0}일)', { 0: number(stats.days) }), count(stats.internalViews)],
     ] : [],
-    visitorNote: counted ? t('방문자는 {0}부터 셉니다. 그 전의 조회에는 방문자 수가 없습니다.', { 0: String(stats.visitorsSince) }) : t('방문자 집계가 아직 없습니다. DB 에 web-visitors.sql 을 적용하고 시행일이 지나면 이 자리에 나옵니다.'),
+    visitorNote: counted ? t('방문자는 {0}부터 셉니다. 그 전의 화면 조회와 유입은 아래 표에 그대로 나오고, 방문자 수와 접속 환경은 기록이 없어 빈칸(-)입니다.', { 0: String(stats.visitorsSince) }) : t('방문자 집계가 아직 없습니다. DB 에 web-visitors.sql 을 적용하고 시행일이 지나면 이 자리에 나옵니다.'),
     countries: facet('country'), devices: facet('device'), browsers: facet('browser'), systems: facet('os'), languages: facet('lang'), hours: facet('hour'), gaps: facet('gap'),
     bots: (Array.isArray(facets.bot) ? facets.bot : []).map((item) => ({ label: facetLabel('bot', String(item.key)), kind: botKind(String(item.key)), hits: count(item.hits) })),
     aiBotHits: count((Array.isArray(facets.bot) ? facets.bot : []).filter((item) => AI_BOTS.includes(String(item.key))).reduce((sum, item) => sum + number(item.hits), 0)),

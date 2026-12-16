@@ -206,7 +206,7 @@ export default {
   '방문자 한 명이 하루에 본 화면': 'Pages per visitor per day',
   '추적 거부 브라우저의 유입({0}일)': 'Visits from browsers sending GPC ({0} days)',
   '운영자 조회({0}일)': 'Operator views ({0} days)',
-  '방문자는 {0}부터 셉니다. 그 전의 조회에는 방문자 수가 없습니다.': 'Visitors are counted from {0}. Earlier views have no visitor counts.',
+  '방문자는 {0}부터 셉니다. 그 전의 화면 조회와 유입은 아래 표에 그대로 나오고, 방문자 수와 접속 환경은 기록이 없어 빈칸(-)입니다.': 'Visitors are counted from {0}. Earlier page views and visits still appear in the tables below; visitor counts and the access environment were not recorded then and show as blank (-).',
   '방문자 집계가 아직 없습니다. DB 에 web-visitors.sql 을 적용하고 시행일이 지나면 이 자리에 나옵니다.': 'No visitor counts yet. They appear here once web-visitors.sql is applied to the database and the start date has passed.',
   '검사한 계정({0}일)': 'Accounts that scanned ({0} days)',
   '열려 있는 공유 링크': 'Open share links',

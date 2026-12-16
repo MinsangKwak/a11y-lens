@@ -91,7 +91,7 @@ const LANG = /^[a-z]{2,3}$/;
 // path 가 null 이면 화면 조회로는 세지 않고 facets(로봇 이름 · 운영자 조회)만 더한다
 // since 는 방문자 · 접속 환경 · 로봇 집계를 시작하는 한국 날짜(wrangler.jsonc 의 VISITOR_COUNT_FROM)다.
 // 비어 있거나 그날이 오기 전이면 예전처럼 경로와 유입 표시만 세고(facets 가 null), 쿠키를 두지 않는다 —
-// 처리방침에 알린 시행일보다 먼저 세지 않으려는 것이다
+// 처리방침에 적은 날짜보다 먼저 세지 않으려는 것이다
 export const visitOf = (request, url, now = Date.now(), since = '') => {
   if (request.method !== 'GET' || !PAGES.includes(url.pathname)) return null;
   const headers = request.headers;

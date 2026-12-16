@@ -30,9 +30,9 @@
     // Google Analytics 4 측정 ID. 공개해도 되는 값이다. 비우면 빌드가 동의 창과 분석 코드를 통째로 뺀다.
     // 동의한 방문자에게만 불러오고, 내 계정 · 최근 작업 · 운영 현황 · 공유받은 결과에는 넣지 않는다(project/tools/build-site.mjs)
     "GA_MEASUREMENT_ID": "G-Y4R7R52LQK",
-    // 방문자 수 · 접속 환경 · 로봇 집계를 시작하는 한국 날짜. 처리방침에 알린 시행일과 같아야 한다(알린 뒤 7일).
+    // 방문자 수 · 접속 환경 · 로봇 집계를 시작한 한국 날짜. 처리방침에 적은 날짜와 같아야 한다(project/tests/visits.test.mjs 가 대조한다).
     // 그날이 오기 전에는 예전처럼 화면 조회만 세고 방문자 쿠키(a11y-lens-seen)를 두지 않는다. 비우면 끈다
-    "VISITOR_COUNT_FROM": "2026-12-24",
+    "VISITOR_COUNT_FROM": "2026-12-16",
     // 검색 도구의 소유 확인 값. 네이버 서치어드바이저의 meta content 값과 다음 웹마스터도구가 주는 robots.txt 줄의 값을 적는다. 비우면 싣지 않는다
     "NAVER_SITE_VERIFICATION": "47e3a9dea88cf8342e289031075ca7b1b6cd1fa2",
     "DAUM_WEBMASTER_PIN": "",

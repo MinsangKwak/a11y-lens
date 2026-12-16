@@ -354,7 +354,7 @@ test('운영 화면의 글자: 유입 이름 · 보관 작업 상태 · 비율',
       bot: [{ key: 'Googlebot', hits: 7 }, { key: 'GPTBot', hits: 2 }, { key: 'ClaudeBot', hits: 1 }, { key: 'kakaotalk-scrap', hits: 1 }, { key: 'other', hits: 4 }] },
     providers: [{ key: 'github', hits: 2 }], activeAccounts: 1, shares: 2, apiKeys: 1, apiCalls: 30, watches: 3 });
   assert.deepEqual(rich.visitors.map(([, value]) => value), ['4', '9', '11', '8', '4', '2.5', '1', '6']);
-  assert.equal(rich.visitorNote, '방문자는 2026-11-30부터 셉니다. 그 전의 조회에는 방문자 수가 없습니다.');
+  assert.match(rich.visitorNote, /^방문자는 2026-11-30부터 셉니다\. 그 전의 화면 조회와 유입은 아래 표에 그대로 나오고/);
   // 집계를 시작하기 전의 날은 0 이 아니라 빈칸이다
   assert.deepEqual(rich.days.map((day) => [day.label, day.visitors, day.fresh]), [['2026-11-30', '12', '8'], ['2026-11-29', '-', '-']]);
   assert.deepEqual(rich.weeks.map((week) => week.visitors), ['9', '-']);
@@ -388,7 +388,7 @@ test('처리방침과 사용 안내가 방문 집계의 항목과 보관 기간�
   const since = /"VISITOR_COUNT_FROM": "(\d{4})-(\d{2})-(\d{2})"/.exec(await read('backend-cloudflare-workers/wrangler.jsonc'));
   const day = `${Number(since[1])}년 ${Number(since[2])}월 ${Number(since[3])}일`;
   assert.equal(privacy.split(`${day}부터는`).length, 3);
-  assert.match(privacy, new RegExp(`${day} 시행 예정: 방문자 수`));
+  assert.match(privacy, new RegExp(`${day} 방문자 수 · 접속 환경 · 로봇 집계와 방문 날짜 쿠키 추가`));
   assert.match(privacy, /마지막으로 온 날짜만 적은 쿠키\(<code>a11y-lens-seen<\/code>\)/);
   assert.match(privacy, /마지막으로 온 날짜만 적는 쿠키\(<code>a11y-lens-seen<\/code>, 400일\)/);
   assert.match(privacy, /방문자 수와 접속 환경의 날짜별 합계도 400일이 지나면 삭제합니다/);
