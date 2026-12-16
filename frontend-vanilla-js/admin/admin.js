@@ -38,9 +38,23 @@ const draw = (view) => {
     return box;
   });
   $('summary').replaceChildren(...figures);
+  $('visitors').replaceChildren(...view.visitors.map(([label, value]) => {
+    const box = el('div');
+    box.append(el('dt', '', label), el('dd', '', value));
+    return box;
+  }));
+  $('visitors-note').textContent = view.visitorNote;
+  for (const [id, items] of [['countries', view.countries], ['devices', view.devices], ['browsers', view.browsers], ['systems', view.systems], ['languages', view.languages], ['hours', view.hours], ['gaps', view.gaps]]) {
+    fill(id, items.map((item) => row([item.label, item.hits, item.share])), 3, t('기록이 없습니다.'));
+  }
+  fill('bots', view.bots.map((item) => row([item.label, item.kind, item.hits])), 3, t('로봇이 온 기록이 없습니다.'));
+  $('bots-note').textContent = t('AI 로봇의 화면 요청은 {0}회입니다.', { 0: view.aiBotHits });
+  fill('ai-sources', view.aiSources.map((item) => row([item.label, item.hits])), 2, t('AI 답변 도구에서 온 유입이 아직 없습니다.'));
+  fill('providers', view.providers.map((item) => row([item.label, item.hits])), 2, t('기록이 없습니다.'));
+  fill('features', view.features.map((item) => row([item.label, item.hits])), 2, t('기록이 없습니다.'));
   $('summary-note').textContent = view.note;
-  fill('weeks', view.weeks.map((week) => row([week.label, week.entries, week.views, week.signups, week.rate, week.scans, bar(week.share)])), 7, t('기록이 없습니다.'));
-  fill('days', view.days.map((day) => row([day.label, day.views, day.entries, bar(day.share)])), 4, t('기록이 없습니다.'));
+  fill('weeks', view.weeks.map((week) => row([week.label, week.visitors, week.entries, week.views, week.signups, week.rate, week.scans, bar(week.share)])), 8, t('기록이 없습니다.'));
+  fill('days', view.days.map((day) => row([day.label, day.visitors, day.fresh, day.entries, day.views, bar(day.share)])), 6, t('기록이 없습니다.'));
   fill('sources', view.sources.map((item) => row([item.label, item.hits])), 2, t('아직 유입이 없습니다.'));
   fill('paths', view.paths.map((item) => row([item.label, item.hits])), 2, t('아직 조회가 없습니다.'));
   fill('jobs', view.jobs.map((job) => row([job.name, job.status, job.last])), 3, t('등록된 보관 작업이 없습니다.'));

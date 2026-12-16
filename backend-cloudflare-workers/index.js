@@ -16,7 +16,7 @@ import { contrastRatio } from '../project/engine-typescript/core/dist/suggest.js
 import { AA } from '../project/engine-typescript/core/dist/thresholds.js';
 import { gradeOf } from '../project/engine-typescript/core/dist/score.js';
 import { COOKIE, clearCookies, cookie, openSession, parseCookies, pkcePair, sessionCookies } from './lib/session.js';
-import { visitOf } from './lib/visits.js';
+import { OPERATOR, countingOn, kstDay, seenCookie, visitOf } from './lib/visits.js';
 import { configured, identityOf, supabase } from './lib/supabase.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -484,7 +484,12 @@ const read = async (request, url, env, db) => {
     // 운영자가 아니면 DB 가 null 을 준다. 로그인하지 않은 요청과 구별하지 않고 없는 길처럼 답한다 — 이 길이 있는지도 알리지 않는다
     const stats = await session.rpc('web_admin_stats', { p_days: ADMIN_DAYS });
     if (!stats.login || !stats.data) return json({ error: 'not_found' }, 404, session.cookies);
-    return json({ stats: stats.data }, 200, session.cookies);
+    // 방문자 수 · 접속 환경 · 기능 사용은 따로 받는다. web-visitors.sql 을 적용하지 않은 DB 에서는 비어 있고 앞의 수치만 나간다
+    const more = await session.rpc('web_admin_insights', { p_days: ADMIN_DAYS }).catch(() => null);
+    const insights = more?.data && typeof more.data === 'object' ? more.data : {};
+    // 운영 현황을 연 브라우저를 운영자로 적어 둔다. 이 브라우저의 조회는 그 뒤로 방문에 섞이지 않는다
+    const mark = countingOn(env.VISITOR_COUNT_FROM, kstDay(Date.now())) ? [seenCookie(OPERATOR)] : [];
+    return json({ stats: { ...insights, ...stats.data } }, 200, [...session.cookies, ...mark]);
   }
   return json({ error: 'not_found' }, 404);
 };
@@ -624,12 +629,27 @@ export const handle = async (request, env, { fetch: outbound = fetch, waitUntil 
     }
   }
   // 화면 요청은 그대로 자산이 답한다. 집계는 응답을 기다리게 하지 않고, 실패해도 화면에는 영향이 없다
-  const visit = db ? visitOf(request, url) : null;
-  if (visit) {
-    const counted = Promise.resolve().then(() => db.rpc(undefined, 'web_count_visit', { p_path: visit.path, p_source: visit.source })).catch(() => null);
-    waitUntil?.(counted);
-  }
-  return page(request, url, env);
+  const visit = db ? visitOf(request, url, Date.now(), env.VISITOR_COUNT_FROM) : null;
+  if (!visit) return page(request, url, env);
+  // 맡길 곳(waitUntil)이 없어도 집계는 시작한다
+  const counted = countVisit(db, visit).catch(() => null);
+  waitUntil?.(counted);
+  const shown = await page(request, url, env);
+  if (!visit.cookie) return shown;
+  // 마지막으로 온 날짜를 적어 보낸다. 쿠키가 붙은 응답을 중간 저장소가 다른 사람에게 주지 않게 한다
+  const headers = new Headers(shown.headers);
+  headers.append('set-cookie', visit.cookie);
+  headers.set('cache-control', 'private, no-cache');
+  return new Response(shown.body, { status: shown.status, headers });
+};
+
+// 조회 한 번과 그날의 합계(방문자 · 접속 환경 · 로봇)를 함께 올린다.
+// web-visitors.sql 을 적용하지 않은 DB 에는 새 함수가 없다. 그때는 예전 함수로 조회만 센다
+const countVisit = async (db, visit) => {
+  if (!visit.facets) return void (await db.rpc(undefined, 'web_count_visit', { p_path: visit.path, p_source: visit.source }));
+  const counted = await db.rpc(undefined, 'web_count_view', { p_path: visit.path, p_source: visit.source, p_facets: visit.facets });
+  if (counted.ok || counted.status !== 404 || !visit.path) return;
+  await db.rpc(undefined, 'web_count_visit', { p_path: visit.path, p_source: visit.source });
 };
 
 export default { fetch: (request, env, ctx) => handle(request, env, { waitUntil: (promise) => ctx.waitUntil(promise) }) };

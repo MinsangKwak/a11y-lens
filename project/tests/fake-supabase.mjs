@@ -26,6 +26,10 @@ export const createWorld = () => {
     dnsDown: false,
     // 센 방문. 경로 · 유입 표시별 횟수
     visits: [],
+    // 날짜별 합계(방문자 · 접속 환경 · 로봇). '갈래:이름' → 횟수
+    facets: new Map(),
+    // true 면 web-visitors.sql 을 적용하지 않은 DB 처럼 새 함수가 없다
+    legacy: false,
     scans: () => [...users.values()].flatMap((u) => u.scans),
     // 공유 링크의 만료를 시험하려고 시계를 바꿀 수 있게 한다
     now: () => Date.now(),
@@ -130,6 +134,22 @@ export const createWorld = () => {
       const before = u.files.length;
       u.files = u.files.filter((f) => a.p_id && f.id !== a.p_id);
       return before - u.files.length;
+    },
+    // 운영자가 아니면 null 이다(backend-cloudflare-workers/supabase/web-visitors.sql 의 web_admin_insights)
+    web_admin_insights: (u) => {
+      if (!u.admin || world.legacy) return null;
+      const hit = (name) => world.facets.get(name) ?? 0;
+      const facets = {};
+      for (const [name, hits] of world.facets) {
+        const [kind, key] = name.split(':');
+        if (kind !== 'visitor' && kind !== 'internal') (facets[kind] ??= []).push({ key, hits });
+      }
+      return {
+        visitors: hit('visitor:day'), visitorsToday: hit('visitor:day'), visitorsWeek: hit('visitor:week'), visitorsMonth: hit('visitor:month'),
+        visitorsNew: hit('visitor:new'), visitorsBack: hit('visitor:back'), untracked: hit('visitor:untracked'), internalViews: hit('internal:view'),
+        visitorsSince: '2026-11-30', visitorsByDay: [{ day: '2026-11-30', visitors: hit('visitor:day'), fresh: hit('visitor:new') }], visitorsByWeek: [{ week: '2026-11-30', visitors: hit('visitor:week') }],
+        facets, providers: [{ key: 'github', hits: users.size }], activeAccounts: 0, shares: 0, apiKeys: 0, apiCalls: 0, watches: 0,
+      };
     },
     // 운영자가 아니면 null 이다(backend-cloudflare-workers/supabase/web-admin.sql 의 web_admin_stats)
     web_admin_stats: (u, a) => {
@@ -241,6 +261,21 @@ export const createWorld = () => {
     }
     const bearer = init.headers.authorization.replace('Bearer ', '');
     // 방문 집계는 로그인 없이 공개 키로 부른다. DB 함수와 같은 꼴만 받아 센다
+    if (url.pathname === '/rest/v1/rpc/web_count_view') {
+      if (world.legacy) return reply({ code: 'PGRST202', message: 'Could not find the function' }, 404);
+      if (bearer !== ENV.SUPABASE_PUBLISHABLE_KEY) return reply({ message: 'anon only' }, 400);
+      if (body.p_path !== null && /^\/([a-z0-9-]{1,24}\/)?$/.test(body.p_path ?? '') && /^[a-z0-9.:-]{1,80}$/.test(body.p_source ?? '')) {
+        const row = world.visits.find((v) => v.path === body.p_path && v.source === body.p_source);
+        if (row) row.hits += 1;
+        else world.visits.push({ path: body.p_path, source: body.p_source, hits: 1 });
+      }
+      if (Array.isArray(body.p_facets) && body.p_facets.length <= 12) {
+        for (const item of body.p_facets) {
+          if (/^(visitor|gap|country|device|browser|os|lang|hour|bot|internal):[A-Za-z0-9._-]{1,32}$/.test(item ?? '')) world.facets.set(item, (world.facets.get(item) ?? 0) + 1);
+        }
+      }
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname === '/rest/v1/rpc/web_count_visit') {
       if (bearer !== ENV.SUPABASE_PUBLISHABLE_KEY) return reply({ message: 'anon only' }, 400);
       if (/^\/([a-z0-9-]{1,24}\/)?$/.test(body.p_path ?? '') && /^[a-z0-9.:-]{1,80}$/.test(body.p_source ?? '')) {
@@ -290,7 +325,7 @@ export const createWorld = () => {
   world.fetch = async (input, init = {}) => {
     const url = new URL(input);
     // 방문 집계는 화면을 열 때마다 나간다. 다른 시험이 세는 바깥 요청 기록에는 섞지 않는다
-    if (url.pathname !== '/rest/v1/rpc/web_count_visit') world.calls.push({ url: url.href, headers: init.headers ?? {} });
+    if (!url.pathname.startsWith('/rest/v1/rpc/web_count_vi')) world.calls.push({ url: url.href, headers: init.headers ?? {} });
     if (url.origin === SUPABASE) return supabase(url, init);
     if (url.hostname === 'cloudflare-dns.com') {
       if (world.dnsDown) return new Response('', { status: 500 });

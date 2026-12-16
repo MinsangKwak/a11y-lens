@@ -369,7 +369,13 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   assert.match(await page.locator('#state').innerText(), /기준, 최근 91일\(13주\)의 수치입니다/);
   assert.equal(await page.locator('#summary dt').count(), 9);
   assert.equal(await page.locator('#weeks tr').count(), 2);
-  assert.match(await page.locator('#weeks tr').first().innerText(), /11\. 30\. 주\s+1\s+2\s/);
+  // 이 서버는 시행일을 두지 않아 방문자를 세지 않는다. 방문자 칸은 0 이다
+  assert.match(await page.locator('#weeks tr').first().innerText(), /11\. 30\. 주\s+0\s+1\s+2\s/);
+  assert.equal(await page.locator('#visitors dt').count(), 8);
+  assert.match(await page.locator('#visitors-note').innerText(), /방문자는 2026-11-30부터 셉니다/);
+  assert.match(await page.locator('#bots').innerText(), /로봇이 온 기록이 없습니다/);
+  assert.match(await page.locator('#providers').innerText(), /github\s+\d/);
+  assert.equal(await page.locator('#features tr').count(), 5);
   const sources = await page.locator('#sources').innerText();
   assert.match(sources, /from=resume\s+1/);
   assert.match(await page.locator('#paths').innerText(), /\/about\/\s+1/);
