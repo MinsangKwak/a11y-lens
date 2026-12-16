@@ -461,9 +461,16 @@ test('방문 분석: 동의하기 전에는 구글을 부르지 않고, 동의�
   const banner = page.locator('#analytics-consent');
   await banner.waitFor();
   assert.equal(asked.length, 0, '묻는 동안에는 부르지 않는다');
-  // 초점을 빼앗지 않는다. 화면 위에 띄우지 않고 본문 흐름에 두어 입력란과 버튼을 가리지 않는다
+  // 초점을 빼앗지 않고, 건너뛰기 링크 다음에 닿는다
   assert.equal(await page.evaluate(() => document.activeElement.closest('#analytics-consent')), null);
-  assert.deepEqual(await page.evaluate(() => [document.getElementById('analytics-consent').closest('main') !== null, getComputedStyle(document.getElementById('analytics-consent')).position, document.body.style.paddingBottom]), [true, 'static', '']);
+  await page.focus('.kms-skip');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.closest('#analytics-consent') !== null), true);
+  // 화면 아래에 뜨는 알림이라 본문 배치를 밀지 않는다. 본문 끝과 초점 자리를 가리지 않게 그 높이만큼 아래를 비운다
+  assert.deepEqual(await page.evaluate(() => {
+    const toast = document.getElementById('analytics-consent');
+    return [getComputedStyle(toast).position, toast.closest('main'), parseFloat(document.body.style.paddingBottom) >= toast.offsetHeight, document.documentElement.style.scrollPaddingBottom === document.body.style.paddingBottom];
+  }), ['fixed', null, true, true]);
   await banner.getByRole('button', { name: '동의하지 않음' }).click();
   assert.equal(await banner.count(), 0);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
@@ -513,8 +520,9 @@ test('방문 분석: 작은 화면에서도 동의 창이 가로로 넘치지 �
   await page.goto(on.base + '/');
   await page.locator('#analytics-consent').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  // 가장 작은 화면에서도 초점을 받은 입력란과 버튼이 동의 창에 가리지 않는다
+  // 가장 작은 화면에서도 알림이 화면의 절반을 넘지 않고, 초점을 받은 입력란과 버튼이 알림에 가리지 않는다
   await page.setViewportSize({ width: 320, height: 568 });
+  assert.equal(await page.evaluate(() => document.getElementById('analytics-consent').offsetHeight <= innerHeight / 2 + 16), true);
   for (const id of ['quick-url', 'resume-work']) {
     await page.focus(`#${id}`);
     assert.equal(await page.evaluate((name) => {

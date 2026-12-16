@@ -208,17 +208,30 @@ html { scrollbar-gutter: stable; }
 }
 
 
-/* 방문 분석 동의는 본문 흐름 안에 놓는 유리 패널이다. 화면 위에 띄우지 않으므로 입력란과 단추의 초점을 가리지 않는다 */
-.analytics-consent { margin-block: var(--space-6); }
-.analytics-consent-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); }
-.analytics-consent-copy { flex: 1 1 20rem; min-width: 0; }
+/* 방문 분석 동의는 화면 아래에 뜨는 알림이다. 본문 배치를 밀지 않고, 본문 위에 겹치므로 뒤를 더 세게 흐리고 면을 짙게 둔다.
+   알림이 화면의 절반을 넘지 않게 하고 넘는 글은 알림 안에서 굴린다 */
+.analytics-consent { position: fixed; inset: auto 0 0; z-index: 20; padding: 0 var(--gutter) var(--space-4); pointer-events: none; }
+.analytics-consent-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  width: min(100%, 52rem);
+  max-height: 50vh;
+  margin-inline: auto;
+  overflow-y: auto;
+  background: var(--glass-float-bg);
+  box-shadow: var(--glass-float-shadow);
+  backdrop-filter: var(--glass-float-filter);
+  pointer-events: auto;
+}
+.analytics-consent-copy { flex: 1 1 24rem; min-width: 0; }
 .analytics-consent h2 { margin: 0 0 var(--space-1); font-size: var(--text-base); font-weight: 700; }
 .analytics-consent p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.6; }
 .analytics-consent .analytics-state { color: var(--color-text); }
 .analytics-consent-actions { display: flex; flex: none; gap: var(--space-2); }
 .analytics-consent-actions .kms-btn { min-width: 7rem; }
 @media (max-width: 46rem) {
-  .analytics-consent-inner { flex-direction: column; align-items: stretch; }
+  .analytics-consent-inner { flex-direction: column; align-items: stretch; gap: var(--space-3); padding: var(--space-4); }
   .analytics-consent-copy { flex: none; }
   .analytics-consent-actions .kms-btn { flex: 1; }
 }
