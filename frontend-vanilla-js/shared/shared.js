@@ -29,7 +29,8 @@ const show = async () => {
   $('shared-source').textContent = model.source;
   $('shared-date').textContent = model.date;
   $('shared-state').textContent = model.status;
-  $('shared-expires').textContent = new Date(got.body.expiresAt).toLocaleString(locale);
+  // 검사 시각과 같은 한국 시간으로 적는다. 여는 사람의 시간대에 따라 두 시각이 다르게 보이지 않게 한다
+  $('shared-expires').textContent = new Date(got.body.expiresAt).toLocaleString(locale, { timeZone: 'Asia/Seoul', hour12: false }) + ' KST';
   $('shared-summary').replaceChildren(...model.summary.map((line) => el('p', '', line)));
   // 목록은 정해진 수까지만 실린다. 잘렸으면 그렇게 말한다
   const listed = report.findings.length;

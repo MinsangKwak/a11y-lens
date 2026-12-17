@@ -33,7 +33,6 @@ export const init = (account) => {
     $('zip-limits').hidden = !member;
     $('zip-login').href = loginHref(me);
     for (const need of document.querySelectorAll('[data-need-login]')) need.hidden = Boolean(me?.user);
-    if (me?.user) $('kind-terms').hidden = true;
   });
   // 쓸 수 있으면 true. 아니면 창을 띄우고 닫힐 때까지 기다린 뒤 false 를 준다
   return async () => {

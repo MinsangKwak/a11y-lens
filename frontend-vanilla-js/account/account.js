@@ -290,7 +290,8 @@ const refresh = async () => {
   const s = me.status;
   state.textContent = fromUrlScan ? t('로그인했습니다. 처음 주소를 입력한 탭에서 검사를 계속하세요.') : t('로그인했습니다.');
   $('who').textContent = me.user.email ? `${me.user.email} · ${s.plan === 'free' ? t('무료 플랜') : s.plan}` : s.plan === 'free' ? t('무료 플랜') : s.plan;
-  $('m-used').textContent = `${s.used} / ${s.daily}`;
+  $('m-used').textContent = t('{0}회 남음 · 하루 {1}회', { 0: Math.max(0, s.daily - s.used), 1: s.daily });
+  $('m-reset').textContent = s.used >= s.daily ? t('오늘 횟수를 모두 썼습니다. 한국 시간 자정에 다시 채워집니다. 예제와 HTML 검사는 계속 쓸 수 있습니다.') : t('남은 횟수는 한국 시간 자정에 다시 채워집니다.');
   $('m-stored').textContent = `${s.stored} / ${s.storedLimit}`;
   $('m-bonus').textContent = t('{bonus}회', { bonus: s.bonus });
   // 이어진 제공자는 이름만, 아직 잇지 않은 제공자는 잇는 길을 보여 준다

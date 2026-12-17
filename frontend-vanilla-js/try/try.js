@@ -150,6 +150,9 @@ let changes = null;
 // 1단계에서 고른 범위. 고르지 않은 검사는 결과 · 보고서 · 대조에서 뺀다
 let scope = { contrast: true, axe: true };
 let busy = false;
+// 고른 검사가 모두 실패한 보고서와 그때의 문서. 건수 · 점수 · 전달 대신 다시 검사할 길을 낸다
+let failure = null;
+let retryDoc = null;
 let resultFilter = 'all';
 const runId = globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 const recordIds = new Map();
@@ -161,14 +164,20 @@ const setBusy = (on, label = t('검사를 진행하고 있습니다.')) => {
     latest = null;
     $('source-notes').replaceChildren();
     $('work-save-note').textContent = '';
+    failure = null;
     $('result-headline').hidden = true;
     $('result-score-note').hidden = true;
+    $('result-partial').hidden = true;
     $('export-menu').open = false;
     frame.hidden = false;
     $('preview-empty').hidden = true;
   }
   $('scan-working').hidden = !on;
   $('scan-label').textContent = label;
+  // 검사 중에는 결과용 버튼과 미리보기 설정을 접어 검사 프레임을 화면 가까이 올린다. 화면 밖의 프레임은 브라우저가 늦게 돌린다
+  $('step-result').classList.toggle('scanning', on);
+  $('result-failed').hidden = on || !failure;
+  $('result-actions').hidden = on || !latest;
   // 검사 프레임을 숨기면 배치 실측값이 달라지므로 결과 목록만 감춘다.
   $('result-board').hidden = !on && !latest;
   $('result-results').hidden = $('result-numbers').hidden = on || !latest;
@@ -189,16 +198,30 @@ const setBusy = (on, label = t('검사를 진행하고 있습니다.')) => {
 
 let resultRows = [];
 
+const filterButtons = $('result-filters').querySelectorAll('button');
+const chooseFilter = (name) => {
+  resultFilter = name;
+  for (const choice of filterButtons) choice.setAttribute('aria-pressed', String(choice.dataset.filter === name));
+};
+
+// 고칠 것이 있으면 그 묶음을 먼저 연다. 분류마다 건수를 적어 다른 묶음에 무엇이 남았는지 보이게 한다
 const indexResultRows = (reportScope) => {
   const lists = [];
+  if (reportScope.axe) lists.push($('issues'));
   if (reportScope.contrast) lists.push($('contrast'));
-  if (reportScope.axe) lists.push($('issues'), $('review'));
+  if (reportScope.axe) lists.push($('review'));
   resultRows = [];
   for (const list of lists) {
     for (const element of list.children) {
-      resultRows.push({ element, verdict: element.className, searchText: null });
+      resultRows.push({ element, list, verdict: element.className, searchText: null });
     }
   }
+  const found = resultRows.filter((row) => row.verdict !== 'empty');
+  for (const mark of $('result-filters').querySelectorAll('[data-count]')) {
+    const name = mark.dataset.count;
+    mark.textContent = String(name === 'all' ? found.length : found.filter((row) => row.verdict === name).length);
+  }
+  chooseFilter(found.some((row) => row.verdict === 'fail') ? 'fail' : 'all');
 };
 
 const filterResults = () => {
@@ -220,16 +243,19 @@ const filterResults = () => {
     const hidden = !visible;
     if (row.element.hidden !== hidden) row.element.hidden = hidden;
   }
+  // 보이는 줄이 없는 묶음은 제목만 남지 않게 함께 접는다
+  for (const id of ['sec-axe', 'sec-contrast', 'sec-review']) {
+    const rows = resultRows.filter((row) => row.list.parentElement.id === id);
+    $(id).hidden = !rows.some((row) => !row.element.hidden);
+  }
   const output = $('result-count');
   const summary = t('{total}개 항목 중 {shown}개 표시{0}', { total, shown, 0: shown === 0 && total > 0 ? t(' · 검색어나 분류를 바꿔보세요.') : '' });
   if (output.textContent !== summary) output.textContent = summary;
 };
 $('result-query').addEventListener('input', filterResults);
-const filterButtons = $('result-filters').querySelectorAll('button');
 for (const button of filterButtons) button.addEventListener('click', () => {
   if (resultFilter === button.dataset.filter) return;
-  resultFilter = button.dataset.filter;
-  for (const choice of filterButtons) choice.setAttribute('aria-pressed', String(choice === button));
+  chooseFilter(button.dataset.filter);
   filterResults();
 });
 
@@ -255,6 +281,16 @@ const fixOf = (f) => {
     hex: s.hex,
     css: `${f.selector} {\n  color: ${s.hex};\n}`,
   };
+};
+
+// 항목마다 이름과 수치만 먼저 보이고 근거와 수정안은 펼쳐 본다. 넓은 화면에서는 펼쳐 둔다
+const wideScreen = matchMedia('(min-width: 48rem)');
+const moreOf = (item) => {
+  const more = el('details', 'finding-more');
+  more.open = wideScreen.matches;
+  more.append(el('summary', 'evidence-summary', t('위치와 수정안')));
+  item.append(more);
+  return more;
 };
 
 const renderFix = (item, fix) => {
@@ -287,13 +323,14 @@ const renderContrast = (result) => {
     head.append(el('span', 'tag', f.ratio === null ? t('바탕을 단일 색으로 잴 수 없음') : t('{ratio} : 1 (기준 {required}{0})', { ratio: f.ratio, required: f.required, 0: f.large ? t(', 큰 글씨') : '' })));
     item.append(head);
     item.append(el('p', 'detail', `“${f.text}”`));
+    const more = moreOf(item);
     const colors = el('p', 'detail');
     colors.append(swatch(f.fg), t('글자 {fg}', { fg: f.fg }));
     if (f.bg) colors.append('  ', swatch(f.bg), t('바탕 {bg}', { bg: f.bg }));
     colors.append(`  · ${Math.round(f.font.px * 10) / 10}px ${f.font.weight}`);
-    item.append(colors);
-    item.append(el('code', 'sel', f.selector));
-    renderFix(item, fixOf(f));
+    more.append(colors);
+    more.append(el('code', 'sel', f.selector));
+    renderFix(more, fixOf(f));
     list.append(item);
   }
 };
@@ -339,13 +376,14 @@ const renderIssues = (list, items, none) => {
     head.append(el('span', 'tag', `${i.rule} · ${i.impact}`));
     item.append(head);
     if (i.reason) item.append(el('p', 'detail', i.reason));
-    item.append(el('code', 'sel', i.selector));
-    renderExample(item, i);
+    const more = moreOf(item);
+    more.append(el('code', 'sel', i.selector));
+    renderExample(more, i);
     if (i.html) {
       const evidence = el('details', 'finding-evidence');
       evidence.append(el('summary', 'evidence-summary', t('해당 요소의 마크업 보기')));
       evidence.append(el('code', 'evidence-code', i.html));
-      item.append(evidence);
+      more.append(evidence);
     }
     list.append(item);
   }
@@ -378,18 +416,51 @@ const renderSummary = (contrast, axe, errors, info, initialOnly, score) => {
 };
 
 // 결과 맨 위의 한 줄. 고칠 것 · 직접 볼 것 · 합의된 예외를 나눠 적고, 점수가 무엇을 재고 무엇을 뺐는지 바로 아래에 붙인다
-const renderHeadline = (report) => {
+const STAGE = { contrast: t('명암비'), axe: t('접근성 규칙') };
+const failedStages = (report) => ['contrast', 'axe'].filter((stage) => report.scope[stage] && !report.checks[stage]);
+
+const renderHeadline = (report, before) => {
   const counts = countsOf(report);
   const allowed = report.findings.filter((f) => f.verdict === 'allowed').length;
-  const parts = [t('수정할 항목 {0}건', { 0: counts.fail + counts.issues }), t('직접 확인 {0}건', { 0: counts.score.undeterminable })];
+  const broken = failedStages(report);
+  let parts = [t('수정할 항목 {0}건', { 0: counts.fail + counts.issues }), t('직접 확인 {0}건', { 0: counts.score.undeterminable })];
   if (allowed) parts.push(t('합의된 예외 {0}건', { 0: allowed }));
+  // 한쪽 검사만 실패했으면 마친 검사의 건수와 실패한 검사를 갈라 적는다. 실패한 쪽을 0건으로 읽히게 두지 않는다
+  if (broken.length) {
+    parts = ['contrast', 'axe'].filter((stage) => report.scope[stage]).map((stage) => broken.includes(stage)
+      ? t('{0} 측정 실패', { 0: STAGE[stage] })
+      : t('{0} 수정할 항목 {1}건', { 0: STAGE[stage], 1: stage === 'axe' ? counts.issues : counts.fail }));
+  }
+  // 수정본을 다시 검사했으면 직전 검사에서 무엇이 남았는지를 첫 줄로 올린다
+  const left = changes && !broken.length ? changes.rows.filter((row) => row.kind !== 'fixed').length : null;
+  if (left !== null) parts = [t('다시 볼 항목 {0}건', { 0: left }), t('개선 확인 {0}건', { 0: changes.rows.length - left })];
   $('result-headline').textContent = parts.join(' · ');
   $('result-headline').hidden = false;
+  $('result-partial').hidden = !broken.length;
+  $('partial-note').textContent = broken.length ? t('{0} 검사는 실패해 건수와 점수에 넣지 않았습니다. 같은 화면을 다시 검사하세요.', { 0: broken.map((stage) => STAGE[stage]).join(' · ') }) : '';
   const note = $('result-score-note');
   note.hidden = false;
+  const previous = left !== null && before ? countsOf(before).score.score : null;
   note.textContent = counts.score.score === null
     ? t('검사를 모두 마치지 못했거나 측정한 대상이 없어 점수를 매기지 않았습니다.')
-    : t('자동 검사 {score}점은 자동으로 잰 범위의 통과율입니다. 직접 확인 {0}건과 수동 점검 항목은 점수에 넣지 않았습니다.', { score: counts.score.score, 0: counts.score.undeterminable });
+    : (previous === null ? '' : t('자동 검사 {0}점 → {1}점. ', { 0: previous, 1: counts.score.score }))
+      + t('자동 검사 {score}점은 자동으로 잰 범위의 통과율입니다. 직접 확인 {0}건과 수동 점검 항목은 점수에 넣지 않았습니다.', { score: counts.score.score, 0: counts.score.undeterminable });
+  $('filter-title').hidden = left === null;
+};
+
+// 고른 검사가 모두 실패한 결과. 건수 · 점수 · 전달 버튼 대신 무엇이 실패했는지와 다시 검사할 길을 보여 준다
+const paintFailure = (report) => {
+  failure = report;
+  const rows = ['contrast', 'axe'].filter((stage) => report.scope[stage]).map((stage) => {
+    const row = el('div');
+    const state = el('dd');
+    state.append(tag('fail', t('측정 실패')));
+    const message = report.errors.find((error) => (error.stage === 'axe' ? 'axe' : 'contrast') === stage)?.message;
+    if (message) state.append(el('span', 'failed-why', message));
+    row.append(el('dt', '', STAGE[stage]), state);
+    return row;
+  });
+  $('failed-scope').replaceChildren(...rows);
 };
 
 const levelOf = () => (document.querySelector('input[name="level"]:checked').value === 'visible' ? VISIBLE_ONLY : AA);
@@ -729,11 +800,8 @@ const renderBaseline = (found, score) => {
 const paintReport = (report, before, probe) => {
   const contrast = report.checks.contrast ? { findings: report.findings, scanned: report.scanned } : null;
   $('preview-title').textContent = t('검사 대상 화면 · {source}', { source: report.source });
-  $('sec-contrast').hidden = !report.scope.contrast;
-  $('sec-axe').hidden = !report.scope.axe;
   const initialOnly = report.coverage === 'initial-document-only';
   renderSummary(contrast, report.axe, report.errors, report.fetch, initialOnly, countsOf(report).score);
-  renderHeadline(report);
   renderKwcag(report);
   $('baseline').hidden = true;
   showNotes(report);
@@ -743,6 +811,7 @@ const paintReport = (report, before, probe) => {
     renderIssues($('review'), report.axe?.review, t('규칙 검사에서 사람에게 넘긴 자리가 없습니다.'));
   }
   renderDiff(before, report, probe);
+  renderHeadline(report, before);
   latest = report;
   const manual = $('step-next').querySelector('a[href*="/checklist/"]');
   manual.href = `/checklist/#target=${encodeURIComponent(report.source)}`;
@@ -766,6 +835,17 @@ const show = async (doc) => {
   $('preview-empty').hidden = true;
   const data = await scanFrame(doc, job);
   const { errors, report } = reportOf(data, job);
+  retryDoc = doc;
+  const recordKey = `${generation}:${doc.key}`;
+  if (!recordIds.has(recordKey)) recordIds.set(recordKey, `${runId}:${recordIds.size}`);
+  const record = { id: recordIds.get(recordKey), kind: doc.sample ? 'sample' : doc.key.startsWith('zip:') ? 'zip' : doc.key.startsWith('url:') ? 'url' : 'html', key: doc.key, report, before, probe: data.probe };
+  if (report.status === 'failed') {
+    // 실패한 검사는 직전 검사로 남기지 않는다. 다음 검사가 빈 결과와 대조되면 남은 문제가 전부 해결로 보인다
+    paintFailure(report);
+    $('work-save-note').textContent = rememberWork(record).saved ? t('최근 작업에는 실패로 남겼습니다. 건수와 점수는 남기지 않았습니다.') : '';
+    status.textContent = t('{source} 검사를 완료하지 못했습니다.', { source: doc.source });
+    return report;
+  }
   paintReport(report, before, data.probe);
   if (data.id && report.status !== 'failed' && !data.initialOnly) {
     enableReviews(data.id);
@@ -777,9 +857,7 @@ const show = async (doc) => {
     const found = await againstBaseline(doc.key, report, score).catch(() => null);
     if (latest === report && !before) renderBaseline(found, score);
   }
-  const recordKey = `${generation}:${doc.key}`;
-  if (!recordIds.has(recordKey)) recordIds.set(recordKey, `${runId}:${recordIds.size}`);
-  const kept = rememberWork({ id: recordIds.get(recordKey), kind: doc.sample ? 'sample' : doc.key.startsWith('zip:') ? 'zip' : doc.key.startsWith('url:') ? 'url' : 'html', key: doc.key, report, before, probe: data.probe });
+  const kept = rememberWork(record);
   $('work-save-note').textContent = kept.saved && kept.resumed ? t('검사 요약을 최근 작업에 남겼습니다. 원본은 보관하지 않습니다.') : t('브라우저 저장 공간이 부족하거나 차단되어 일부 기록을 남기지 못했습니다. 필요한 결과는 보고서로 받아주세요.');
   $('download').disabled = false;
   if (errors.length) status.textContent = t('{source} 검사 일부가 실패했습니다.', { source: doc.source });
@@ -1015,7 +1093,7 @@ const runZip = async () => {
       const doc = await zipDoc(page);
       const job = { source: doc.source, options: options(false), scope: { ...scope }, fetch: doc.fetch };
       const { report, errors } = reportOf(await scanFrame(doc, job), job);
-      history.set(doc.key, { report, generation, before: previousReport(doc.key) });
+      if (report.status !== 'failed') history.set(doc.key, { report, generation, before: previousReport(doc.key) });
       const open = fillPageRow(row, head, doc, report);
       open.disabled = busy;
       if (report.coverage === 'initial-document-only') head.append(el('span', 'hint', t(' · 초기 문서만 검사됨')));
@@ -1148,6 +1226,18 @@ $('download-html').addEventListener('click', async () => {
   }
 });
 $('copy-request').addEventListener('click', () => copyText(requestText(), status, t('수정 요청서를 복사했습니다.')));
+
+// 실패한 검사는 넣었던 문서 그대로 다시 돌린다. 대상을 다시 고르게 하지 않는다
+for (const id of ['retry-scan', 'retry-partial']) {
+  $(id).addEventListener('click', async () => {
+    if (busy || !retryDoc) return;
+    setBusy(true, t('같은 화면을 다시 검사하고 있습니다.'));
+    $('scan-progress').hidden = true;
+    try { await show(retryDoc); } finally { setBusy(false); }
+    $('step-result-title').focus();
+  });
+}
+$('change-source').addEventListener('click', () => go('source'));
 
 // 인쇄용 보고서와 개선 보드는 같은 탭의 상세 결과를 읽는다. 대조한 줄은 따로 넘긴다(선택자 · 규칙만)
 const handOver = () => {

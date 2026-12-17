@@ -23,22 +23,26 @@ const shownItems = () => {
     && [item.source, item.what, item.rule, item.assignee].join(' ').toLocaleLowerCase('ko-KR').includes(query));
 };
 
-// 추린 목록과 전체가 다를 때만 내보낼 범위를 둘로 나눠 보여 준다. 버튼 이름에 실릴 줄 수를 적는다
+// 내보내기는 범위와 형식을 따로 고른다. 범위는 지금 보이는 줄이 기본이고, 추린 목록과 전체가 다를 때만 고르는 칸을 보여 준다
 const showScope = (shown) => {
   const narrowed = shown.length !== items.length;
-  $('board-scope').textContent = !items.length ? '' : narrowed
-    ? t('전체 {total}줄 중 {shown}줄을 표시합니다. 내보낼 범위를 고르세요.', { total: items.length, shown: shown.length })
-    : t('전체 {total}줄을 표시합니다.', { total: items.length });
-  $('board-md').textContent = narrowed ? t('보이는 {0}줄 Markdown 복사', { 0: shown.length }) : t('Markdown 복사');
-  $('board-csv').textContent = narrowed ? t('보이는 {0}줄 CSV 받기', { 0: shown.length }) : t('CSV 받기');
-  $('board-md-all').textContent = t('전체 {0}줄 Markdown 복사', { 0: items.length });
-  $('board-csv-all').textContent = t('전체 {0}줄 CSV 받기', { 0: items.length });
-  $('board-md-all').hidden = $('board-csv-all').hidden = !narrowed;
-  $('board-md').disabled = $('board-csv').disabled = !shown.length;
-  $('board-clear').disabled = !items.length;
+  const range = $('board-range');
+  if (!narrowed) range.value = 'shown';
+  $('board-range-box').hidden = !narrowed;
+  range.options[0].textContent = t('지금 보이는 {0}줄', { 0: shown.length });
+  range.options[1].textContent = t('전체 {0}줄', { 0: items.length });
+  const picked = range.value === 'all' ? items.length : shown.length;
+  $('board-scope').textContent = narrowed
+    ? t('전체 {total}줄 중 {shown}줄을 표시합니다. {picked}줄을 내보냅니다.', { total: items.length, shown: shown.length, picked })
+    : t('전체 {total}줄을 내보냅니다.', { total: items.length });
+  $('board-md').disabled = $('board-csv').disabled = !picked;
+  // 빈 보드에는 찾기 · 상태 · 내보내기 · 비우기를 두지 않는다. 누를 수 있는 것은 예제와 새 검사뿐이다
+  $('board-toolbar').hidden = $('board-export').hidden = $('board-manage').hidden = !items.length;
   $('board-empty').hidden = shown.length > 0;
   document.querySelector('.board-table').hidden = !shown.length;
   $('board-empty-title').textContent = items.length ? t('조건에 맞는 항목이 없습니다.') : t('보드가 비어 있습니다.');
+  $('board-empty-note').hidden = items.length > 0;
+  $('board-reset').hidden = !items.length;
   // 빈 보드에서는 다음에 할 일을 바로 누르게 한다. 이 탭에 보낼 결과가 있으면 그것부터 권한다
   const ready = items.length ? 0 : boardItems(currentWork()?.report ?? { findings: [] }).length;
   $('board-import').hidden = !ready;
@@ -131,8 +135,21 @@ if (new URLSearchParams(location.search).get('import') === '1') {
 render();
 status.textContent = note + count();
 
-$('board-query').addEventListener('input', () => { render(); status.textContent = count(); });
-$('board-filter').addEventListener('change', () => { render(); status.textContent = count(); });
+// 조건을 바꾸면 내보낼 범위도 지금 보이는 줄로 되돌린다
+const narrow = () => {
+  $('board-range').value = 'shown';
+  render();
+  status.textContent = count();
+};
+$('board-query').addEventListener('input', narrow);
+$('board-filter').addEventListener('change', narrow);
+$('board-range').addEventListener('change', () => showScope(shownItems()));
+$('board-reset').addEventListener('click', () => {
+  $('board-query').value = '';
+  $('board-filter').value = 'all';
+  narrow();
+  $('board-query').focus();
+});
 // 지우는 확인은 취소에 먼저 초점을 둔다. Enter 를 잇달아 눌러도 지워지지 않는다
 const confirming = (on) => {
   $('board-confirm').hidden = !on;
@@ -145,16 +162,18 @@ $('board-clear-yes').addEventListener('click', () => {
   const ok = save();
   confirming(false);
   render();
-  $('board-query').focus();
+  // 비운 보드에는 비우기 버튼이 없다. 다음에 누를 예제 링크로 초점을 옮긴다
+  $('board-start').focus();
   status.textContent = ok ? t('보드를 비웠습니다.') : t('브라우저가 기록 삭제를 막고 있습니다. 브라우저의 사이트 데이터 설정을 확인해 주세요.');
 });
-// 버튼에 적힌 범위 그대로 내보낸다
-const exportMarkdown = (list) => copyText(boardMarkdown(list), status, t('{0}줄의 Markdown 표를 복사했습니다.', { 0: list.length }));
-const exportCsv = (list) => {
+// 고른 범위 그대로 내보낸다
+const picked = () => ($('board-range').value === 'all' ? items : shownItems());
+$('board-md').addEventListener('click', () => {
+  const list = picked();
+  copyText(boardMarkdown(list), status, t('{0}줄의 Markdown 표를 복사했습니다.', { 0: list.length }));
+});
+$('board-csv').addEventListener('click', () => {
+  const list = picked();
   download('a11y-lens-board.csv', boardCsv(list), 'text/csv;charset=utf-8');
   status.textContent = t('{0}줄을 담은 CSV 파일을 받았습니다.', { 0: list.length });
-};
-$('board-md').addEventListener('click', () => exportMarkdown(shownItems()));
-$('board-csv').addEventListener('click', () => exportCsv(shownItems()));
-$('board-md-all').addEventListener('click', () => exportMarkdown(items));
-$('board-csv-all').addEventListener('click', () => exportCsv(items));
+});

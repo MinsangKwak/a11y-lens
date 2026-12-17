@@ -16,7 +16,7 @@ const render = () => {
   $('empty-note').textContent = records.length ? t('검색어나 검사 방식을 바꿔 다시 찾아보세요.') : t('첫 검사를 마치면 실제 결과 요약이 여기에 나타납니다.');
   // 검사 전에는 찾기 · 걸러 보기 · 지우기를 접고 예제 검사만 안내한다. 조건에 걸려 비었을 때는 조건을 되돌릴 수 있게 한다
   $('work-toolbar').hidden = !records.length;
-  $('work-kept').hidden = !records.length;
+  $('work-kept').hidden = $('work-manage').hidden = !records.length;
   $('work-reset').hidden = !records.length;
   $('work-start').hidden = records.length > 0;
   $('work-status').textContent = t('{length}개 중 {0}개 작업', { length: records.length, 0: filtered.length });

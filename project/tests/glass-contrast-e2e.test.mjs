@@ -91,6 +91,8 @@ test('유리 면 위의 글자는 실제 바탕 픽셀로 재도 밝은 색과 �
     let count = 0;
     for (const path of paths) {
       await page.goto(served.base + path, { waitUntil: 'load' });
+      // 수치를 불러온 뒤에 자리가 바뀌는 화면은 다 그려진 뒤에 잰다
+      await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'));
       const lines = await page.evaluate(collect);
       await page.addStyleTag({ content: HIDE_TEXT });
       const png = (await page.screenshot({ fullPage: true })).toString('base64');

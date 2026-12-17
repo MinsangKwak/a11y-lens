@@ -31,12 +31,13 @@
           </div>
           <form id="quick-start" class="desk-form kms-field" action="/try/" method="get" novalidate>
 <!-- @login -->
-            <label for="quick-url" class="kms-field__label">사이트 주소로 검사 · 로그인 필요</label>
+            <label for="quick-url" class="kms-field__label">사이트 주소로 검사</label>
+            <p class="desk-note kms-field__hint" id="quick-note">주소와 ZIP 파일은 로그인한 뒤에 검사합니다. 횟수는 <a href="/pricing/">이용 한도</a>에 있습니다.</p>
             <div class="desk-fields">
               <input class="kms-input" id="quick-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://example.com" aria-describedby="quick-note" />
-              <button class="kms-btn kms-btn--secondary" type="submit">주소 검사하기</button>
+              <button class="kms-btn kms-btn--secondary" type="submit">로그인 후 검사</button>
             </div>
-            <p class="desk-note kms-field__hint" id="quick-note">주소와 ZIP 파일은 로그인한 뒤에 검사합니다. 횟수는 <a href="/pricing/">이용 한도</a>에 있습니다. <a href="/try/?kind=zip">ZIP으로 검사</a></p>
+            <p class="desk-note kms-field__hint"><a href="/try/?kind=zip">ZIP 파일로 검사</a></p>
 <!-- @/login -->
 <!-- @nologin -->
             <label for="quick-kind" class="kms-field__label">다른 검사 대상</label>

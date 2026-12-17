@@ -29,18 +29,21 @@
           <h2 id="list-title">점검 항목</h2>
           <p id="incoming-note" class="recap" hidden></p>
           <button id="apply-incoming" type="button" class="kms-btn kms-btn--secondary" hidden>이번 검사 대상으로 새 점검</button>
-          <div class="field">
-            <label for="target">점검 대상</label>
-            <input class="kms-input" id="target" type="text" maxlength="200" autocomplete="off" aria-describedby="target-hint" />
-            <p id="target-hint" class="hint">화면 이름이나 주소를 적으면 점검 결과에 함께 표시합니다.</p>
-          </div>
           <div class="check-progress">
             <label for="review-progress">점검 진행률</label>
             <span id="progress-value"></span>
             <progress class="kms-progress__bar" id="review-progress" value="0" aria-describedby="progress-value"></progress>
           </div>
-          <div id="summary" class="summary" role="status" aria-live="polite"></div>
           <button id="next-pending" type="button" class="kms-btn kms-btn--secondary">다음 미확인 항목으로</button>
+          <details id="check-more" class="kms-accordion__item tool-details check-more">
+            <summary class="kms-accordion__trigger"><span>점검 대상과 판정별 수</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
+            <div class="field">
+              <label for="target">점검 대상</label>
+              <input class="kms-input" id="target" type="text" maxlength="200" autocomplete="off" aria-describedby="target-hint" />
+              <p id="target-hint" class="hint">화면 이름이나 주소를 적으면 점검 결과에 함께 표시합니다.</p>
+            </div>
+            <div id="summary" class="summary" role="status" aria-live="polite"></div>
+          </details>
         </div>
         <div class="check-questions">
           <div class="field review-filter">

@@ -10,6 +10,8 @@
 .cover-facts dd { margin: 0; overflow-wrap: anywhere; }
 .cover-summary p { margin: var(--space-1) 0; }
 .cover-scope { max-width: 46em; margin: var(--space-6) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.cover-title-field { max-width: 46rem; }
+.cover-more { max-width: 46rem; }
 .cover-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); max-width: 46rem; }
 .cover-fields .field + .field { margin-top: 0; }
 .report-body section { margin-top: var(--space-8); }
@@ -18,6 +20,7 @@
 .report-foot { margin-top: var(--space-10); padding-top: var(--space-4); border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--text-sm); }
 .board-table { min-width: 46rem; }
 .board-table input, .board-table select { min-width: 6.5rem; }
+.board-table .kms-btn { white-space: nowrap; }
 .board-table[hidden] { display: none; }
 .demo-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .demo-list li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-6); align-items: center; }

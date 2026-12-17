@@ -1,5 +1,4 @@
 /* 도구 화면의 제목 영역. 넓은 화면에서는 제목과 설명을 같은 시작선에 놓고 작은 화면에서는 사용 순서로 읽는다. */
-.tool-page main { width: min(100%, 80rem); }
 .tool-page main > section, .tool-page main > .calc, .tool-page main > .check-sheet, .tool-page main > .study { margin-top: var(--space-4); }
 .tool-heading {
   display: grid;
@@ -34,6 +33,8 @@ label.kms-btn:focus-within { outline: var(--focus-ring); outline-offset: 3px; }
 
 /* 첫클릭 테스트의 선택 지점은 축소해도 중심을 정확히 식별할 수 있는 십자로 표시한다. */
 .study { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, .45fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; padding-block: clamp(2rem, 4vw, 3.5rem); }
+/* 참여 중에는 안내 열이 없다. 질문과 화면만 가운데에 한 열로 둔다 */
+.study:has(.study-guide[hidden]) { grid-template-columns: minmax(0, 48rem); justify-content: center; }
 .study-guide h2 { margin-bottom: var(--space-4); font-size: var(--text-lg); }
 .study-guide p { color: var(--color-text-muted); font-size: var(--text-sm); }
 .study-guide p:last-child { font-size: var(--text-sm); }
@@ -183,6 +184,11 @@ label.kms-btn:focus-within { outline: var(--focus-ring); outline-offset: 3px; }
 }
 @media (max-width: 44rem) {
   .calc, .pair { grid-template-columns: 1fr; }
+  /* 좁은 화면에서는 대비 수치를 색 입력 위로 올려 입력과 결과를 한 화면에서 본다. 수치 줄에는 누를 것이 없어 키보드 순서는 그대로다 */
+  .calc { display: flex; flex-direction: column; gap: var(--space-4); }
+  .calc-out, #calc-result { display: contents; }
+  .calc .ratio-line { order: -1; margin: 0; }
+  .calc-form #color-help { display: none; }
   .guide-table th:first-child { width: 31%; }
   .ref-head { align-items: flex-start; }
 }

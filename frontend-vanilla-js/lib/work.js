@@ -47,7 +47,8 @@ export const rememberWork = ({ id, key, kind, report, before, probe }) => {
   // 오래 남는 기록에는 원본·선택자·문구·주소의 질의 문자열을 넣지 않는다.
   const saved = write(KEYS.recent, [summary, ...recentWork().filter((item) => item.id !== id)].slice(0, MAX_RECENT));
   // 상세 결과만 같은 탭에서 이어 본다. 원본 HTML·CSS·ZIP과 화면 캡처는 저장하지 않는다.
-  const resumed = writeSession(SESSION_KEYS.work, { id, key, kind, report, before, probe });
+  // 실패한 검사에는 이어 볼 상세가 없다. 앞서 마친 검사의 상세를 그대로 둔다
+  const resumed = report.status === 'failed' || writeSession(SESSION_KEYS.work, { id, key, kind, report, before, probe });
   return { saved, resumed };
 };
 
@@ -63,15 +64,20 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
     name.append(tag(resume ? 'missing' : '', resume ? t('상세 있음') : t('요약만')));
     main.append(name);
     const at = new Date(work.at).toLocaleString(locale, { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const status = work.status === 'limited' ? t(' · 초기 문서만 검사됨') : work.status !== 'complete' ? t(' · 검사 일부 실패') : '';
+    const failed = work.status === 'failed';
+    const status = work.status === 'limited' ? t(' · 초기 문서만 검사됨') : failed ? t(' · 검사 실패') : work.status !== 'complete' ? t(' · 검사 일부 실패') : '';
     main.append(el('span', 'work-meta', `${WORK_KINDS[work.kind]} · ${at}${status}`));
     row.append(main);
     const counts = el('div', 'work-counts');
-    if (work.noContrastText) counts.append(tag('unknown', t('명암비 측정 대상 없음')));
+    // 실패한 검사의 0건은 통과가 아니다. 건수 대신 실패만 적는다
+    if (failed) counts.append(tag('fail', t('실패 · 건수 없음')));
+    else if (work.noContrastText) counts.append(tag('unknown', t('명암비 측정 대상 없음')));
     else if (work.contrast) counts.append(tag(work.fail || work.checkedContrast === false ? 'fail' : '', work.checkedContrast === false ? t('명암비 실행 실패') : t('명암비 미달 {fail}', { fail: work.fail })));
-    if (work.axe) counts.append(tag(work.issues || work.checkedAxe === false ? 'fail' : '', work.checkedAxe === false ? t('규칙 실행 실패') : t('규칙 위반 {issues}', { issues: work.issues })));
-    if (work.stylesMissing) counts.append(tag('unknown', t('스타일 미반영 {stylesMissing}', { stylesMissing: work.stylesMissing })));
-    counts.append(tag(work.review ? 'unknown' : '', t('직접 확인 {review}', { review: work.review })));
+    if (!failed) {
+      if (work.axe) counts.append(tag(work.issues || work.checkedAxe === false ? 'fail' : '', work.checkedAxe === false ? t('규칙 실행 실패') : t('규칙 위반 {issues}', { issues: work.issues })));
+      if (work.stylesMissing) counts.append(tag('unknown', t('스타일 미반영 {stylesMissing}', { stylesMissing: work.stylesMissing })));
+      counts.append(tag(work.review ? 'unknown' : '', t('직접 확인 {review}', { review: work.review })));
+    }
     row.append(counts);
     const link = el('a', 'work-open', resume ? t('결과 이어보기') : t('다시 검사'));
     link.href = resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`;

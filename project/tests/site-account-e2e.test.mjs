@@ -187,7 +187,7 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   const notes = await page.locator('#source-notes').innerText();
   assert.match(notes, /스타일시트 2개 중 1개를 반영하지 못했습니다/, '인쇄용은 세지 않고, 받지 못한 한 장은 경고한다');
   assert.match(notes, /스크립트 1개는 실행하지 않았습니다/);
-  assert.match(await (await usage(page)).innerText(), /오늘 주소 검사 1 \/ 5/);
+  assert.match(await (await usage(page)).innerText(), /오늘 남은 주소 검사 4회 \/ 5회/);
 
   // 서버에 남은 것은 호스트 · 경로 · 수치뿐이다
   await page.goto(on.base + '/account/');
@@ -203,7 +203,7 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   await page.click('#clear-confirm');
   await page.waitForSelector('#history-empty:not([hidden])');
   assert.equal(world.scans().length, 0);
-  assert.match(await page.locator('#m-used').innerText(), /1 \/ 5/, '기록을 지워도 쓴 횟수는 그대로다');
+  assert.match(await page.locator('#m-used').innerText(), /4회 남음 · 하루 5회/, '기록을 지워도 쓴 횟수는 그대로다');
 
   await page.click('#logout');
   await page.waitForSelector('#signed-out:not([hidden])');
@@ -358,6 +358,9 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   // 로그인하지 않았거나 운영자가 아닌 계정에는 안내만 보인다. 서버의 404 는 예정된 답이다
   const guest = await open(on.base, '/admin/');
   await guest.page.locator('#denied').waitFor({ state: 'visible' });
+  // 로그인 전과 권한 없음은 다른 안내를 낸다
+  assert.equal(await guest.page.locator('#denied-signin').isVisible(), true);
+  assert.equal(await guest.page.locator('#denied-role').isVisible(), false);
   assert.equal(await guest.page.locator('#board').isVisible(), false);
   assert.equal(await guest.page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
   // 메뉴와 본문 어디에도 운영 현황으로 가는 길이 없다. 언어 전환은 지금 화면의 주소를 가리키므로 뺀다
@@ -368,6 +371,8 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   const { context, page, errors } = await signIn();
   await page.goto(on.base + '/admin/');
   await page.locator('#denied').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#denied-role').isVisible(), true);
+  assert.equal(await page.locator('#denied-signin').isVisible(), false);
 
   world.user('tester@example.com').admin = true;
   // 시험용 브라우저는 스스로를 자동화 도구라고 밝혀 집계에서 빠진다. 사람의 브라우저처럼 보이게 한 뒤에 센다
@@ -378,8 +383,12 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   await page.waitForURL('**/guide/#scope');
   await page.goto(on.base + '/admin/');
   await page.locator('#board').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#state').innerText(), /기준, 최근 91일\(13주\)의 수치입니다/);
-  assert.equal(await page.locator('#summary dt').count(), 9);
+  assert.match(await page.locator('#state').innerText(), /기준 · 한국 시간\. 누계는 최근 91일\(13주\)입니다/);
+  // 오늘 요약, 기간 누계, 지금 보관 중을 따로 적는다
+  assert.equal(await page.locator('#today dt').count(), 4);
+  assert.equal(await page.locator('#summary dt').count(), 5);
+  assert.equal(await page.locator('#kept dt').count(), 4);
+  assert.equal(await page.locator('#job-alert').isHidden(), true);
   assert.equal(await page.locator('#weeks tr').count(), 2);
   // 이 서버는 시행일을 두지 않아 방문자를 세지 않는다. 방문자 칸은 0 이다
   assert.match(await page.locator('#weeks tr').first().innerText(), /11\. 30\. 주\s+0\s+1\s+2\s/);
