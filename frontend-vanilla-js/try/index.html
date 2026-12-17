@@ -29,7 +29,7 @@
     <link rel="modulepreload" href="/try/member.js" />
 <!-- @/login -->
   </head>
-  <body class="shell wide">
+  <body class="shell">
     <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
 <!-- @nav -->
 
@@ -105,12 +105,17 @@
 <!-- @login -->
         <fieldset class="kinds">
           <legend>검사 대상</legend>
-          <label><input class="kms-check__input" type="radio" name="kind" value="sample" checked /><span>예제 화면</span></label>
-          <label><input class="kms-check__input" type="radio" name="kind" value="html" /><span>HTML 붙여넣기</span></label>
-          <label><input class="kms-check__input" type="radio" name="kind" value="url" /><span>사이트 주소<small class="kind-need" data-need-login> · 로그인 필요</small></span></label>
-          <label><input class="kms-check__input" type="radio" name="kind" value="zip" /><span>ZIP 파일<small class="kind-need" data-need-login> · 로그인 필요</small></span></label>
+          <div class="kind-group">
+            <span class="kind-group-name">바로 검사<span data-need-login> · 로그인 없이 이 브라우저에서</span></span>
+            <label><input class="kms-check__input" type="radio" name="kind" value="sample" checked /><span>예제 화면</span></label>
+            <label><input class="kms-check__input" type="radio" name="kind" value="html" /><span>HTML 붙여넣기</span></label>
+          </div>
+          <div class="kind-group">
+            <span class="kind-group-name">계정으로 검사<span data-need-login> · 로그인 필요</span></span>
+            <label><input class="kms-check__input" type="radio" name="kind" value="url" /><span>사이트 주소</span></label>
+            <label><input class="kms-check__input" type="radio" name="kind" value="zip" /><span>ZIP 파일</span></label>
+          </div>
         </fieldset>
-        <p id="kind-terms" class="hint kind-terms">예제 화면과 HTML 붙여넣기는 로그인 없이 이 브라우저에서 검사합니다. 사이트 주소와 ZIP 파일은 로그인한 뒤에 검사합니다.</p>
 <!-- @/login -->
 
         <div id="kind-zip" class="kind-panel">
@@ -244,14 +249,28 @@
         <div class="result-heading">
           <h2 id="step-result-title" tabindex="-1">검사 결과</h2>
         </div>
+        <div id="result-failed" class="result-failed" hidden>
+          <p class="result-failed-mark"><span class="kms-tag kms-tag--danger">검사 중단</span></p>
+          <h3 id="failed-title">검사를 완료하지 못했습니다</h3>
+          <p>검사 도구가 결과를 돌려주지 못했습니다. 이번 검사에서는 수정할 항목 수와 점수를 계산할 수 없습니다.</p>
+          <dl id="failed-scope" class="failed-scope" aria-label="실패한 검사"></dl>
+          <div class="actions">
+            <button id="retry-scan" type="button" class="kms-btn">같은 화면 다시 검사</button>
+            <button id="change-source" type="button" class="kms-btn kms-btn--secondary">검사 대상 바꾸기</button>
+          </div>
+        </div>
         <p id="result-headline" class="result-headline" hidden></p>
-        <p id="result-score-note" class="hint" hidden></p>
+        <div id="result-partial" class="result-partial" hidden>
+          <p id="partial-note" class="note"></p>
+          <button id="retry-partial" type="button" class="kms-btn kms-btn--secondary kms-btn--small">같은 화면 다시 검사</button>
+        </div>
         <details id="result-numbers" class="kms-accordion__item disclose result-numbers">
           <summary class="kms-accordion__trigger"><span>검사 범위와 수치</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
+          <p id="result-score-note" class="hint" hidden></p>
           <p id="result-recap" class="recap"></p>
           <div id="summary" class="summary"></div>
         </details>
-        <div class="result-actions" role="group" aria-label="결과 전달과 다음 작업">
+        <div id="result-actions" class="result-actions" role="group" aria-label="결과 전달과 다음 작업">
           <button id="copy-request" type="button" class="kms-btn kms-btn--small" disabled>수정 요청서 복사</button>
           <button id="to-board" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled>개선 보드로 보내기</button>
           <button class="kms-btn kms-btn--secondary kms-btn--small" id="again" type="button">수정본으로 다시 검사</button>
@@ -309,33 +328,36 @@
           <div id="result-results" class="results">
             <h3 id="result-title" tabindex="-1">발견한 항목</h3>
             <a class="jump-preview" href="#preview-title">검사 대상 미리보기로 이동</a>
-            <div id="result-filters" class="result-filters kms-segmented" role="group" aria-label="검사 항목 분류">
-              <button class="kms-segmented__item" type="button" data-filter="all" aria-pressed="true">전체</button>
-              <button class="kms-segmented__item" type="button" data-filter="fail" aria-pressed="false">기준 미달</button>
-              <button class="kms-segmented__item" type="button" data-filter="undeterminable" aria-pressed="false">판단 불가</button>
-              <button class="kms-segmented__item" type="button" data-filter="allowed" aria-pressed="false">합의된 예외</button>
+            <div id="compare" class="compare" hidden>
+              <h4>재검수 비교 · 직전 검사와 대조</h4>
+              <div id="compare-counts" class="summary"></div>
+              <p id="compare-note" class="hint"></p>
+              <ul id="compare-list" class="list changes"></ul>
             </div>
-            <div class="result-search field"><label for="result-query">검사 항목 검색</label><input class="kms-input" id="result-query" type="search" autocomplete="off" placeholder="문구, 선택자, 규칙 이름으로 찾기" /></div>
-            <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
             <div id="baseline" class="compare" hidden>
               <h4>지난 검사와 비교</h4>
               <p id="baseline-note" class="hint"></p>
               <div id="baseline-counts" class="summary"></div>
               <ul id="baseline-list" class="list changes"></ul>
             </div>
-            <div id="compare" class="compare" hidden>
-              <h4>재검수 비교 · 직전 검사와 대조</h4>
-              <p id="compare-note" class="hint"></p>
-              <div id="compare-counts" class="summary"></div>
-              <ul id="compare-list" class="list changes"></ul>
+            <h4 id="filter-title" class="filter-title" hidden>이번 검사의 항목</h4>
+            <div id="result-filters" class="result-filters kms-segmented" role="group" aria-label="검사 항목 분류">
+              <button class="kms-segmented__item" type="button" data-filter="fail" aria-pressed="false">수정 필요 <span data-count="fail">0</span></button>
+              <button class="kms-segmented__item" type="button" data-filter="undeterminable" aria-pressed="false">직접 확인 <span data-count="undeterminable">0</span></button>
+              <button class="kms-segmented__item" type="button" data-filter="allowed" aria-pressed="false">예외 <span data-count="allowed">0</span></button>
+              <button class="kms-segmented__item" type="button" data-filter="all" aria-pressed="true">전체 <span data-count="all">0</span></button>
+            </div>
+            <div class="result-search field"><label for="result-query">검사 항목 검색</label><input class="kms-input" id="result-query" type="search" autocomplete="off" placeholder="문구, 선택자, 규칙 이름으로 찾기" /></div>
+            <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
+            <div id="sec-axe">
+              <h4>접근성 규칙 위반</h4>
+              <ul id="issues" class="list"></ul>
             </div>
             <div id="sec-contrast">
               <h4>명암비</h4>
               <ul id="contrast" class="list"></ul>
             </div>
-            <div id="sec-axe">
-              <h4>접근성 규칙 위반</h4>
-              <ul id="issues" class="list"></ul>
+            <div id="sec-review">
               <h4>사람이 볼 자리</h4>
               <ul id="review" class="list"></ul>
             </div>

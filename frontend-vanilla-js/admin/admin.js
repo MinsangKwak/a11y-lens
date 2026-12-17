@@ -2,6 +2,7 @@
 // 운영 현황. 서버가 준 집계 수치를 표로 그린다. 운영자가 아니면 서버가 없는 길처럼 답하고 화면은 안내만 보여 준다
 import { $, el } from '/lib/dom.js';
 import { adminView } from '/lib/admin-view.js';
+import { fetchMe } from '/lib/api.js';
 import { t } from '/lib/i18n.js';
 
 const row = (cells) => {
@@ -26,23 +27,35 @@ const bar = (share) => {
   return track;
 };
 
+// 좁은 화면에서는 표의 줄이 세로 묶음으로 쌓이고 머리글이 감춰진다. 칸마다 열 이름을 옮겨 적어 수치가 무엇인지 남긴다
 const fill = (id, rows, columns, empty) => {
   const body = $(id);
   body.replaceChildren(...(rows.length ? rows : [row([empty, ...Array(columns - 1).fill('')])]));
+  const heads = [...body.closest('table').tHead.rows[0].cells].map((cell) => cell.textContent.trim());
+  if (!rows.length) return;
+  for (const line of body.rows) {
+    [...line.cells].forEach((cell, index) => { if (index > 0 && cell.textContent) cell.dataset.label = heads[index]; });
+  }
 };
 
-const draw = (view) => {
-  const figures = view.figures.map(([label, value]) => {
-    const box = el('div');
-    box.append(el('dt', '', label), el('dd', '', value));
-    return box;
-  });
-  $('summary').replaceChildren(...figures);
-  $('visitors').replaceChildren(...view.visitors.map(([label, value]) => {
+const figures = (id, pairs) => {
+  $(id).replaceChildren(...pairs.map(([label, value]) => {
     const box = el('div');
     box.append(el('dt', '', label), el('dd', '', value));
     return box;
   }));
+};
+
+const draw = (view) => {
+  figures('today', view.today);
+  figures('summary', view.figures);
+  figures('kept', view.kept);
+  figures('visitors', view.visitors);
+  $('job-alert').hidden = !view.jobAlert;
+  $('job-alert-text').textContent = view.jobAlert;
+  $('summary-period').textContent = view.period;
+  $('countries-total').textContent = view.countriesTotal;
+  $('sources-total').textContent = view.sourcesTotal;
   $('visitors-note').textContent = view.visitorNote;
   for (const [id, items] of [['countries', view.countries], ['devices', view.devices], ['browsers', view.browsers], ['systems', view.systems], ['languages', view.languages], ['hours', view.hours], ['gaps', view.gaps]]) {
     fill(id, items.map((item) => row([item.label, item.hits, item.share])), 3, t('기록이 없습니다.'));
@@ -60,8 +73,20 @@ const draw = (view) => {
   fill('jobs', view.jobs.map((job) => row([job.name, job.status, job.last])), 3, t('등록된 보관 작업이 없습니다.'));
 };
 
+// 불러오는 동안은 본문에 aria-busy 를 둔다. 수치나 안내가 자리를 잡은 뒤에 읽게 한다
 const start = async () => {
+  $('main').setAttribute('aria-busy', 'true');
+  try {
+    await load();
+  } finally {
+    $('main').removeAttribute('aria-busy');
+  }
+};
+
+const load = async () => {
   const state = $('state');
+  state.textContent = t('운영 수치를 불러오는 중입니다…');
+  $('load-failed').hidden = true;
   let response = null;
   try {
     response = await fetch('/api/admin/stats');
@@ -69,18 +94,24 @@ const start = async () => {
     response = null;
   }
   if (response?.status === 404) {
+    // 서버는 운영자가 아니면 없는 길처럼 답한다. 로그인 전인지 권한이 없는지는 내 계정 조회로 가른다
+    const me = await fetchMe().catch(() => null);
     state.textContent = '';
+    $('denied-signin').hidden = Boolean(me?.user);
+    $('denied-role').hidden = !me?.user;
     $('denied').hidden = false;
     return;
   }
   const stats = response?.ok ? (await response.json().catch(() => null))?.stats : null;
   if (!stats) {
-    state.textContent = t('운영 수치를 불러오지 못했습니다. 잠시 뒤 새로고침하세요.');
+    state.textContent = t('운영 수치를 불러오지 못했습니다.');
+    $('load-failed').hidden = false;
     return;
   }
   draw(adminView(stats));
   $('board').hidden = false;
-  state.textContent = t('{today} 기준, 최근 {days}일({0}주)의 수치입니다.', { today: stats.today, days: stats.days, 0: Math.round(stats.days / 7) });
+  state.textContent = t('{today} 기준 · 한국 시간. 누계는 최근 {days}일({0}주)입니다.', { today: stats.today, days: stats.days, 0: Math.round(stats.days / 7) });
 };
 
+$('reload').addEventListener('click', start);
 start();

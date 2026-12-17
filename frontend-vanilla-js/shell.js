@@ -39,6 +39,17 @@ if (header && toggle && nav) {
   });
 }
 
+// 머리 막대는 화면 폭 · 언어 · 글자 크기에 따라 높이가 달라진다. 실제 높이를 재어 두어야 바로가기로 옮긴 제목이 막대에 가리지 않는다
+if (header && 'ResizeObserver' in window) {
+  const inner = header.querySelector('.masthead-inner');
+  const menu = header.querySelector('.masthead-menu');
+  new ResizeObserver(() => {
+    // 펼친 메뉴의 높이는 넣지 않는다. 닫힌 막대가 가리는 만큼만 띄운다
+    if (menu?.open) return;
+    document.documentElement.style.setProperty('--header-h', `${Math.ceil(inner.getBoundingClientRect().bottom - header.getBoundingClientRect().top)}px`);
+  }).observe(inner);
+}
+
 // 좁은 화면에서 안내 표를 줄마다 세로 묶음으로 읽을 수 있게 칸마다 머리글 이름을 옮겨 적는다(tools.css 의 .guide-table)
 for (const table of document.querySelectorAll('.guide-table')) {
   const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());

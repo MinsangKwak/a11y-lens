@@ -29,18 +29,22 @@
       </div>
       <section id="cover-form" class="kms-panel no-print" aria-labelledby="cover-form-title" hidden>
         <h2 id="cover-form-title">표지에 적을 내용</h2>
-        <p class="hint">적은 내용은 아래 표지에 바로 반영됩니다. 저장하지 않으므로 새로 고치거나 이 화면을 벗어나면 사라집니다. 비워 둔 칸은 표지에서 뺍니다.</p>
-        <div class="cover-fields">
-          <div class="field"><label for="in-title">보고서 제목</label><input class="kms-input" id="in-title" type="text" data-unsaved maxlength="80" value="웹 접근성 자동 검사 보고서" autocomplete="off" /></div>
-          <div class="field"><label for="in-to">제출처</label><input class="kms-input" id="in-to" type="text" data-unsaved maxlength="80" autocomplete="off" /></div>
-          <div class="field"><label for="in-by">작성자</label><input class="kms-input" id="in-by" type="text" data-unsaved maxlength="80" autocomplete="off" /></div>
-          <div class="field"><label for="in-no">문서 번호</label><input class="kms-input" id="in-no" type="text" data-unsaved maxlength="40" autocomplete="off" /></div>
-        </div>
+        <p class="hint">이 기기에서 만들고 저장하지 않습니다. 적은 내용은 아래 표지에 바로 반영되고, 새로 고치거나 이 화면을 벗어나면 사라집니다.</p>
+        <div class="field cover-title-field"><label for="in-title">보고서 제목</label><input class="kms-input" id="in-title" type="text" data-unsaved maxlength="80" value="웹 접근성 자동 검사 보고서" autocomplete="off" /></div>
+        <details class="kms-accordion__item tool-details cover-more">
+          <summary class="kms-accordion__trigger"><span>제출처 · 작성자 · 문서 번호 추가 (선택)</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
+          <div class="cover-fields">
+            <div class="field"><label for="in-to">제출처</label><input class="kms-input" id="in-to" type="text" data-unsaved maxlength="80" autocomplete="off" /></div>
+            <div class="field"><label for="in-by">작성자</label><input class="kms-input" id="in-by" type="text" data-unsaved maxlength="80" autocomplete="off" /></div>
+            <div class="field"><label for="in-no">문서 번호</label><input class="kms-input" id="in-no" type="text" data-unsaved maxlength="40" autocomplete="off" /></div>
+          </div>
+          <p class="hint">비워 둔 칸은 표지에서 뺍니다.</p>
+        </details>
         <div class="row-actions">
-          <button class="kms-btn" id="print" type="button">PDF로 저장 (인쇄)</button>
+          <button class="kms-btn" id="print" type="button">인쇄 창 열기</button>
           <a class="kms-btn kms-btn--secondary" href="/try/?resume=1">결과 화면으로 돌아가기</a>
         </div>
-        <p class="hint">인쇄 창의 대상에서 "PDF로 저장"을 고르세요. 머리글과 바닥글을 끄면 주소가 찍히지 않습니다.</p>
+        <p class="hint">인쇄 창의 대상(프린터)에서 "PDF로 저장"을 고르면 파일로 남습니다. 머리글과 바닥글을 끄면 주소가 찍히지 않습니다.</p>
         <p id="print-status" class="status" role="status" aria-live="polite"></p>
       </section>
       <article id="paper" class="paper" aria-labelledby="cover-title" hidden>

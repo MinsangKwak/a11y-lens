@@ -195,4 +195,5 @@ $('apply-incoming').addEventListener('click', () => {
   confirming(true);
 });
 render();
-
+// 넓은 화면에서는 대상과 판정별 수를 펼쳐 두고, 좁은 화면에서는 접어 진행률과 첫 질문이 먼저 보이게 한다
+$('check-more').open = matchMedia('(min-width: 52rem)').matches;

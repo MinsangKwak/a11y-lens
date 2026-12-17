@@ -343,8 +343,12 @@ test('운영 화면의 글자: 유입 이름 · 보관 작업 상태 · 비율',
   // 방문자 수를 받지 못한 DB(web-visitors.sql 미적용)에서는 방문자 칸이 비고 안내가 나온다
   assert.deepEqual([view.visitors, view.features, view.countries], [[], [], []]);
   assert.match(view.visitorNote, /web-visitors\.sql/);
-  assert.deepEqual(view.days.map((day) => [day.visitors, day.fresh]), [['-', '-'], ['-', '-']]);
-  assert.equal(view.weeks[0].visitors, '-');
+  assert.deepEqual(view.days.map((day) => [day.visitors, day.fresh]), [['집계 전', '집계 전'], ['집계 전', '집계 전']]);
+  assert.equal(view.weeks[0].visitors, '집계 전');
+  // 기간 누계와 지금 보관 중은 묶음을 가르고 단위를 값에 붙인다
+  assert.deepEqual(view.figures.map(([, value]) => value), ['20회', '40회', '1계정', '6회', '2회']);
+  assert.deepEqual(view.kept.map(([, value]) => value), ['3계정', '2건', '1건', '1.5MB']);
+  assert.deepEqual([view.today[0][1], view.jobAlert, view.sourcesTotal], ['집계 전', '', '최근 30일 · 합계 20회']);
   // 방문자 수 · 접속 환경 · 로봇 · AI 유입
   const rich = adminView({ days: 30, views: 40, entries: 20, visitorsSince: '2026-11-30', visitors: 12, visitorsToday: 4, visitorsWeek: 9, visitorsMonth: 11, visitorsNew: 8, visitorsBack: 4, untracked: 1, internalViews: 6,
     byDay: [{ day: '2026-11-29', views: 10, entries: 5 }, { day: '2026-11-30', views: 30, entries: 15 }], visitorsByDay: [{ day: '2026-11-30', visitors: 12, fresh: 8 }],
@@ -355,9 +359,14 @@ test('운영 화면의 글자: 유입 이름 · 보관 작업 상태 · 비율',
     providers: [{ key: 'github', hits: 2 }], activeAccounts: 1, shares: 2, apiKeys: 1, apiCalls: 30, watches: 3 });
   assert.deepEqual(rich.visitors.map(([, value]) => value), ['4', '9', '11', '8', '4', '2.5', '1', '6']);
   assert.match(rich.visitorNote, /^방문자는 2026-11-30부터 셉니다\. 그 전의 화면 조회와 유입은 아래 표에 그대로 나오고/);
-  // 집계를 시작하기 전의 날은 0 이 아니라 빈칸이다
-  assert.deepEqual(rich.days.map((day) => [day.label, day.visitors, day.fresh]), [['2026-11-30', '12', '8'], ['2026-11-29', '-', '-']]);
-  assert.deepEqual(rich.weeks.map((week) => week.visitors), ['9', '-']);
+  // 집계를 시작하기 전의 날은 0 이 아니라 ‘집계 전’이다
+  assert.deepEqual(rich.days.map((day) => [day.label, day.visitors, day.fresh]), [['2026-11-30', '12', '8'], ['2026-11-29', '집계 전', '집계 전']]);
+  assert.deepEqual(rich.weeks.map((week) => week.visitors), ['9', '집계 전']);
+  // 오늘 요약은 오늘 날짜의 줄에서 읽고, 방문자를 센 날이 한 주에 못 미치면 며칠을 셌는지 적는다
+  const todayView = adminView({ days: 30, today: '2026-11-30', visitorsSince: '2026-11-30', visitorsToday: 4, visitorsWeek: 9, byDay: [{ day: '2026-11-29', views: 10, entries: 5 }, { day: '2026-11-30', views: 30, entries: 15 }], jobs: [{ name: 'web-retention', active: true, last: '2026-11-29T18:17:00Z', status: 'failed' }] });
+  assert.deepEqual(todayView.today, [['오늘 방문자 · 브라우저 기준', '4명'], ['오늘 유입', '15회'], ['오늘 화면 조회', '30회'], ['이번 주 방문자 · 집계 1일', '9명']]);
+  assert.equal(todayView.jobAlert, '보관 작업 1건 실패 · 마지막 실행 11. 30. 03:17');
+  assert.equal(rich.countriesTotal, '2026-11-30부터 집계 · 합계 12건 · 알 수 없음 포함');
   assert.deepEqual(rich.countries, [{ label: '대한민국 (KR)', hits: '9', share: '75.0%' }, { label: '알 수 없음', hits: '3', share: '25.0%' }]);
   assert.deepEqual(rich.devices.map((item) => item.label), ['컴퓨터', '휴대폰']);
   assert.deepEqual(rich.hours.map((item) => item.label), ['09시', '21시']);
@@ -374,7 +383,7 @@ test('운영 화면의 글자: 유입 이름 · 보관 작업 상태 · 비율',
   const empty = adminView({ days: 30 });
   assert.equal(empty.note, '유입이 생기면 가입 비율을 함께 보여 줍니다.');
   assert.deepEqual(empty.days, []);
-  assert.equal(empty.figures[0][1], '0');
+  assert.equal(empty.figures[0][1], '0회');
 });
 
 test('처리방침과 사용 안내가 방문 집계의 항목과 보관 기간을 적는다', async () => {

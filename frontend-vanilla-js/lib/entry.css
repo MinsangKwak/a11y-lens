@@ -1,11 +1,11 @@
 /* 머리 막대는 화면 위에 떠 있는 유리 막대(kms-header)다. 여기에는 메뉴 펼침과 좁은 화면 배치만 둔다 */
-.masthead { position: sticky; top: 0; z-index: 10; padding: var(--space-3) var(--gutter) 0; }
+.masthead { position: sticky; top: 0; z-index: 10; padding: var(--space-3) 0 0; }
 /* 세로 스크롤 막대가 있는 화면과 없는 화면 사이를 오갈 때 전체가 옆으로 밀리지 않게 막대 자리를 늘 비워 둔다 */
 html { scrollbar-gutter: stable; }
-.masthead-inner { width: min(100%, calc(var(--frame) - 2 * var(--gutter))); margin-inline: auto; gap: var(--space-2) var(--space-4); background: none; backdrop-filter: none; }
+.masthead-inner { width: var(--lens-width); margin-inline: auto; gap: var(--space-2) var(--space-4); background: none; backdrop-filter: none; }
 /* 유리 면을 가상 요소에 깔아야 그 안의 펼침 메뉴가 제 뒤의 본문을 따로 흐릴 수 있다 */
 .masthead-inner::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--material-bar-bg); backdrop-filter: var(--material-bar-filter); }
-.site-footer-inner { width: min(100%, calc(var(--frame) - 2 * var(--gutter))); margin-inline: auto; }
+.site-footer-inner { width: var(--lens-width); margin-inline: auto; }
 .masthead-brand { gap: var(--space-2); white-space: nowrap; }
 .masthead-brand svg { color: var(--color-brand-text); }
 .masthead-nav { margin-left: auto; }
@@ -69,7 +69,7 @@ html { scrollbar-gutter: stable; }
 .masthead-menu summary::after { display: none; }
 
 /* 꼬리도 머리처럼 떠 있는 유리 면이다. 소개와 링크 묶음을 위에, 제작 표시와 화면 설정을 맨 아래 작은 줄에 둔다 */
-.site-footer { margin-top: auto; padding: var(--space-8) var(--gutter) var(--space-4); border: 0; }
+.site-footer { margin-top: auto; padding: var(--space-8) 0 var(--space-4); border: 0; }
 .site-footer-inner {
   padding: var(--space-8) clamp(1.25rem, 3vw, 2.5rem) var(--space-4);
   border: var(--material-border);
@@ -109,10 +109,9 @@ html { scrollbar-gutter: stable; }
 .site-footer-settings #theme-toggle[hidden] { display: inline-flex !important; visibility: hidden; }
 .site-footer-settings #motion-toggle[hidden] { display: inline-flex !important; visibility: hidden; }
 
-.desk { --content: 84rem; }
 .desk-start {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
   align-items: center;
   gap: clamp(2rem, 5vw, 6.5rem);
   padding-block: clamp(3rem, 6vw, 6rem);
@@ -122,6 +121,7 @@ html { scrollbar-gutter: stable; }
 .desk-quick { display: grid; gap: var(--space-2); margin-top: clamp(1.75rem, 3vw, 3rem); }
 .desk-quick .kms-btn { flex: 1 1 9rem; min-height: 3.125rem; }
 .desk-form { margin: var(--space-6) 0 var(--space-2); }
+.desk-form .desk-note { margin-bottom: var(--space-2); }
 .desk-fields { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .desk-fields .kms-input { flex: 1 1 11rem; width: auto; min-height: 3.125rem; }
 .desk-fields .kms-btn { min-height: 3.125rem; }
@@ -139,8 +139,8 @@ html { scrollbar-gutter: stable; }
 .desk-text-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 .contrast-proof { gap: var(--space-4); }
 /* 견본은 흰 바탕에 대고 재므로 어두운 화면에서도 밝은 색을 쓴다 */
-.proof-sheet { display: flex; justify-content: space-between; align-items: end; gap: var(--space-3); padding: clamp(1.2rem, 3vw, 2.25rem) var(--space-6); border-radius: var(--radius-box); background: var(--paper); color-scheme: light; --proof-ink: #767676; }
-.proof-glyph { color: var(--proof-ink); font: 700 clamp(3.25rem, 7.1vw, 6rem)/1.2 var(--font-sans); letter-spacing: -.055em; }
+.proof-sheet { display: flex; justify-content: space-between; align-items: end; gap: var(--space-3); padding: var(--space-4) var(--space-6); border-radius: var(--radius-box); background: var(--paper); color-scheme: light; --proof-ink: #767676; }
+.proof-glyph { color: var(--proof-ink); font: 700 clamp(2.5rem, 4.2vw, 3.5rem)/1.2 var(--font-sans); letter-spacing: -.055em; }
 .proof-values { display: grid; gap: var(--space-0-5); text-align: right; color: var(--sample-text); font: 400 var(--text-sm)/1.5 var(--font-mono); }
 #ruler-ratio { font-size: clamp(1.1rem, 2vw, 1.65rem); font-weight: 600; white-space: nowrap; letter-spacing: -.065em; }
 #ruler-hex { color: var(--sample-muted); }

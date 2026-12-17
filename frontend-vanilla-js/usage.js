@@ -11,10 +11,10 @@ const panel = body.closest('details');
 let currentPageUsage = false;
 
 // 막대는 글자를 거드는 장식이다. 값은 항상 글자로 읽힌다
-const meter = (label, value, max) => {
+const meter = (label, value, max, text = `${value} / ${max}`) => {
   const row = el('div', 'meter');
   const line = el('p', '', `${label} `);
-  line.append(el('strong', '', `${value} / ${max}`));
+  line.append(el('strong', '', text));
   const bar = el('span', 'bar');
   bar.setAttribute('aria-hidden', 'true');
   const fill = el('span', value >= max ? 'full' : '');
@@ -41,9 +41,11 @@ const render = () => {
     body.append(links);
     return;
   }
-  body.append(meter(t('오늘 주소 검사'), view.used, view.daily), meter(t('보관 기록'), view.stored, view.storedLimit));
+  // 먼저 보일 숫자는 쓴 양이 아니라 다음 검사에 쓸 수 있는 양이다
+  const leftToday = Math.max(0, view.daily - view.used);
+  body.append(meter(t('오늘 남은 주소 검사'), view.used, view.daily, t('{0}회 / {1}회', { 0: leftToday, 1: view.daily })), meter(t('보관 기록'), view.stored, view.storedLimit));
   if (view.bonus > 0) body.append(el('p', 'dim', t('추가 검사권 {bonus}회', { bonus: view.bonus })));
-  if (view.left === 0) body.append(el('p', 'dim', t('오늘 횟수를 모두 썼습니다. 한국 시간 자정에 다시 채워집니다.')));
+  if (view.left === 0) body.append(el('p', 'dim', t('오늘 횟수를 모두 썼습니다. 한국 시간 자정에 다시 채워집니다. 예제와 HTML 검사는 계속 쓸 수 있습니다.')));
   const links = el('p', 'links');
   links.append(link('/account/', t('내 계정 열기')), link('/pricing/', t('이용 한도')));
   body.append(links);

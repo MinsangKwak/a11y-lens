@@ -153,6 +153,8 @@ test('제출용 보고서: 같은 탭의 결과로 표지와 본문을 그리고
   for (const section of ['명암비', '접근성 규칙', 'KWCAG 2.2 항목별 결과', '재검사 비교']) assert.ok(body.includes(section), section);
   assert.match(body, /개선 확인/, '수정 전후 대조가 보고서에 실린다');
   assert.equal(await page.locator('#row-by').isHidden(), true, '비운 칸은 표지에서 뺀다');
+  // 제출처 · 작성자 · 문서 번호는 접어 둔 묶음 안에 있다
+  await page.click('.cover-more > summary');
   await page.fill('#in-by', '김검수');
   await page.fill('#in-title', '납품 검수 보고서');
   assert.equal(await page.locator('#cover-by').innerText(), '김검수');
@@ -196,15 +198,16 @@ test('개선 보드: 걸린 항목을 옮기고 담당자와 상태가 새로고
 
   await page.selectOption('#board-filter', 'doing');
   assert.equal(await page.locator('#board-rows tr').count(), 1);
-  // 추린 동안에는 보이는 줄만 내보낼지 전체를 내보낼지 버튼 이름으로 고른다
+  // 추린 동안에는 내보낼 범위를 고른다. 처음 값은 지금 보이는 줄이다
   assert.match(await page.locator('#board-scope').innerText(), new RegExp(`전체 ${count}줄 중 1줄`));
   const lines = async (button) => {
     const [file] = await Promise.all([page.waitForEvent('download'), page.click(button)]);
     return (await readFile(await file.path(), 'utf8')).trim().split('\n').length - 1;
   };
-  assert.equal(await page.locator('#board-csv').innerText(), '보이는 1줄 CSV 받기');
+  assert.match(await page.locator('#board-scope').innerText(), /1줄을 내보냅니다/);
   assert.equal(await lines('#board-csv'), 1, '보이는 줄만 나간다');
-  assert.equal(await lines('#board-csv-all'), count, '전체 버튼은 조건과 상관없이 모두 내보낸다');
+  await page.selectOption('#board-range', 'all');
+  assert.equal(await lines('#board-csv'), count, '범위를 전체로 바꾸면 조건과 상관없이 모두 내보낸다');
   await page.selectOption('#board-filter', 'done');
   await page.waitForSelector('#board-empty:not([hidden])');
   assert.match(await page.locator('#board-empty-title').innerText(), /조건에 맞는 항목이 없습니다/);
@@ -219,7 +222,8 @@ test('개선 보드: 걸린 항목을 옮기고 담당자와 상태가 새로고
   await page.click('#board-clear');
   await page.click('#board-clear-yes');
   assert.match(await page.locator('#board-status').innerText(), /보드를 비웠습니다/);
-  assert.equal(await page.locator('#board-clear').isDisabled(), true);
+  assert.equal(await page.locator('#board-manage').isHidden(), true, '비운 보드에는 내보내기와 기록 관리를 두지 않는다');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'board-start');
   assert.deepEqual(errors, []);
   await page.close();
 });

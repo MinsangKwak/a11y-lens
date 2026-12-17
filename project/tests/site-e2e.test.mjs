@@ -426,7 +426,7 @@ test('결과 분류: 선택자 검색과 판정 필터를 함께 쓰고 근거 �
   await page.click('[data-filter="fail"]');
   assert.equal(await page.locator('#contrast > li.undeterminable:visible').count(), 0);
   assert.equal(await page.locator('#result-filters button[aria-pressed="true"]').count(), 1);
-  const evidence = page.locator('#issues details').first();
+  const evidence = page.locator('#issues details:not(.finding-more)').first();
   await evidence.locator('summary').click();
   assert.match(await evidence.locator('code').innerText(), /</);
   await page.fill('#result-query', 'P:NTH-OF-TYPE(1)');
@@ -592,6 +592,33 @@ test('규칙 엔진 전송이 끊겨도 측정한 명암비를 표시하고 다�
     await page.click('#again');
     await runSample(page, 'before');
     assert.match(await page.locator('#issues').innerText(), /[가-힣]/);
+  } finally {
+    await page.close();
+  }
+});
+
+test('검사 도구가 답하지 않으면 건수와 점수 대신 검사 중단을 알리고, 다시 검사하면 결과로 바뀐다', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.route('**/try/runner.js', (route) => route.abort());
+    await page.goto(base + '/try/?kind=sample');
+    await page.click('#run');
+    await page.locator('#result-failed').waitFor({ state: 'visible', timeout: 60000 });
+    // 실패한 검사에 ‘수정할 항목 0건’이 붙으면 문제가 없는 것으로 읽힌다
+    assert.equal(await page.locator('#result-headline').isHidden(), true);
+    assert.equal(await page.locator('#result-numbers').isHidden(), true);
+    assert.equal(await page.locator('#result-actions').isHidden(), true);
+    assert.match(await page.locator('#status').innerText(), /검사를 완료하지 못했습니다/);
+    assert.match(await page.locator('#failed-scope').innerText(), /측정 실패/);
+    assert.equal(await page.locator('#result-failed').innerText().then((text) => /0건|\d+점/.test(text)), false);
+    await page.unroute('**/try/runner.js');
+    await page.click('#retry-scan');
+    await done(page);
+    assert.equal(await page.locator('#result-failed').isHidden(), true);
+    assert.match(await page.locator('#result-headline').innerText(), /수정할 항목 \d+건/);
+    // 수정 필요 항목이 있으면 그 갈래부터 보인다
+    assert.equal(await page.locator('#result-filters [aria-pressed="true"]').getAttribute('data-filter'), 'fail');
+    assert.match(await page.locator('[data-count="fail"]').innerText(), /^[1-9]/);
   } finally {
     await page.close();
   }

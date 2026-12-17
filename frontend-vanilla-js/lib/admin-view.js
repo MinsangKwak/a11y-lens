@@ -81,8 +81,14 @@ export const adminView = (stats) => {
   const visitorsOn = new Map((stats.visitorsByDay ?? []).map((day) => [String(day.day), day]));
   const visitorsIn = new Map((stats.visitorsByWeek ?? []).map((week) => [String(week.week), number(week.visitors)]));
   // 방문자 집계를 시작하기 전의 날은 0 이 아니라 빈칸이다
-  const visitorCell = (day, value) => (stats.visitorsSince && String(day) >= String(stats.visitorsSince) ? count(value) : '-');
+  const visitorCell = (day, value) => (stats.visitorsSince && String(day) >= String(stats.visitorsSince) ? count(value) : t('집계 전'));
   const counted = stats.visitorsSince !== undefined && stats.visitorsSince !== null;
+  // 오늘 줄은 날짜별 집계에 오늘 날짜가 있을 때만 수치다. 없으면 아직 들어온 것이 없는 날이다
+  const todayRow = byDay.find((day) => String(day.day) === String(stats.today));
+  // 방문자를 세기 시작한 주에는 그 주의 며칠만 집계됐는지 함께 적는다
+  const daysCounted = counted ? byDay.filter((day) => String(day.day) >= String(stats.visitorsSince)).length : 0;
+  const failedJobs = (stats.jobs ?? []).filter((job) => job.active && job.status === 'failed');
+  const facetTotal = (kind) => (Array.isArray(facets[kind]) ? facets[kind] : []).reduce((sum, item) => sum + number(item.hits), 0);
   // 방문자를 세기 시작한 날부터의 조회만 방문자 수로 나눈다
   const viewsCounted = counted ? byDay.filter((day) => String(day.day) >= String(stats.visitorsSince)).reduce((sum, day) => sum + number(day.views), 0) : 0;
   const aiSources = (stats.bySource ?? []).filter((item) => isAiSource(item.source));
@@ -98,7 +104,7 @@ export const adminView = (stats) => {
       [t('추적 거부 브라우저의 유입({0}일)', { 0: number(stats.days) }), count(stats.untracked)],
       [t('운영자 조회({0}일)', { 0: number(stats.days) }), count(stats.internalViews)],
     ] : [],
-    visitorNote: counted ? t('방문자는 {0}부터 셉니다. 그 전의 화면 조회와 유입은 아래 표에 그대로 나오고, 방문자 수와 접속 환경은 기록이 없어 빈칸(-)입니다.', { 0: String(stats.visitorsSince) }) : t('방문자 집계가 아직 없습니다. DB 에 web-visitors.sql 을 적용하고 시행일이 지나면 이 자리에 나옵니다.'),
+    visitorNote: counted ? t('방문자는 {0}부터 셉니다. 그 전의 화면 조회와 유입은 아래 표에 그대로 나오고, 방문자 수와 접속 환경은 기록이 없어 ‘집계 전’으로 적습니다.', { 0: String(stats.visitorsSince) }) : t('방문자 집계가 아직 없습니다. DB 에 web-visitors.sql 을 적용하고 시행일이 지나면 이 자리에 나옵니다.'),
     countries: facet('country'), devices: facet('device'), browsers: facet('browser'), systems: facet('os'), languages: facet('lang'), hours: facet('hour'), gaps: facet('gap'),
     bots: (Array.isArray(facets.bot) ? facets.bot : []).map((item) => ({ label: facetLabel('bot', String(item.key)), kind: botKind(String(item.key)), hits: count(item.hits) })),
     aiBotHits: count((Array.isArray(facets.bot) ? facets.bot : []).filter((item) => AI_BOTS.includes(String(item.key))).reduce((sum, item) => sum + number(item.hits), 0)),
@@ -111,23 +117,36 @@ export const adminView = (stats) => {
       { label: t('API 호출({0}일)', { 0: number(stats.days) }), hits: count(stats.apiCalls) },
       { label: t('재검사 목록에 올린 주소'), hits: count(stats.watches) },
     ] : [],
+    // 오늘 · 기간 누계 · 지금 보관 중은 재는 때가 달라 묶음을 가른다. 단위는 값에 붙인다
+    today: [
+      [t('오늘 방문자 · 브라우저 기준'), counted ? t('{0}명', { 0: count(stats.visitorsToday) }) : t('집계 전')],
+      [t('오늘 유입'), t('{0}회', { 0: count(todayRow?.entries) })],
+      [t('오늘 화면 조회'), t('{0}회', { 0: count(todayRow?.views) })],
+      [daysCounted > 0 && daysCounted < 7 ? t('이번 주 방문자 · 집계 {0}일', { 0: daysCounted }) : t('이번 주 방문자'), counted ? t('{0}명', { 0: count(stats.visitorsWeek) }) : t('집계 전')],
+    ],
+    jobAlert: failedJobs.length ? t('보관 작업 {0}건 실패 · 마지막 실행 {1}', { 0: failedJobs.length, 1: when(failedJobs[0].last) }) : '',
     figures: [
-      [t('유입({0}일)', { 0: number(stats.days) }), count(stats.entries)],
-      [t('화면 조회({0}일)', { 0: number(stats.days) }), count(stats.views)],
-      [t('가입 계정'), count(stats.accounts)],
-      [t('새 가입({0}일)', { 0: number(stats.days) }), count(stats.accountsNew)],
-      [t('주소 검사({0}일)', { 0: number(stats.days) }), count(stats.scans)],
-      [t('파일 검사 저장({0}일)', { 0: number(stats.days) }), count(stats.files)],
-      [t('보관 중인 주소 검사'), count(stats.urlScans)],
-      [t('보관 중인 파일 검사'), count(stats.fileScans)],
+      [t('유입'), t('{0}회', { 0: count(stats.entries) })],
+      [t('화면 조회'), t('{0}회', { 0: count(stats.views) })],
+      [t('새 가입'), t('{0}계정', { 0: count(stats.accountsNew) })],
+      [t('주소 검사'), t('{0}회', { 0: count(stats.scans) })],
+      [t('파일 검사 저장'), t('{0}회', { 0: count(stats.files) })],
+    ],
+    kept: [
+      [t('가입 계정'), t('{0}계정', { 0: count(stats.accounts) })],
+      [t('보관 중인 주소 검사'), t('{0}건', { 0: count(stats.urlScans) })],
+      [t('보관 중인 파일 검사'), t('{0}건', { 0: count(stats.fileScans) })],
       [t('저장한 원본'), megabytes(stats.storedBytes)],
     ],
+    period: t('최근 {0}일 동안 더한 값입니다.', { 0: number(stats.days) }),
+    countriesTotal: counted ? t('{0}부터 집계 · 합계 {1}건 · 알 수 없음 포함', { 0: String(stats.visitorsSince), 1: count(facetTotal('country')) }) : '',
+    sourcesTotal: t('최근 {0}일 · 합계 {1}회', { 0: number(stats.days), 1: count(stats.entries) }),
     note: number(stats.entries) > 0 ? t('유입 대비 새 가입은 {0}%입니다.', { 0: ((number(stats.accountsNew) / number(stats.entries)) * 100).toFixed(1) }) : t('유입이 생기면 가입 비율을 함께 보여 줍니다.'),
     // 최근 날짜가 위로 오게 한다
     // 최근 주가 위로 오게 한다. 검사는 주소 검사와 파일 검사 저장을 더한 수다
     weeks: byWeek.map((week) => ({
       label: weekLabel(week.week), views: count(week.views), entries: count(week.entries), signups: count(week.signups),
-      visitors: visitorsIn.has(String(week.week)) ? count(visitorsIn.get(String(week.week))) : '-',
+      visitors: visitorsIn.has(String(week.week)) ? count(visitorsIn.get(String(week.week))) : t('집계 전'),
       rate: number(week.entries) > 0 ? `${((number(week.signups) / number(week.entries)) * 100).toFixed(1)}%` : '-',
       scans: count(number(week.scans) + number(week.files)), share: number(week.entries) / weekPeak,
     })).reverse(),

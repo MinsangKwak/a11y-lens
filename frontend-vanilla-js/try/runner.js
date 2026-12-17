@@ -230,7 +230,8 @@
       // 글꼴·배치가 자리 잡은 뒤에 잰다. 측정 중에 리플로우가 끼면 수치가 달라진다(작업 지침)
       // requestAnimationFrame 은 화면 밖의 샌드박스 프레임에서 멈추므로 타이머로 기다린다
       await new Promise((done) => setTimeout(done, 30));
-      if (document.fonts) await document.fonts.ready;
+      // 화면 밖의 프레임에서는 글꼴 준비 신호가 오지 않을 수 있다. 1.5초를 넘기면 지금 배치로 잰다
+      if (document.fonts) await Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 1500))]);
       const audit = job.scope.contrast ? revive(job.audit) : null;
       if (audit) contrast = audit(job.options);
       if (!contrast?.scanned) initialOnly = initialDocumentOnly();
