@@ -107,6 +107,11 @@ a.kms-btn { text-decoration: none; }
 .kms-input[type='number'] { width: auto; }
 input[type='range'], input[type='color'] { accent-color: var(--color-brand); }
 .actions, .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-6) 0 0; }
+/* 실행 버튼은 줄의 오른쪽 끝에 둔다. 왼쪽에서 오른쪽으로 읽은 눈이 닿는 자리다 */
+.actions, .row-actions, .file-pick, .cta-row, .history-confirm, main p:has(> .kms-btn) { justify-content: flex-end; }
+main p:has(> .kms-btn) { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* 줄에 묶이지 않고 혼자 놓인 실행 버튼도 오른쪽 끝으로 보낸다 */
+.list .kms-btn, .demo-list .kms-btn, .history-manage > .kms-btn, .kms-panel > .kms-btn, .kms-accordion__item > .kms-btn, .check-setup > .kms-btn, .account-box > .kms-btn, .next > .kms-btn, .result-partial > .kms-btn { display: flex; width: fit-content; margin-inline-start: auto; }
 .field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .field label { font-size: var(--text-sm); font-weight: 700; }
 .field.wide { grid-column: 1 / -1; }

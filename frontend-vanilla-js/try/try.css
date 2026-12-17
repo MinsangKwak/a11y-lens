@@ -61,7 +61,7 @@
 .result-headline + .hint { margin-bottom: var(--space-3); }
 .result-numbers { margin-block: var(--space-2); }
 .result-numbers .recap { margin-bottom: var(--space-2); }
-.result-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); margin: var(--space-3) 0 var(--space-4); }
+.result-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: var(--space-2); margin: var(--space-3) 0 var(--space-4); }
 /* 파일 형식은 필요할 때 펼쳐 고른다. 펼친 묶음은 버튼 줄 아래로 내려 다른 버튼을 밀지 않는다 */
 .export-menu { display: contents; }
 .export-menu > summary { list-style: none; }
@@ -103,8 +103,12 @@
 .document-review { margin-block: var(--space-6); }
 .document-review label { display: block; margin-block: var(--space-3) var(--space-1); }
 .document-review select { max-width: 100%; }
-.document-review .list { list-style: decimal; padding-inline-start: var(--space-8); }
-.document-review .list li { padding-block: var(--space-3); }
+/* 살펴보기 목록은 항목마다 면을 둬 가른다. 번호는 목록의 start 를 따르는 list-item 계수를 면 안에 적는다 */
+.document-review .list { gap: var(--space-3); list-style: none; padding: 0; }
+.document-review .list > li { position: relative; padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12); background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent); border: 1px solid var(--color-border); border-radius: var(--radius-box); }
+.document-review .list > li::before { content: counter(list-item) '.'; position: absolute; inset-inline-start: var(--space-4); font-weight: 700; }
+.document-review .list > li.empty { padding-inline-start: var(--space-4); }
+.document-review .list > li.empty::before { content: none; }
 .document-review .list p { margin-block: var(--space-1); }
 .document-review .list button { margin-block: var(--space-1); }
 .results > h3 { margin-top: 0; }

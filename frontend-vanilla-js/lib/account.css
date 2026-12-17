@@ -37,7 +37,7 @@ dialog.consent .kms-dialog__actions { flex-wrap: wrap; justify-content: flex-sta
 .tag-now { color: var(--color-brand-text); }
 
 .account-box { max-width: 51rem; }
-.account-box a.kms-btn { margin: 0 var(--space-2) var(--space-2) 0; }
+.account-box a.kms-btn { margin: 0; }
 .account-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #signed-in h3 { margin-top: var(--space-8); }
 .history { min-width: 34rem; }

@@ -17,6 +17,7 @@ details.kms-accordion__item[open] > :not(summary) { max-width: calc(100% - 2 * v
 details.kms-accordion__item[open] > summary + * { margin-top: var(--space-2); }
 details.kms-accordion__item[open] > label { display: block; }
 details.kms-accordion__item[open] > label + * { margin-top: var(--space-2); }
+details.kms-accordion__item[open] > .kms-btn { margin-inline-start: auto; }
 details.kms-accordion__item[open] { padding-bottom: var(--space-4); }
 details.kms-accordion__item .kms-accordion__trigger > span:first-child { min-width: 0; }
 .tool-details { max-width: 52rem; }
