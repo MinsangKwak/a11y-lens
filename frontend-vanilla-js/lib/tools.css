@@ -12,7 +12,11 @@
 .tool-heading .status { grid-column: 2; justify-self: start; margin: 0; }
 /* 펼치는 안내(details)는 키트의 아코디언 항목이다. 본문 묶음이 따로 없는 자리는 안쪽 여백만 맞춘다 */
 details.kms-accordion__item { margin-block: var(--space-4); }
-details.kms-accordion__item > :not(summary) { margin-inline: var(--space-4); }
+/* 펼친 내용은 묶음 안쪽에 여백을 두고, 폭 100% 인 입력란도 그 여백 안에 머문다. 요소 사이는 세로로 띄운다 */
+details.kms-accordion__item[open] > :not(summary) { max-width: calc(100% - 2 * var(--space-4)); margin: var(--space-4) var(--space-4) 0; }
+details.kms-accordion__item[open] > summary + * { margin-top: var(--space-2); }
+details.kms-accordion__item[open] > label { display: block; }
+details.kms-accordion__item[open] > label + * { margin-top: var(--space-2); }
 details.kms-accordion__item[open] { padding-bottom: var(--space-4); }
 details.kms-accordion__item .kms-accordion__trigger > span:first-child { min-width: 0; }
 .tool-details { max-width: 52rem; }
@@ -82,6 +86,8 @@ label.kms-btn:focus-within { outline: var(--focus-ring); outline-offset: 3px; }
 
 /* 선택한 분석과 결과는 같은 읽기 축을 따른다. 탭 · 놓는 자리 · 진행 막대는 키트의 kms-tabs · kms-drop · kms-progress 를 쓴다 */
 .tabs { margin: 0; }
+/* 보기 전환은 버튼 두 개짜리 묶음이라 탭 줄의 밑줄을 두지 않는다 */
+.tabs[role="group"] { border-bottom: 0; }
 .tabpanel { padding-block: var(--space-6); min-width: 0; }
 .tabpanel .dim { max-width: 56em; }
 .kms-drop { width: 100%; }

@@ -61,7 +61,6 @@
 .result-headline + .hint { margin-bottom: var(--space-3); }
 .result-numbers { margin-block: var(--space-2); }
 .result-numbers .recap { margin-bottom: var(--space-2); }
-.result-numbers .summary { margin: 0; }
 .result-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); margin: var(--space-3) 0 var(--space-4); }
 /* 파일 형식은 필요할 때 펼쳐 고른다. 펼친 묶음은 버튼 줄 아래로 내려 다른 버튼을 밀지 않는다 */
 .export-menu { display: contents; }
