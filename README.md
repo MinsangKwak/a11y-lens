@@ -52,6 +52,20 @@ A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 **수정 요�
 
 ![A11y Lens 내부 구조. 저장소의 frontend-vanilla-js, backend-cloudflare-workers, project 세 폴더가 방문자의 브라우저, Cloudflare Worker, Supabase 중 어느 자리에서 쓰이는지와 main 반영 뒤 배포 순서를 보여 준다.](project/docs/assets/internal-structure.png)
 
+## AI 활용 기준
+
+코드·테스트·문서 초안은 AI 코딩 도구(Claude Code)로 작성하고, 무엇을 만들지와 무엇을 내보낼지는 직접 정합니다.
+
+| 구분 | 맡은 쪽 |
+| --- | --- |
+| 문제 정의와 기능 범위 | 직접. 실무에서 손으로 돌리던 검수 왕복(찾기 → 수정 요청 → 재확인)에서 출발 |
+| 판정 기준 | 직접. KWCAG 2.2 항목 대응, 일반 글자·큰 글자 분기, 판정 불가(`undeterminable`) 처리 |
+| 화면 흐름과 디자인 | 직접. design-guide 키트의 컴포넌트와 변수로 구성 |
+| 코드·테스트·문서 초안 | AI가 작성하고 직접 검토 |
+| 병합과 배포 | 직접. AI가 쓴 코드도 `pnpm verify`와 `pnpm site:test`를 통과한 PR만 병합 |
+
+AI가 쓴 커밋에는 `Co-Authored-By` 표시가 남습니다. README의 수치는 저장소 테스트와 측정 기록([불변 조건 문서](project/docs/INVARIANTS.md))으로 확인한 값만 싣습니다.
+
 ## 로컬 실행
 
 Node.js 22가 필요합니다. 계정 설정 없이 검사 화면이 열립니다.
