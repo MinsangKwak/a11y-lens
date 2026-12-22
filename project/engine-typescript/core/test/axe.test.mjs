@@ -24,7 +24,16 @@ test('위반과 판단 불가를 각각의 목록으로 옮긴다', () => {
   assert.deepEqual(r.issues.map((i) => i.selector), ['#a', '#b']);
   assert.equal(r.review.length, 1);
   assert.equal(r.review[0].verdict, 'undeterminable', 'incomplete 를 버리면 틀린 통과가 된다');
-  assert.deepEqual(r.rules, { tested: 4, passed: 1, violated: 1 });
+  assert.deepEqual(r.rules, { tested: 4, passed: 1, violated: 1, undecided: 1 });
+});
+
+test('자리마다 결과가 갈린 규칙은 한 번만 센다', () => {
+  const r = toIssues({
+    violations: [rule('image-alt', ['#a'])],
+    incomplete: [rule('image-alt', ['#b']), rule('aria-hidden-focus', ['#c'])],
+    passes: [rule('image-alt', ['#d']), rule('aria-hidden-focus', ['#e']), rule('link-name', ['#f'])],
+  });
+  assert.deepEqual(r.rules, { tested: 3, passed: 1, violated: 1, undecided: 1 });
 });
 
 test('합의된 예외는 allowed 로 적는다', () => {

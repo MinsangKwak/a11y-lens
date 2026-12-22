@@ -68,31 +68,38 @@ test('읽을 수 없는 색에는 제안도 명암비도 내지 않는다', () =
 const scoreInput = (r) => {
   const scanned = r.bool(0.2) ? null : r.int(0, 400);
   const tested = r.int(0, 60);
+  const fail = scanned === null ? 0 : r.int(0, scanned);
+  const violated = r.int(0, tested);
   return {
     scanned,
-    fail: scanned === null ? 0 : r.int(0, scanned),
-    undeterminable: r.int(0, 50),
-    rules: r.bool(0.2) ? null : { tested, violated: r.int(0, tested) },
+    fail,
+    undeterminable: scanned === null ? 0 : r.int(0, scanned - fail),
+    review: r.int(0, 50),
+    rules: r.bool(0.2) ? null : { tested, violated, undecided: r.int(0, tested - violated) },
   };
 };
 
 test('점수는 0~100 의 정수이고, 미달이 한 건이라도 있으면 100 이 아니다', () =>
   forAll(scoreInput, (input) => {
     const s = scoreOf(input);
-    const hasContrast = input.scanned !== null && input.scanned > 0;
-    const hasRules = Boolean(input.rules) && input.rules.tested > 0;
+    const hasContrast = input.scanned !== null && input.scanned > input.undeterminable;
+    const hasRules = Boolean(input.rules) && input.rules.tested > input.rules.undecided;
     if (!hasContrast && !hasRules) return assert.deepEqual([s.score, s.grade], [null, 'none']);
     assert.ok(Number.isInteger(s.score) && s.score >= 0 && s.score <= 100);
     const clean = (!hasContrast || input.fail === 0) && (!hasRules || input.rules.violated === 0);
     assert.equal(s.score === 100, clean);
     assert.equal(s.grade, gradeOf(s.score));
-    // 판단 불가는 점수를 움직이지 않는다
-    assert.equal(scoreOf({ ...input, undeterminable: 0 }).score, s.score);
+    // 판단 불가인 글자와 규칙이 더 있어도 점수는 움직이지 않는다
+    const more = { ...input, undeterminable: input.undeterminable + 7, review: 0 };
+    if (input.scanned !== null) more.scanned = input.scanned + 7;
+    else more.undeterminable = 0;
+    if (input.rules) more.rules = { ...input.rules, tested: input.rules.tested + 3, undecided: input.rules.undecided + 3 };
+    assert.equal(scoreOf(more).score, s.score);
   }, { runs: 3000 }));
 
 test('미달이 늘면 점수는 오르지 않는다', () =>
   forAll(scoreInput, (input) => {
-    if (input.scanned === null || input.fail >= input.scanned) return;
+    if (input.scanned === null || input.fail >= input.scanned - input.undeterminable) return;
     assert.ok(scoreOf({ ...input, fail: input.fail + 1 }).score <= scoreOf(input).score);
   }, { runs: 2000 }));
 
@@ -191,8 +198,9 @@ test('axe 결과는 어떤 모양이 와도 터지지 않고 건수를 잃지 �
     const got = toIssues(raw, { allowedRules: allowed });
     assert.equal(got.issues.length, nodeCount(raw?.violations));
     assert.equal(got.review.length, nodeCount(raw?.incomplete));
-    const len = (v) => objects(v).length;
-    assert.equal(got.rules.tested, len(raw?.violations) + len(raw?.incomplete) + len(raw?.passes) + len(raw?.inapplicable));
+    const ids = new Set(['violations', 'incomplete', 'passes', 'inapplicable'].flatMap((key) => objects(raw?.[key]).map((rule) => String(rule.id ?? ''))));
+    assert.equal(got.rules.tested, ids.size);
+    assert.ok(got.rules.passed + got.rules.violated + got.rules.undecided <= got.rules.tested);
     for (const issue of [...got.issues, ...got.review]) {
       assert.ok(['critical', 'serious', 'moderate', 'minor'].includes(issue.impact));
       assert.ok(issue.html.length <= 200);

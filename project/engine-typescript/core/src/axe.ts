@@ -203,13 +203,21 @@ export function toIssues(raw: unknown, options: AxeOptions = {}): AxeResult {
   const passes = list(r.passes);
   const inapplicable = list(r.inapplicable);
 
+  // axe 는 자리마다 결과가 갈린 규칙을 여러 묶음에 넣는다. 묶음의 길이를 더하면 한 규칙을 두 번 센다.
+  // 규칙마다 한 번만 세고, 위반이 한 자리라도 있으면 위반, 위반 없이 판단 불가가 남았으면 판단 불가로 친다
+  const idsOf = (rules: RawRule[]): Set<string> => new Set(rules.map((rule) => String(rule.id ?? '')));
+  const violated = idsOf(violations);
+  const undecided = [...idsOf(incomplete)].filter((id) => !violated.has(id));
+  const tested = idsOf([...violations, ...incomplete, ...passes, ...inapplicable]);
+
   return {
     issues: unpack(violations, false),
     review: unpack(incomplete, true),
     rules: {
-      tested: violations.length + incomplete.length + passes.length + inapplicable.length,
-      passed: passes.length,
-      violated: violations.length,
+      tested: tested.size,
+      passed: [...idsOf(passes)].filter((id) => !violated.has(id) && !undecided.includes(id)).length,
+      violated: violated.size,
+      undecided: undecided.length,
     },
   };
 }

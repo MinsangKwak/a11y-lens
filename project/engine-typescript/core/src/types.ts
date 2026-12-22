@@ -80,5 +80,5 @@ export interface AxeResult {
   // 판단할 수 없어 사람에게 넘기는 자리
   review: Issue[];
   // 검사 범위를 보고서에 적기 위한 수치
-  rules: { tested: number; passed: number; violated: number };
+  rules: { tested: number; passed: number; violated: number; undecided: number };
 }

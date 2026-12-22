@@ -62,7 +62,7 @@ const scoreOf = (value) => (Number.isInteger(value) && value >= 0 && value <= 10
 
 const summaryOf = (raw) => ({
   // 자동 검사 점수는 브라우저가 엔진으로 낸 값이다. 검사를 다 마치지 못했으면 칸 자체를 두지 않는다
-  ...(scoreOf(raw?.score) === null ? {} : { score: raw.score }),
+  ...(scoreOf(raw?.score) === null ? {} : { score: raw.score, ...(count(raw.scoring) ? { scoring: raw.scoring } : {}) }),
   scanned: count(raw?.scanned),
   fail: count(raw?.fail),
   undeterminable: count(raw?.undeterminable),

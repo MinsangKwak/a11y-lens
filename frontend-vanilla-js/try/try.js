@@ -786,7 +786,8 @@ const renderBaseline = (found, score) => {
     $('baseline-note').textContent = t('{when} 검사와 검사 범위가 달라 견주지 않았습니다. 같은 범위로 다시 검사하면 비교합니다.', { when });
     return;
   }
-  const moved = found.score !== null && score !== null ? t(' 점수 {score}점 → {0}점.', { score: found.score, 0: score }) : '';
+  const moved = found.score !== null && score !== null ? t(' 점수 {score}점 → {0}점.', { score: found.score, 0: score })
+    : found.rescored ? t(' 점수 계산 방식이 바뀌어 점수는 비교하지 않았습니다.') : '';
   $('baseline-note').textContent = t('{when} 에 이 브라우저에서 검사한 같은 주소와 견줬습니다.{moved} 지난 기록에는 자리의 지문만 남겨 고친 자리는 건수로만 보여 줍니다.', { when, moved });
   counts.append(tag('', t('고친 자리 {fixed}', { fixed: found.fixed })), tag('unknown', t('남은 자리 {length}', { length: found.remaining.length })), tag('fail', t('새로 생긴 자리 {length}', { length: found.added.length })));
   for (const mark of found.added.slice(0, 50)) {

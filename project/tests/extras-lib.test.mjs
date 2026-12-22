@@ -7,8 +7,8 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { slimReport, safeLocation, SHARE_MAX_ITEMS } from '../../frontend-vanilla-js/lib/share-shape.js';
 import { badgeSvg } from '../../frontend-vanilla-js/lib/badge.js';
-import { compareMarks, fingerprints, marksOf } from '../../frontend-vanilla-js/lib/baseline.js';
-import { changeText } from '../../frontend-vanilla-js/lib/remote.js';
+import { compareMarks, fingerprints, marksOf } from '../../dist/site/lib/baseline.js';
+import { changeText, sameScoring } from '../../frontend-vanilla-js/lib/remote.js';
 import { boardItems, mergeBoard, boardMarkdown, boardCsv, BOARD_MAX } from '../../dist/site/lib/board.js';
 import { countsOf, kwcagRows, reportModel } from '../../dist/site/try/report-export.js';
 import { checkChanges, renderChanges } from '../tools/lib/changelog.mjs';
@@ -97,6 +97,26 @@ test('기록 사이의 수치 비교는 달라진 값만 말하고, 앞 기록�
   assert.equal(changeText({ score: 70, fail: 3, undeterminable: 1, issues: 2 }, { score: 85, fail: 1, undeterminable: 1, issues: 2 }), '점수 70 → 85 · 명암비 미달 3 → 1');
   assert.equal(changeText({ fail: 3, issues: 2 }, { fail: 3, issues: 2 }), '달라진 수치 없음');
   assert.equal(changeText({ fail: 3 }, { score: 80, fail: 3 }), '달라진 수치 없음', '한쪽에만 점수가 있으면 견주지 않는다');
+  assert.equal(changeText({ score: 95, fail: 3 }, { score: 80, scoring: 2, fail: 1 }), '점수 계산 방식이 달라 점수는 비교하지 않음 · 명암비 미달 3 → 1');
+  assert.equal(changeText({ score: 70, scoring: 2 }, { score: 80, scoring: 2 }), '점수 70 → 80');
+});
+
+test('재검사 목록은 바로 앞 검사와 계산 방식이 같을 때만 점수를 견준다', () => {
+  const scan = (scoring, path = '/') => ({ host: 'a.example', path, summary: { score: 80, ...(scoring ? { scoring } : {}) } });
+  assert.equal(sameScoring([scan(2), scan(2)], 'a.example', '/'), true);
+  assert.equal(sameScoring([scan(2), scan(2, '/b'), scan(0)], 'a.example', '/'), false, '다른 주소는 건너뛰고 본다');
+  assert.equal(sameScoring([scan(2)], 'a.example', '/'), false, '앞 기록이 지워졌으면 견주지 않는다');
+  assert.equal(sameScoring([scan(0), scan(0)], 'a.example', '/'), false);
+  assert.equal(sameScoring(undefined, 'a.example', '/'), false);
+});
+
+test('공유 화면은 링크를 만들 때의 점수를 보여 배지와 어긋나지 않는다', () => {
+  const now = reportModel(report()).score.score;
+  assert.equal(reportModel(report(), null, now).score.contrast !== null, true, '점수가 같으면 통과율도 함께 적는다');
+  const old = reportModel(report(), null, now === 95 ? 96 : 95);
+  assert.equal(old.score.score, now === 95 ? 96 : 95);
+  assert.equal(old.score.grade, 'good');
+  assert.equal(old.summary.join(' ').includes('점수에 넣지 않은'), false, '옛 계산에는 맞지 않는 말이다');
 });
 
 test('개선 보드는 기준 미달과 규칙 위반만 옮기고, 다시 보내도 적어 둔 담당자와 상태를 지킨다', () => {
