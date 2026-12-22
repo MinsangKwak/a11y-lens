@@ -1077,7 +1077,7 @@
   "배포 빌드": "Deploy build",
   "3.4초": "3.4 s",
   "1.5초": "1.5 s",
-  "방문과 검사 건수는 공개 뒤 석 달 동안 집계해 이 자리에 싣습니다. 아직 실을 숫자가 없습니다.": "Visit and scan counts will be aggregated for three months after launch and published here. There are no numbers to publish yet.",
+  "방문과 검사 건수는 공개 뒤 석 달 동안 집계해 이 자리에 싣습니다.": "Visit and scan counts will be aggregated for three months after launch and published here.",
   "판정은 브라우저에서 끝낸다": "Verdicts finish in the browser",
   "납품 전 화면에는 공개되지 않은 내용이 들어 있습니다. 그래서 HTML과 ZIP의 판정은 이 브라우저 안에서 끝내고, 원본은 이용자가 계정 저장을 켜고 동의했을 때만 서버로 보냅니다. 서버를 부를 필요가 없는 화면은 콘텐츠 보안 정책으로 이 사이트 서버로의 연결을 막았습니다. 방문 분석(Google Analytics)은 동의한 브라우저에서만 불러오고 화면 경로와 브라우저 정보만 보내며, 이를 위해 화면의 보안 정책에 Google Analytics 주소를 허용해 두었습니다.": "Pages before delivery contain unpublished content. So verdicts for HTML and ZIP finish inside this browser, and the original is sent to the server only when the user turns on account saving and consents. Pages that do not need to call the server block connections to this site's server with a content security policy. Visit analytics (Google Analytics) loads only in browsers that consented and sends only page paths and browser information; for this, the pages' security policy allows the Google Analytics addresses.",
   "올린 ZIP을 믿지 않는다": "Uploaded ZIPs are not trusted",

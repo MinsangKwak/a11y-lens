@@ -31,7 +31,7 @@ A11y Lens는 웹 화면의 명암비와 접근성 문제를 찾아 **수정 요�
 | 동영상이 든 문서 검사 | 10.1초 | 0.1초 |
 | 배포 빌드 | 3.4초 | 1.5초 |
 
-**운영 지표.** 방문과 검사 건수는 공개 뒤 석 달 동안 집계해 이 자리에 싣습니다. 아직 실을 숫자가 없습니다.
+**운영 지표.** 방문과 검사 건수는 공개 뒤 석 달 동안 집계해 이 자리에 싣습니다.
 
 ## 할 수 있는 일
 
@@ -92,7 +92,7 @@ node engine-typescript/cli/dist/index.js https://example.com --json report.json
 
 **곽민상** · 웹 접근성과 퍼블리싱에 강점이 있는 프론트엔드 개발자
 
-[포트폴리오](https://kwakminsang.notion.site/overview) · [GitHub](https://github.com/MinsangKwak) · minsangwork0821@gmail.com
+[포트폴리오](https://minsangkwak.com/) · [GitHub](https://github.com/MinsangKwak) · minsangwork0821@gmail.com
 
 ## 문서
 
