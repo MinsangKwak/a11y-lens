@@ -4,6 +4,7 @@
 // 그래서 고친 자리는 건수만 알 수 있고, 남은 자리와 새로 생긴 자리는 이번 결과에서 찾아 보여 준다.
 import { read, write, KEYS } from './store.js';
 import { sha256Hex } from './digest.js';
+import { SCORING } from '../engine/score.js';
 
 const MAX = 20;
 
@@ -42,7 +43,8 @@ const valid = (entry) => entry && typeof entry.at === 'string' && Array.isArray(
   && typeof entry.scope?.contrast === 'boolean' && typeof entry.scope?.axe === 'boolean';
 
 // 이번 검사를 지난 기록과 견주고, 이번 것을 새 기록으로 남긴다.
-// 돌려주는 값: 지난 기록이 있으면 { at, score, fixed, remaining, added, sameScope }, 없으면 null
+// 점수 계산 방식의 판이 다른 기록의 점수는 견주지 않는다(null)
+// 돌려주는 값: 지난 기록이 있으면 { at, score, rescored, fixed, remaining, added, sameScope }, 없으면 null
 export const againstBaseline = async (key, report, score) => {
   const all = read(KEYS.baselines, null);
   const salt = saltOf();
@@ -55,9 +57,9 @@ export const againstBaseline = async (key, report, score) => {
   if (previous) {
     // 검사 범위가 다르면 건수의 뜻이 달라진다. 견주지 않고 그 사실만 알린다
     const sameScope = previous.scope.contrast === report.scope.contrast && previous.scope.axe === report.scope.axe;
-    result = { at: previous.at, score: Number.isInteger(previous.score) ? previous.score : null, sameScope, ...(sameScope ? compareMarks(previous.prints, marks, prints) : { fixed: 0, remaining: [], added: [] }) };
+    result = { at: previous.at, score: Number.isInteger(previous.score) && previous.scoring === SCORING ? previous.score : null, rescored: Number.isInteger(previous.score) && previous.scoring !== SCORING, sameScope, ...(sameScope ? compareMarks(previous.prints, marks, prints) : { fixed: 0, remaining: [], added: [] }) };
   }
-  entries[id] = { at: report.scannedAt, score: Number.isInteger(score) ? score : null, scope: { ...report.scope }, prints: prints.slice(0, 2000) };
+  entries[id] = { at: report.scannedAt, score: Number.isInteger(score) ? score : null, scoring: SCORING, scope: { ...report.scope }, prints: prints.slice(0, 2000) };
   const kept = Object.entries(entries).filter(([, e]) => valid(e)).sort((a, b) => Date.parse(b[1].at) - Date.parse(a[1].at)).slice(0, MAX);
   write(KEYS.baselines, { salt, entries: Object.fromEntries(kept) });
   return result;

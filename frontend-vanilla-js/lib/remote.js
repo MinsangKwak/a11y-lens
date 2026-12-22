@@ -105,6 +105,13 @@ export const fetchNotes = (info) => {
   return notes;
 };
 
+// 재검사 목록의 앞 점수는 판 없이 숫자만 온다. 검사 기록에서 같은 주소의 바로 앞 검사를 찾아 판이 같은지 본다.
+// 기록이 지워져 알 수 없으면 견주지 않는다
+export const sameScoring = (scans, host, path) => {
+  const [now, before] = (Array.isArray(scans) ? scans : []).filter((s) => s.host === host && s.path === path && s.summary);
+  return Boolean(now && before) && now.summary.scoring !== undefined && now.summary.scoring === before.summary.scoring;
+};
+
 // 같은 주소의 앞 검사와 이번 검사의 수치를 견줘 한 줄로 말한다. 앞 기록이 없으면 그렇게 말한다.
 // 서버에는 수치만 있어 어느 자리가 달라졌는지는 알 수 없다 — 자리는 검사 화면의 비교에서 본다
 export const changeText = (before, after) => {
@@ -115,7 +122,9 @@ export const changeText = (before, after) => {
     if (!Number.isInteger(was) || !Number.isInteger(now) || was === now) return;
     parts.push(`${label} ${was} → ${now}`);
   };
-  moved(t('점수'), before.score, after.score);
+  // 계산 방식의 판이 다르면 화면이 그대로여도 점수가 달라진다. 점수는 견주지 않고 그 사실만 적는다
+  if (before.scoring === after.scoring) moved(t('점수'), before.score, after.score);
+  else if (Number.isInteger(before.score) && Number.isInteger(after.score)) parts.push(t('점수 계산 방식이 달라 점수는 비교하지 않음'));
   moved(t('명암비 미달'), before.fail, after.fail);
   moved(t('판단 불가'), before.undeterminable, after.undeterminable);
   moved(t('규칙 위반'), before.issues, after.issues);

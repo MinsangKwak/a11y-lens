@@ -3,7 +3,7 @@
 // 모형에는 선택자 · 규칙 · 측정값만 넣는다. 글귀, 마크업, 입력값, 주소의 질의 문자열은 넣지 않는다.
 import { AXE_RULES } from '../engine/axe.js';
 import { kwcagReport, KWCAG_VERSION } from '../engine/kwcag.js';
-import { scoreOf } from '../engine/score.js';
+import { gradeOf, scoreOf } from '../engine/score.js';
 import { safeLocation } from '../lib/share-shape.js';
 import { t, lang, locale } from '../lib/i18n.js';
 
@@ -48,7 +48,7 @@ export function countsOf(report) {
   const issues = report.axe?.issues.filter((i) => i.verdict === 'fail').length ?? 0;
   const score = scoreOf({
     scanned: report.scope.contrast && report.checks.contrast ? report.scanned : null,
-    fail, undeterminable: undeterminable + (report.axe?.review.length ?? 0),
+    fail, undeterminable, review: report.axe?.review.length ?? 0,
     rules: report.scope.axe && report.checks.axe && report.axe ? report.axe.rules : null,
   });
   // 일부만 검사한 결과에는 점수를 붙이지 않는다. 실패한 쪽을 뺀 평균이 통과처럼 읽힌다
@@ -138,7 +138,8 @@ function comparisonSection(current, changes) {
 }
 
 // 보고서의 모형. 칸은 글자, { code } , 또는 그 둘의 배열(줄바꿈으로 잇는다)이다
-export function reportModel(report, comparison = null) {
+// kept 는 공유 링크를 만들 때 남긴 점수다. 그 뒤에 계산 방식이 바뀌어도 배지와 같은 점수를 보인다
+export function reportModel(report, comparison = null, kept = null) {
   const notes = [];
   if (report.coverage === 'initial-document-only') notes.push(t('초기 문서만 검사했습니다. 실제 화면의 렌더링 결과를 확인해야 합니다.'));
   if (report.fetch?.mode === 'rendered') notes.push(t('클라우드 브라우저에서 렌더링된 화면을 검사했습니다.'));
@@ -149,6 +150,8 @@ export function reportModel(report, comparison = null) {
   if (report.fetch?.scripts && report.fetch.mode !== 'rendered') notes.push(t('대상 문서의 스크립트 {0}개는 실행하지 않았습니다.', { 0: number(report.fetch.scripts) }));
   for (const failure of report.errors || []) notes.push(t('{0} 엔진에서 오류가 발생했습니다. 해당 범위는 다시 검사하세요.', { 0: failure.stage === 'axe' ? t('접근성 규칙') : t('명암비') }));
   const counts = countsOf(report);
+  const older = Number.isInteger(kept) && kept !== counts.score.score;
+  if (older) counts.score = { ...counts.score, score: kept, grade: gradeOf(kept), contrast: null, rules: null };
   const s = counts.score;
   const summary = [];
   if (s.score !== null) {
@@ -156,8 +159,8 @@ export function reportModel(report, comparison = null) {
     const parts = [];
     if (s.contrast !== null) parts.push(t('명암비 통과율 {contrast}%', { contrast: s.contrast }));
     if (s.rules !== null) parts.push(t('위반이 없는 규칙의 비율 {rules}%', { rules: s.rules }));
-    if (s.undeterminable) parts.push(t('점수에 넣지 않은 직접 확인 {undeterminable}건', { undeterminable: s.undeterminable }));
-    summary.push(parts.join(' · ') + '.');
+    if (s.undeterminable) parts.push(older ? t('직접 확인 {0}건', { 0: s.undeterminable }) : t('점수에 넣지 않은 직접 확인 {undeterminable}건', { undeterminable: s.undeterminable }));
+    if (parts.length) summary.push(parts.join(' · ') + '.');
   } else {
     summary.push(t('검사를 모두 마치지 못했거나 측정한 대상이 없어 점수를 매기지 않았습니다.'));
   }

@@ -2,7 +2,7 @@
 // 내 계정. 로그인 상태에 따라 로그인 길 또는 사용량 · 기록 · 삭제를 보여 준다
 import { $, el, copyText, download } from '/lib/dom.js';
 import { addWatch, createKey, deleteAccount, deleteFiles, deleteScans, deleteShares, fetchMe, fetchSource, fileState, history, keys, logout, removeWatches, revokeKey, shares, watches } from '/lib/api.js';
-import { changeText } from '/lib/remote.js';
+import { changeText, sameScoring } from '/lib/remote.js';
 import { sizeText } from '/lib/limits.js';
 import { t, locale } from '/lib/i18n.js';
 
@@ -52,8 +52,12 @@ const resultOf = (s) => {
   return parts.join(' · ');
 };
 
+// 재검사 목록의 앞 점수를 견줄 수 있는지 볼 때도 쓴다
+let pastScans = [];
+
 const loadHistory = async () => {
   const { scans } = await history();
+  pastScans = scans;
   const body = $('history');
   body.replaceChildren();
   for (const [index, scan] of scans.entries()) {
@@ -197,7 +201,8 @@ const loadWatches = async () => {
   $('watch-max').textContent = account?.watches?.max ?? 3;
   simpleRows('watch-rows', 'watch-empty', got.body.watches, (row, w) => {
     const due = !w.last_at || Date.now() - Date.parse(w.last_at) >= every;
-    const moved = Number.isInteger(w.prev_score) && Number.isInteger(w.last_score) ? t(' (앞 검사 {prev_score}점)', { prev_score: w.prev_score }) : '';
+    // 계산 방식이 다른 앞 점수는 나란히 적지 않는다
+    const moved = Number.isInteger(w.prev_score) && Number.isInteger(w.last_score) && sameScoring(pastScans, w.host, w.path) ? t(' (앞 검사 {prev_score}점)', { prev_score: w.prev_score }) : '';
     row.append(el('td', '', w.host + w.path), el('td', 'num', w.last_at ? new Date(w.last_at).toLocaleString(locale) : t('아직 없음')),
       el('td', 'num', Number.isInteger(w.last_score) ? t('{last_score}점{moved}', { last_score: w.last_score, moved }) : t('점수 없음')));
     const state = el('td');

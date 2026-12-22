@@ -25,7 +25,7 @@ const show = async () => {
     $('shared-status').textContent = $('shared-empty-title').textContent;
     return;
   }
-  const model = reportModel(report);
+  const model = reportModel(report, null, got.body.score);
   $('shared-source').textContent = model.source;
   $('shared-date').textContent = model.date;
   $('shared-state').textContent = model.status;

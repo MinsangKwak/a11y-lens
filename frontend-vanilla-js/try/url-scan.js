@@ -4,10 +4,11 @@
 import { $, el, askInDialog } from '/lib/dom.js';
 import { readSession, writeSession, SESSION_KEYS } from '/lib/store.js';
 import { watchUrlLogin } from './url-login.js';
-import { agree, fetchMe, fetchPage, fetchStyle, finishScan, readSitemap, rememberStatus, watches } from '/lib/api.js';
+import { agree, fetchMe, fetchPage, fetchStyle, finishScan, history, readSitemap, rememberStatus, watches } from '/lib/api.js';
 import { countsOf } from './report-export.js';
-import { decode, failureText, sniffCharset } from '/lib/remote.js';
+import { decode, failureText, sameScoring, sniffCharset } from '/lib/remote.js';
 import { sha256Hex } from '/lib/digest.js';
+import { SCORING } from '/engine/score.js';
 import { t, locale } from '/lib/i18n.js';
 
 const MAX_STYLES = 12;
@@ -173,19 +174,23 @@ const scan = async (signal, given) => {
   const counts = countsOf(report);
   finishScan(scanId, {
     score: counts.score.score,
+    scoring: SCORING,
     scanned: report.scanned,
     fail: counts.fail,
     undeterminable: counts.undeterminable,
     issues: counts.issues,
     stylesFound: info.stylesFound,
     stylesApplied: info.stylesApplied,
-  }).then((saved) => {
+  }).then(async (saved) => {
+    // 지난 점수의 계산 방식은 검사 기록에만 있다. 목록에 있는 주소일 때만 읽는다
+    const past = Number.isInteger(saved.watch?.previous) ? await history().catch(() => null) : null;
     if (signal.aborted || $('step-result').hidden || $('status').textContent !== t('{source} 검사를 마쳤습니다.', { source })) return;
     if (!saved.ok) $('work-save-note').textContent = t('검사는 마쳤지만 결과 수치를 계정에 저장하지 못했습니다.');
     // 재검사 목록의 주소였으면 지난 점수와 견줘 알린다
     const w = saved.watch;
     if (w && Number.isInteger(w.previous) && Number.isInteger(w.score)) {
-      $('work-save-note').textContent = w.score < w.previous ? t('재검사 목록의 주소입니다. 점수가 {previous}점에서 {score}점으로 내려갔습니다. 새로 생긴 자리를 확인하세요.', { previous: w.previous, score: w.score })
+      $('work-save-note').textContent = !sameScoring(past?.scans, finalUrl.hostname, finalUrl.pathname.slice(0, 500)) ? t('재검사 목록의 주소입니다. 이번 점수는 {score}점입니다. 지난 점수와 계산 방식이 같은지 확인되지 않아 비교하지 않습니다.', { score: w.score })
+        : w.score < w.previous ? t('재검사 목록의 주소입니다. 점수가 {previous}점에서 {score}점으로 내려갔습니다. 새로 생긴 자리를 확인하세요.', { previous: w.previous, score: w.score })
         : t('재검사 목록의 주소입니다. 지난 점수 {previous}점, 이번 점수 {score}점입니다.', { previous: w.previous, score: w.score });
     }
   });

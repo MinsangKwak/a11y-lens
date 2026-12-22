@@ -10,7 +10,7 @@ export type { Suggestion } from './suggest.js';
 export { AA, VISIBLE_ONLY } from './thresholds.js';
 export { KWCAG_ITEMS, KWCAG_OUTSIDE, KWCAG_VERSION, kwcagReport } from './kwcag.js';
 export type { KwcagItem, KwcagRow, KwcagReport, KwcagState, KwcagInput } from './kwcag.js';
-export { scoreOf, gradeOf, SCORE_GOOD, SCORE_FAIR } from './score.js';
+export { scoreOf, gradeOf, SCORING, SCORE_GOOD, SCORE_FAIR } from './score.js';
 export type { Score, ScoreInput } from './score.js';
 export { fixExample, FIX_RULES } from './fixes.js';
 export type { FixExample } from './fixes.js';

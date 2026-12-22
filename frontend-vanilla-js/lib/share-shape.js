@@ -88,7 +88,7 @@ export const slimReport = (raw) => {
   };
   if (raw.axe && typeof raw.axe === 'object') {
     slim.axe = {
-      rules: { tested: int(raw.axe.rules?.tested, 1000), passed: int(raw.axe.rules?.passed, 1000), violated: int(raw.axe.rules?.violated, 1000) },
+      rules: { tested: int(raw.axe.rules?.tested, 1000), passed: int(raw.axe.rules?.passed, 1000), violated: int(raw.axe.rules?.violated, 1000), undecided: int(raw.axe.rules?.undecided, 1000) },
       issues: issuesOf(raw.axe.issues),
       review: issuesOf(raw.axe.review),
     };
