@@ -260,12 +260,14 @@ html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='
 
 /* 탭으로 나눈 화면. 고르지 않은 갈래는 가린다 */
 .view-off { display: none !important; }
-.view-tabs { margin-block: 0 var(--space-6); border-bottom: 1px solid var(--color-border); }
+.view-tabs { margin-block: var(--space-6) var(--space-6); border-bottom: 1px solid var(--color-border); }
 .view-tabs[hidden] { display: none; }
 /* 탭 옆에 늘 보여야 하는 버튼(로그아웃)을 둘 때는 줄로 묶는다 */
-.view-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-block: 0 var(--space-6); border-bottom: 1px solid var(--color-border); }
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-block: var(--space-6) var(--space-6); border-bottom: 1px solid var(--color-border); }
 .view-bar[hidden] { display: none; }
 .view-bar > .view-tabs { margin: 0; border: 0; }
+/* 탭 안 구역의 제목과 바로 아래 글 사이는 면의 줄 간격만 둔다 */
+[data-view] > h2 { margin-bottom: 0; }
 .view-bar > .kms-btn { margin-block-end: var(--space-2); }
 .admin-pair:has(> .view-off) { grid-template-columns: minmax(0, 1fr); }
 
@@ -282,10 +284,10 @@ body .kms-toc__link { min-height: var(--tap); }
   body .kms-btn { white-space: normal; padding-block: var(--space-2); }
 }
 
-/* 빈 상태 안내. 제목, 설명, 버튼을 같은 시작선에 두고 안쪽 여백을 패널과 맞춘다 */
+/* 빈 상태 안내. 제목과 설명은 같은 시작선에 두고 버튼은 다른 화면처럼 오른쪽에 둔다. 안쪽 여백은 패널과 맞춘다 */
 .kms-panel.kms-panel--sunken.empty-state { gap: var(--space-2); padding: var(--space-6); border-block-color: transparent; }
 .kms-panel.empty-state > :is(h2, h3, p) { margin: 0; }
-.kms-panel.empty-state > .row-actions { justify-content: flex-start; margin: var(--space-2) 0 0; }
+.kms-panel.empty-state > .row-actions { justify-content: flex-end; margin: var(--space-2) 0 0; }
 .kms-panel.empty-state > .row-actions > a:not(.kms-btn) { display: inline-flex; align-items: center; min-height: var(--tap); }
 :where(#board-empty, #work-empty).empty-state { margin-block-start: var(--space-4); }
 section.kms-panel:has(> :is(#board-empty, #work-empty)) > details.tool-details { max-width: none; }

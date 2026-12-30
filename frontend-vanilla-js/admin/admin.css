@@ -23,7 +23,7 @@
 .admin-weeks { min-width: 44rem; }
 /* 표 머리의 숨긴 글자가 가로 넘김 영역 밖으로 문서 폭을 늘리지 않게 기준을 이 영역에 둔다 */
 #board .kms-table-wrap { position: relative; }
-.admin-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 4rem); }
+.admin-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }
 #board section { padding-block: clamp(1.5rem, 3vw, 2.5rem); }
 #board > * { min-width: 0; }
 @media (max-width: 48rem) {
