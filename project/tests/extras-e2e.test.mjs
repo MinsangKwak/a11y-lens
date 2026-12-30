@@ -349,7 +349,7 @@ test('공유 링크: 동의를 거절하면 만들지 않고, 만든 링크는 �
   assert.deepEqual(guest.errors, []);
 
   // 내 계정에서 지우면 그 주소는 더 열리지 않는다
-  await page.goto(on.base + '/account/');
+  await page.goto(on.base + '/account/?tab=shares');
   await page.waitForSelector('#share-rows tr');
   assert.match(await page.locator('#share-rows tr').first().innerText(), /site\.example\.com\/\s+\d+점/);
   await page.locator('#share-rows button').first().click();
@@ -365,6 +365,11 @@ test('공유 링크: 동의를 거절하면 만들지 않고, 만든 링크는 �
 
 test('내 계정: API 키는 만들 때만 보이고 끄면 거절되며, 기록에서 재검사 목록에 넣고 다시 검사하면 지난 점수와 견준다', async () => {
   const { context, page, errors } = await signIn();
+  // 사용량 탭에서 시작하고 API 키는 그 탭을 골라야 보인다
+  assert.equal(await page.locator('#account-tabs [data-show="usage"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#api-keys').isVisible(), false);
+  await page.click('#account-tabs [data-show="keys"]');
+  assert.equal(new URL(page.url()).searchParams.get('tab'), 'keys');
   await page.waitForSelector('#api-keys:not([hidden])');
   await page.click('#key-form button[type="submit"]');
   assert.match(await page.locator('#key-status').innerText(), /키 이름을 적어 주세요/);
@@ -387,11 +392,12 @@ test('내 계정: API 키는 만들 때만 보이고 끄면 거절되며, 기록
 
   // 재검사 목록
   await scanUrl(page, 'https://site.example.com/');
-  await page.goto(on.base + '/account/');
+  await page.goto(on.base + '/account/?tab=records');
   await page.waitForSelector('#history tr');
   // 앞 시험이 같은 계정으로 같은 주소를 검사해 두었다. 같은 화면이라 수치가 같다
   assert.match(await page.locator('#history tr').first().innerText(), /달라진 수치 없음/);
   await page.locator('#history tr').first().getByRole('button', { name: /재검사 목록에 추가/ }).click();
+  await page.click('#account-tabs [data-show="shares"]');
   await page.waitForSelector('#watch-rows tr');
   assert.match(await page.locator('#watch-rows tr').first().innerText(), /site\.example\.com\/.*\d+점/s);
   // 화면 색을 고쳐 점수가 달라진 뒤 다시 검사한다
@@ -402,7 +408,7 @@ test('내 계정: API 키는 만들 때만 보이고 끄면 거절되며, 기록
   // 같은 주소를 이 브라우저에서 두 번 검사했으므로 지난 검사와도 견준다
   await page.waitForSelector('#baseline:not([hidden])');
   assert.match(await page.locator('#baseline').innerText(), /고친|해결|사라/);
-  await page.goto(on.base + '/account/');
+  await page.goto(on.base + '/account/?tab=records');
   await page.waitForSelector('#history tr');
   assert.match(await page.locator('#history tr').first().innerText(), /점수 \d+ → 100 · 명암비 미달 1 → 0/);
   world.pages.set('https://site.example.com/', pageOf('첫 화면', '#999'));

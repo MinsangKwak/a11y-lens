@@ -7,9 +7,12 @@
   --lens-width: min(91%, var(--lens-max));
   --masthead-h: 4.875rem;
   --header-h: var(--masthead-h);
-  /* 제목(h1)은 명조, 나머지는 고딕이다. 한글 글꼴이 없는 기기에서는 함께 싣는 글꼴로 그린다 */
-  --font-sans: 'Noto Sans KR', 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Lens Korean UI', sans-serif;
-  --font-serif: 'Lens Myeongjo', 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, 'Nanum Myeongjo', Batang, serif;
+  /* 글자는 모두 명조(Noto Serif KR)다. 본문 400, 제목과 버튼 700. 코드와 수치도 같은 글꼴로 쓰고 수치는 폭이 같은 숫자로 맞춘다 */
+  --lens-type: 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, Batang, serif;
+  --font-sans: var(--lens-type);
+  --font-serif: var(--lens-type);
+  --font-mono: var(--lens-type);
+  --text-note: .9375rem;
   /* 제목 크기. 홈의 큰 제목 61px, 화면 제목 44px, 구역 제목 23px, 작은 제목 19px. 좁은 화면은 36 · 31 · 20 · 17px */
   --text-display: 3.8125rem;
   --text-h1: 2.75rem;
@@ -110,7 +113,7 @@ body {
   margin: 0;
   background-color: var(--color-bg);
   color: var(--color-text);
-  font: 400 var(--text-base)/1.62 var(--font-sans);
+  font: 400 var(--text-base)/1.72 var(--font-sans);
   word-break: keep-all;
   overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
@@ -253,4 +256,44 @@ html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='
 }
 @media (max-width: 22.1875rem) {
   :root { --lens-width: calc(100% - 2 * var(--gutter-tight)); }
+}
+
+/* 탭으로 나눈 화면. 고르지 않은 갈래는 가린다 */
+.view-off { display: none !important; }
+.view-tabs { margin-block: var(--space-6) var(--space-6); border-bottom: 1px solid var(--color-border); }
+.view-tabs[hidden] { display: none; }
+/* 탭 옆에 늘 보여야 하는 버튼(로그아웃)을 둘 때는 줄로 묶는다 */
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-block: var(--space-6) var(--space-6); border-bottom: 1px solid var(--color-border); }
+.view-bar[hidden] { display: none; }
+.view-bar > .view-tabs { margin: 0; border: 0; }
+/* 탭 안 구역의 제목과 바로 아래 글 사이는 면의 줄 간격만 둔다 */
+[data-view] > h2 { margin-bottom: 0; }
+.view-bar > .kms-btn { margin-block-end: var(--space-2); }
+.admin-pair:has(> .view-off) { grid-template-columns: minmax(0, 1fr); }
+
+/* 명조 글꼴에 맞춘 줄 간격과 굵기 */
+body :is(button, input, textarea, select, option, label, summary, table, code, pre, kbd, samp, .kms-btn, .kms-input, .kms-brand) { font-family: var(--lens-type); }
+body :is(button, input, textarea, select, .kms-btn) { line-height: 1.5; }
+body :is(button, .kms-btn, .kms-accordion__trigger) { font-weight: 700; }
+body :is(td, th, code, pre, time, .status) { font-variant-numeric: tabular-nums; }
+body :is(.empty-state p, .status, .hint, .note-count) { font-size: var(--text-note); line-height: 1.75; }
+body .masthead-brand { letter-spacing: -.045em; font-weight: 700; }
+body .kms-toc__link { min-height: var(--tap); }
+@media (max-width: 48rem) {
+  body .tool-heading .lead { font-size: var(--text-base); }
+  body .kms-btn { white-space: normal; padding-block: var(--space-2); }
+}
+
+/* 빈 상태 안내. 제목과 설명은 같은 시작선에 두고 버튼은 다른 화면처럼 오른쪽에 둔다. 안쪽 여백은 패널과 맞춘다 */
+.kms-panel.kms-panel--sunken.empty-state { gap: var(--space-2); padding: var(--space-6); border-block-color: transparent; }
+.kms-panel.empty-state > :is(h2, h3, p) { margin: 0; }
+.kms-panel.empty-state > .row-actions { justify-content: flex-end; margin: var(--space-2) 0 0; }
+.kms-panel.empty-state > .row-actions > a:not(.kms-btn) { display: inline-flex; align-items: center; min-height: var(--tap); }
+:where(#board-empty, #work-empty).empty-state { margin-block-start: var(--space-4); }
+section.kms-panel:has(> :is(#board-empty, #work-empty)) > details.tool-details { max-width: none; }
+section.kms-panel:has(> :is(#board-empty, #work-empty)) > details.tool-details[open] > p { max-width: min(52rem, 100% - 2 * var(--space-4)); }
+.kms-table-wrap:has(> .board-table[hidden]) { display: none; }
+@media (max-width: 48rem) {
+  .kms-panel.kms-panel--sunken.empty-state, #note-empty.kms-panel.empty-state, section.kms-panel:has(> :is(#board-empty, #work-empty)) { padding: var(--space-4); }
+  .kms-panel.empty-state > .row-actions > .kms-btn { width: 100%; white-space: normal; overflow-wrap: anywhere; }
 }

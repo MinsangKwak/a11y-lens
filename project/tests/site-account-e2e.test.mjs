@@ -190,7 +190,7 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   assert.match(await (await usage(page)).innerText(), /오늘 남은 주소 검사 4회 \/ 5회/);
 
   // 서버에 남은 것은 호스트 · 경로 · 수치뿐이다
-  await page.goto(on.base + '/account/');
+  await page.goto(on.base + '/account/?tab=records');
   await page.waitForSelector('#history tr');
   const row = await page.locator('#history tr').first().innerText();
   assert.match(row, /site\.example\.com\/notice/);
@@ -291,7 +291,7 @@ test('파일 저장: 켜지 않거나 동의하지 않으면 서버로 가지 �
   assert.equal(JSON.stringify(file.summary).includes('흐린 저장'), false, '요약에는 수치만 있다');
 
   // 내 계정에서 보고, 받은 원본이 넣은 것과 같고, 지우면 원본도 사라진다
-  await page.goto(on.base + '/account/');
+  await page.goto(on.base + '/account/?tab=records');
   await page.waitForSelector('#files tr');
   assert.match(await page.locator('#files tr').first().innerText(), /명암비 미달 1[\s\S]*내려받기/);
   assert.notEqual(await page.locator('#m-storage').innerText(), '–');
@@ -400,17 +400,27 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   assert.equal(await page.locator('#summary dt').count(), 5);
   assert.equal(await page.locator('#kept dt').count(), 4);
   assert.equal(await page.locator('#job-alert').isHidden(), true);
+  // 오늘 탭 밖의 표는 그 탭을 골라야 보인다
+  assert.equal(await page.locator('#weeks').isVisible(), false);
+  await page.click('#admin-tabs [data-show="visits"]');
+  assert.equal(await page.locator('#admin-tabs [data-show="visits"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(new URL(page.url()).searchParams.get('tab'), 'visits');
+  assert.equal(await page.locator('#today').isVisible(), false);
   assert.equal(await page.locator('#weeks tr').count(), 2);
   // 이 서버는 시행일을 두지 않아 방문자를 세지 않는다. 방문자 칸은 0 이다
   assert.match(await page.locator('#weeks tr').first().innerText(), /11\. 30\. 주\s+0\s+1\s+2\s/);
   assert.equal(await page.locator('#visitors dt').count(), 8);
   assert.match(await page.locator('#visitors-note').innerText(), /방문자는 2026-11-30부터 셉니다/);
+  await page.click('#admin-tabs [data-show="robots"]');
   assert.match(await page.locator('#bots').innerText(), /로봇이 온 기록이 없습니다/);
+  await page.click('#admin-tabs [data-show="features"]');
   assert.match(await page.locator('#providers').innerText(), /github\s+\d/);
   assert.equal(await page.locator('#features tr').count(), 5);
+  await page.click('#admin-tabs [data-show="sources"]');
   const sources = await page.locator('#sources').innerText();
   assert.match(sources, /from=resume\s+1/);
   assert.match(await page.locator('#paths').innerText(), /\/about\/\s+1/);
+  await page.click('#admin-tabs [data-show="jobs"]');
   assert.match(await page.locator('#jobs').innerText(), /web-retention\s+성공/);
   // 운영 화면 자신은 세지 않는다. 사이트 안 이동은 유입에서 빠진다
   assert.equal(world.visits.some((visit) => visit.path === '/admin/'), false);
@@ -431,7 +441,7 @@ test('만든 사람: 이름 없이 GitHub 주소만 만든 방식과 푸터에 �
       const { page, errors } = await open(base, path);
       assert.equal(await page.locator(`.site-footer a[href="${author.github}"]`).count(), 1);
       // 틀린 부분을 알릴 문의 링크는 화면마다 푸터에 있다
-      assert.equal(await page.locator(`.site-footer-report a[href="mailto:${author.email}"]`).count(), 1);
+      assert.equal(await page.locator(`.site-footer a.lens_footer__report[href="mailto:${author.email}"]`).count(), 1);
       // 이름은 화면 글자에도, 검색 엔진용 자료에도 싣지 않는다
       assert.equal((await page.content()).includes(author.name), false);
       assert.equal(/\{[a-z]+\}|<!-- @/.test(await page.content()), false);
