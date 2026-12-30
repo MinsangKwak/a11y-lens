@@ -39,14 +39,29 @@
       </div>
 
       <section class="kms-panel" id="signed-out" aria-labelledby="login-title" hidden>
-        <h2 id="login-title">로그인 방법 선택</h2>
-        <div class="account-box">
-          <p id="providers"></p>
-          <p class="dim">로그인하면 이용약관과 개인정보 처리방침에 동의하게 됩니다.</p>
-          <ul class="account-terms">
-            <li><a href="/terms/">이용약관</a></li>
-            <li><a href="/privacy/">개인정보 처리방침</a></li>
+        <div class="signin">
+          <div class="signin-pick">
+            <h2 id="login-title">로그인 방법 선택</h2>
+            <p class="signin-lead">쓰던 계정으로 바로 시작합니다. 비밀번호를 따로 만들지 않습니다.</p>
+            <p id="providers"></p>
+          </div>
+          <div class="signin-gain">
+            <h3>로그인하면 할 수 있는 일</h3>
+            <ul>
+              <li><strong>사이트 주소 검사</strong><span>공개 페이지의 주소를 넣어 검사합니다.</span></li>
+              <li><strong>ZIP 파일 검사</strong><span>여러 화면을 한 번에 검사합니다.</span></li>
+              <li><strong>기록 저장과 공유</strong><span>검사 기록을 계정에 저장하고 공유 링크를 만듭니다.</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="signin-terms">
+          <p>로그인하면 이용약관과 개인정보 처리방침에 동의하게 됩니다.</p>
+          <ul>
+            <li><a href="/terms/"><strong>이용약관</strong><span>가입 조건과 서비스 이용 규칙</span><b aria-hidden="true">→</b></a></li>
+            <li><a href="/privacy/"><strong>개인정보 처리방침</strong><span>수집하는 정보와 보관 기간, 삭제 방법</span><b aria-hidden="true">→</b></a></li>
           </ul>
+        </div>
+        <div class="signin-more">
           <details class="kms-accordion__item tool-details">
             <summary class="kms-accordion__trigger"><span>로그인 정보와 검사 기록 보관 기간</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
             <ul class="plain">

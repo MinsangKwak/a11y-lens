@@ -1616,5 +1616,16 @@
   "메뉴, 버튼, 안내문과 검사 규칙 이름을 높임말로 통일하고 같은 상태는 어디서나 같은 이름으로 적습니다. 예를 들어 ‘바탕색’은 ‘배경색’, ‘위치 재확인’은 ‘요소 위치 확인 필요’, ‘재검사 판정’은 ‘재검사 결과’로 바꿨습니다. 검사 규칙과 점수 계산은 달라지지 않았습니다.": "Menus, buttons, notes and rule names in the Korean interface now use one polite style, and the same state has the same name everywhere. Several Korean labels were renamed to match. The rules and the score calculation did not change.",
   "홈의 첫 버튼을 ‘내 화면 검사하기’로 바꿨습니다.": "The first button on the home page is now Scan my screen.",
   "홈은 ‘내 화면 검사하기’를 주 버튼으로 먼저 두고 예제 결과는 보조 버튼으로 둡니다. 좁은 화면에서는 버튼 바로 아래에 검사할 자료 선택이 오고 명암비 실험실은 그 뒤에 놓입니다.": "The home page puts Scan my screen first as the primary button and the sample result second. On narrow screens the source choices come right under the buttons and the contrast lab follows.",
-  "키보드 항목을 점검하기 전에 <a href=\"/accessibility/#tab\">웹 접근성 실습실에서 키보드 탐색 실습하기</a>": "Before checking the keyboard items, <a href=\"/accessibility/#tab\">practice keyboard navigation in the accessibility lab</a>"
+  "키보드 항목을 점검하기 전에 <a href=\"/accessibility/#tab\">웹 접근성 실습실에서 키보드 탐색 실습하기</a>": "Before checking the keyboard items, <a href=\"/accessibility/#tab\">practice keyboard navigation in the accessibility lab</a>",
+  "쓰던 계정으로 바로 시작합니다. 비밀번호를 따로 만들지 않습니다.": "Start right away with an account you already use. There is no separate password to create.",
+  "로그인하면 할 수 있는 일": "What signing in lets you do",
+  "사이트 주소 검사": "Site address scan",
+  "공개 페이지의 주소를 넣어 검사합니다.": "Scan a public page by entering its address.",
+  "여러 화면을 한 번에 검사합니다.": "Scan several screens at once.",
+  "기록 저장과 공유": "Saved records and sharing",
+  "검사 기록을 계정에 저장하고 공유 링크를 만듭니다.": "Save scan records to your account and make share links.",
+  "가입 조건과 서비스 이용 규칙": "Sign-up conditions and rules for using the service",
+  "수집하는 정보와 보관 기간, 삭제 방법": "What is collected, how long it is kept, and how to delete it",
+  "좁은 화면의 메뉴가 화면 전체를 덮고, 목록 화면의 항목을 카드로 나눴습니다.": "On narrow screens the menu now covers the whole screen, and list screens split their items into cards.",
+  "좁은 화면에서 메뉴를 펼치면 본문을 밀어 내리지 않고 화면 전체를 덮습니다. 예제로 둘러보기와 최근 작업의 항목은 각각 카드로 나누고, 명암비 계산의 색상 입력에는 바탕 면을 넣었습니다. 내 계정의 로그인 화면은 로그인 방법과 로그인하면 할 수 있는 일을 나란히 두고 약관 링크를 카드로 바꿨습니다.": "On narrow screens, opening the menu covers the whole screen instead of pushing the page down. Items in Explore with Examples and Recent Work are split into separate cards, and the colour inputs in the contrast calculator sit on a tinted surface. The sign-in screen in My Account places the sign-in methods beside what signing in lets you do, and the terms links are now cards."
 }

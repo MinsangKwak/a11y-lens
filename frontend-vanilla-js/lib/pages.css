@@ -23,7 +23,9 @@
 .board-table .kms-btn { white-space: nowrap; }
 .board-table[hidden] { display: none; }
 .demo-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.demo-list li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-6); align-items: center; }
+.demo-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3) var(--space-6); align-items: center; padding: var(--space-4) var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-box); background: var(--color-surface); }
+.demo-list li:first-child { border-color: var(--color-brand); }
+.demo-list .kms-btn { min-width: 13rem; margin: 0; justify-content: center; }
 .demo-list h3 { margin: 0 0 var(--space-1); font-size: var(--text-base); }
 .demo-list p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 /* 업데이트 노트. 위에 보기 전환과 조건, 아래에 달(또는 분야)마다 배포일을 새 것부터 적는다 */

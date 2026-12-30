@@ -223,9 +223,10 @@ html { scrollbar-gutter: stable; }
   .masthead .masthead-account { order: 2; }
   .masthead-account .account-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .masthead-account > summary { justify-content: center; width: var(--tap); padding: 0; }
-  /* 메뉴를 펼치면 막대 아래로 메뉴, 언어, 화면 설정이 차례로 내려온다. 닫혀 있을 때는 한 줄만 남는다 */
-  .masthead-nav { order: 4; display: block; width: 100%; margin: 0; padding-bottom: var(--space-2); border-top: 1px solid var(--color-border); }
-  .masthead .lang-switch { order: 5; width: 100%; padding-bottom: var(--space-3); }
+  /* 메뉴를 펼치면 막대 아래 화면 전체를 메뉴가 덮는다. 본문 위에 뜨므로 본문 자리는 그대로이고, 펼친 동안 본문은 구르지 않는다 */
+  .masthead-nav { position: fixed; inset: var(--masthead-h) 0 0; display: block; width: auto; margin: 0; padding: 0 var(--gutter) calc(var(--tap) + var(--space-8)); overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--color-border); background: var(--color-surface); }
+  .masthead .lang-switch { position: fixed; inset: auto 0 0; width: auto; padding: var(--space-2) var(--gutter); border-top: 1px solid var(--color-border); background: var(--color-surface); }
+  html:has(.masthead-menu[open]) { overflow: hidden; }
   .masthead-menu:not([open]) + .masthead-nav:not(:focus-within), .masthead-menu:not([open]) ~ .lang-switch { display: none; }
   .masthead-links { display: block; padding-top: var(--space-2); }
   .masthead-links > li, .masthead-group { display: block; }

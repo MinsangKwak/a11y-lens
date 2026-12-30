@@ -554,7 +554,10 @@ test('모바일 메뉴: 열기와 Esc 닫기, 화면 효과 끄기와 시스템 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => document.querySelector('.masthead-menu').open);
   assert.equal(await firstLink.evaluate((node) => node === document.activeElement), true);
-  await page.locator('h1').click();
+  // 펼친 메뉴는 화면 전체를 덮고 본문은 구르지 않는다. 닫기는 메뉴 버튼으로 한다
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden');
+  assert.equal(await page.locator('#site-nav').evaluate((node) => Math.round(node.getBoundingClientRect().bottom) === innerHeight), true);
+  await page.click('#menu-toggle');
   assert.equal(await page.locator('#site-nav').isHidden(), true);
   await page.click('#motion-toggle');
   assert.equal(await page.locator('html').getAttribute('data-motion'), 'off');
