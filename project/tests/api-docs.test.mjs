@@ -166,11 +166,11 @@ test('화면은 문서의 모든 길을 한 번씩, 겹치지 않는 id 로 싣�
 test('켠 빌드에만 API 문서 화면이 있고, 채우지 못한 자리표시가 남지 않는다', async () => {
   const on = await read('dist/site-account/developers/index.html');
   assert.equal(/<!-- @/.test(on), false);
-  assert.ok(on.includes(`문서 판 ${spec.info.version}`));
+  assert.ok(on.includes(`문서 버전 ${spec.info.version}`));
   for (const { path, method } of operations) assert.ok(on.includes(`id="${slug(method, path)}"`), `${method} ${path}`);
   await assert.rejects(read('dist/site/developers/index.html'));
   await assert.rejects(read('dist/site/developers/openapi.json'));
-  // 만든 방식 화면은 두 빌드 모두에 있고, 끈 빌드는 서버 이야기를 하지 않는다
+  // 서비스 설계와 한계 화면은 두 빌드 모두에 있고, 끈 빌드는 서버 이야기를 하지 않는다
   const about = await read('dist/site/about/index.html');
   assert.equal(/<!-- @/.test(about), false);
   assert.equal(/Supabase|\/developers\/|\/pricing\//.test(about), false);

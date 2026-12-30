@@ -4,7 +4,7 @@ import { t } from '../lib/i18n.js';
 // minimum 은 한 변의 최소 CSS px 이다. 24(WCAG 2.2 AA 2.5.8)가 기본이고, 터치 화면 점검은 44(WCAG 2.5.5)를 넘긴다
 export function collectSmallTargets(doc, minimum) {
   const min = minimum === 44 ? 44 : 24;
-  const section = { title: min === 44 ? t('44px 보다 작은 터치 대상 후보') : t('작은 조작 대상 후보'), total: 0, items: [] };
+  const section = { title: min === 44 ? t('44px 미만 터치 영역 후보') : t('작은 조작 대상 후보'), total: 0, items: [] };
   const win = doc.defaultView;
   if (!win || !doc.body) return section;
   const roles = new Set(['button', 'link', 'tab', 'checkbox', 'radio', 'switch', 'option', 'combobox', 'listbox', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'treeitem']);

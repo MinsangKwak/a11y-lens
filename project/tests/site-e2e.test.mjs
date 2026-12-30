@@ -62,12 +62,12 @@ test('검사 흐름: 범위 → 대상 → 결과 순서로 열리고, 수정본
   await runSample(page, 'after');
   const counts = await page.locator('#compare-counts').innerText();
   assert.match(counts, /추가 수정 1/);
-  assert.match(counts, /위치 재확인 1/);
+  assert.match(counts, /요소 위치 확인 필요 1/);
   assert.match(counts, /신규 발견 0/);
   assert.match(counts, /미달 해소 [1-9]/);
   const list = await page.locator('#compare-list').innerText();
   assert.match(list, /2\.85 : 1 → 3\.45 : 1/, '덜 고친 자리는 변화량과 함께 남는다');
-  assert.match(list, /잴 수 없음 → 6\.7 : 1/, '고친 자리는 수정본의 실측값을 보여 준다');
+  assert.match(list, /측정 불가 → 6\.7 : 1/, '고친 자리는 수정본의 실측값을 보여 준다');
   assert.equal(await page.locator('#step-next a[href="/first-click/"]').count(), 1, '결과 뒤에 이어서 쓸 도구가 있다');
   assert.deepEqual(errors, []);
   await page.close();
@@ -175,7 +175,7 @@ test('검사 흐름: 주소 칸은 준비 중이라고 말하고 검사 버튼�
   await page.close();
 });
 
-test('첫클릭: 목표 안과 밖을 한 번씩 고르면 2회 · 1회 · 50%', async () => {
+test('첫 클릭: 목표 안과 밖을 한 번씩 고르면 2회 · 1회 · 50%', async () => {
   const { page, errors } = await open('/first-click/');
   // 단계가 바뀌면 화면 위의 입력 칸이 사라져 화면 위치가 달라진다. 누를 때마다 다시 잰다
   const at = async (x, y) => {
@@ -212,7 +212,7 @@ test('첫클릭: 목표 안과 밖을 한 번씩 고르면 2회 · 1회 · 50%',
   await page.close();
 });
 
-test('안내: 기록을 지우면 첫클릭 집계가 비워진다', async () => {
+test('안내: 기록을 지우면 첫 클릭 집계가 비워진다', async () => {
   const { page, errors } = await open('/first-click/');
   await page.click('#start');
   await page.locator('#screen').click();
@@ -327,10 +327,86 @@ test('첫 화면: 잣대를 한 단계 옅게 옮기면 본문 기준에서 미�
   await page.close();
 });
 
+test('포커스 표시: 처음에는 꺼져 있고, 켠 뒤 Tab 으로 옮긴 한 곳에만 선을 더 그리며, 마우스를 누르거나 끄면 지운다', async () => {
+  const { page, errors } = await open('/board/');
+  const toggle = page.locator('.masthead-trace');
+  const traced = () => page.locator('[data-traced]').count();
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+  assert.match(await toggle.innerText(), /포커스 표시\s*꺼짐/);
+  await page.keyboard.press('Tab');
+  assert.equal(await traced(), 0, '꺼져 있으면 Tab 으로 옮겨도 더 그리지 않는다');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+  assert.match(await toggle.innerText(), /포커스 표시\s*켜짐/);
+  assert.equal(await traced(), 0, '켠 것만으로는 그리지 않는다');
+  await page.keyboard.press('Tab');
+  assert.equal(await traced(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-traced')), true, '실제로 초점을 받은 요소에 그린다');
+  const first = await page.evaluate(() => document.activeElement.outerHTML);
+  await page.keyboard.press('Tab');
+  assert.equal(await traced(), 1, '표시는 늘 한 곳이다');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.outerHTML), first, 'Tab 순서는 그대로다');
+  assert.equal(await traced(), 1);
+  await page.mouse.click(5, 400);
+  assert.equal(await traced(), 0, '마우스를 누르면 지운다');
+  await page.keyboard.press('Tab');
+  assert.equal(await traced(), 1, '켜 둔 채로 다시 Tab 을 누르면 다시 그린다');
+  await page.locator('.masthead-trace').click();
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+  assert.equal(await traced(), 0);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('웹 접근성 실습실: 펼침 · 입력 오류 · 상태 알림을 조작하면 화면과 속성이 함께 바뀐다', async () => {
+  const { page, errors } = await open('/accessibility/');
+  assert.equal(await page.locator('h1').innerText(), '웹 접근성 실습실');
+  // 포커스 표시 버튼은 머리의 버튼과 같은 상태를 쓴다
+  await page.locator('#tab [data-trace]').click();
+  assert.equal(await page.locator('.masthead-trace').getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('#tab-code').innerText(), /aria-pressed="true"/);
+  await page.locator('#tab [data-trace]').click();
+  // 닫힌 내용은 보이지 않고 Tab 순서에도 없다
+  const reveal = page.locator('#dis-button');
+  assert.equal(await page.locator('#dis-panel').isVisible(), false);
+  await reveal.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await reveal.getAttribute('aria-expanded'), 'true');
+  assert.equal(await reveal.getAttribute('aria-controls'), 'dis-panel');
+  assert.equal(await page.locator('#dis-panel').isVisible(), true);
+  await page.keyboard.press('Space');
+  assert.equal(await reveal.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#dis-panel').isVisible(), false);
+  // 빈 값이면 입력란과 오류 문구를 잇고 초점을 입력란에 둔다
+  await page.locator('#form-try button[type="submit"]').click();
+  const field = page.locator('#form-name');
+  assert.equal(await field.getAttribute('aria-invalid'), 'true');
+  assert.equal(await field.getAttribute('aria-describedby'), 'form-error');
+  assert.equal(await page.locator('#form-error').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'form-name');
+  await field.fill('12월 보고서');
+  await page.locator('#form-try button[type="submit"]').click();
+  assert.equal(await field.getAttribute('aria-invalid'), null);
+  assert.equal(await field.getAttribute('aria-describedby'), null);
+  assert.equal(await page.locator('#form-error').isVisible(), false);
+  // 알림은 미리 둔 영역의 글만 바꾸고 초점은 버튼에 남는다
+  const add = page.locator('#status-add');
+  await add.click();
+  await add.click();
+  assert.equal(await page.locator('#status-live').innerText(), '예제 항목 2건을 추가했습니다.');
+  assert.equal(await page.locator('#status-live').getAttribute('role'), 'status');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'status-add');
+  assert.equal(await page.evaluate(() => localStorage.length), 0, '실습은 브라우저에 아무것도 남기지 않는다');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test('메뉴: 모든 페이지에 같은 메뉴가 있고 현재 위치를 알린다', async () => {
-  for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/history/', '/guide/', '/board/', '/report/', '/demo/', '/changelog/']) {
+  for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/history/', '/guide/', '/board/', '/report/', '/demo/', '/changelog/', '/accessibility/']) {
     const { page } = await open(path);
-    assert.equal(await page.locator('.masthead nav a').count(), 10, path);
+    assert.equal(await page.locator('.masthead nav a').count(), 11, path);
     // 홈은 로고가 현재 위치를 알린다. 메뉴에 없는 페이지(보고서)는 현재 위치 표시가 없다
     const here = page.locator('.masthead a[aria-current="page"]');
     if (path === '/report/') assert.equal(await here.count(), 0, path);
@@ -353,7 +429,7 @@ test('명암비 계산: 미달 예시에 추천색을 적용하면 통과로 바
   assert.match(page.url(), /#fg=767676&bg=FFFFFF$/);
   await page.fill('#fg', 'nope');
   await page.locator('#fg').blur();
-  assert.match(await page.locator('#status').innerText(), /글자색을 읽지 못해 계산을 미뤘습니다/);
+  assert.match(await page.locator('#status').innerText(), /글자색의 색상 값을 확인하세요/);
   // 읽지 못한 값 옆에 이전 판정을 남기지 않는다
   assert.equal(await page.locator('#calc-result').isHidden(), true);
   assert.equal(await page.locator('#fg').getAttribute('aria-invalid'), 'true');
@@ -388,7 +464,7 @@ test('작업 이어보기: 홈에서 마지막 결과를 열고 원본 없이 �
   await runSample(page, 'before');
   await page.goto(base + '/');
   assert.equal(await page.locator('#recent-work .work-row').count(), 1);
-  assert.equal(await page.locator('#resume-work').innerText(), '결과 이어보기');
+  assert.equal(await page.locator('#resume-work').innerText(), '검사 결과 보기');
   await page.click('#resume-work');
   // 눌러서 넘어간 화면이 결과를 다시 그릴 때까지 기다린다. 바로 재면 이동 전 화면을 본다
   await page.waitForURL('**/try/?resume=1');
@@ -421,7 +497,7 @@ test('결과 분류: 선택자 검색과 판정 필터를 함께 쓰고 근거 �
   assert.equal(await page.locator('#contrast > li:visible').count(), 1);
   await page.click('[data-filter="undeterminable"]');
   assert.equal(await page.locator('#contrast > li:visible').count(), 0);
-  assert.match(await page.locator('#result-count').innerText(), /0개 표시/);
+  assert.match(await page.locator('#result-count').innerText(), /0건 표시/);
   await page.fill('#result-query', '');
   await page.click('[data-filter="fail"]');
   assert.equal(await page.locator('#contrast > li.undeterminable:visible').count(), 0);
@@ -461,7 +537,7 @@ test('스크립트 없이도 첫 화면 메뉴가 접혀 있고 키보드로 열
   }
 });
 
-test('모바일 메뉴: 열기와 Esc 닫기, 움직임 끄기와 시스템 설정을 반영한다', async () => {
+test('모바일 메뉴: 열기와 Esc 닫기, 화면 효과 끄기와 시스템 설정을 반영한다', async () => {
   const { page, errors } = await open('/');
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.locator('#site-nav').isHidden(), true);
@@ -478,7 +554,10 @@ test('모바일 메뉴: 열기와 Esc 닫기, 움직임 끄기와 시스템 설�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => document.querySelector('.masthead-menu').open);
   assert.equal(await firstLink.evaluate((node) => node === document.activeElement), true);
-  await page.locator('h1').click();
+  // 펼친 메뉴는 화면 전체를 덮고 본문은 구르지 않는다. 닫기는 메뉴 버튼으로 한다
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden');
+  assert.equal(await page.locator('#site-nav').evaluate((node) => Math.round(node.getBoundingClientRect().bottom) === innerHeight), true);
+  await page.click('#menu-toggle');
   assert.equal(await page.locator('#site-nav').isHidden(), true);
   await page.click('#motion-toggle');
   assert.equal(await page.locator('html').getAttribute('data-motion'), 'off');
@@ -604,7 +683,7 @@ test('검사 도구가 답하지 않으면 건수와 점수 대신 검사 중단
     await page.goto(base + '/try/?kind=sample');
     await page.click('#run');
     await page.locator('#result-failed').waitFor({ state: 'visible', timeout: 60000 });
-    // 실패한 검사에 ‘수정할 항목 0건’이 붙으면 문제가 없는 것으로 읽힌다
+    // 실패한 검사에 ‘수정 필요 0건’이 붙으면 문제가 없는 것으로 읽힌다
     assert.equal(await page.locator('#result-headline').isHidden(), true);
     assert.equal(await page.locator('#result-numbers').isHidden(), true);
     assert.equal(await page.locator('#result-actions').isHidden(), true);
@@ -615,7 +694,7 @@ test('검사 도구가 답하지 않으면 건수와 점수 대신 검사 중단
     await page.click('#retry-scan');
     await done(page);
     assert.equal(await page.locator('#result-failed').isHidden(), true);
-    assert.match(await page.locator('#result-headline').innerText(), /수정할 항목 \d+건/);
+    assert.match(await page.locator('#result-headline').innerText(), /수정 필요 \d+건/);
     // 수정 필요 항목이 있으면 그 갈래부터 보인다
     assert.equal(await page.locator('#result-filters [aria-pressed="true"]').getAttribute('data-filter'), 'fail');
     assert.match(await page.locator('[data-count="fail"]').innerText(), /^[1-9]/);

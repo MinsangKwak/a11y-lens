@@ -32,7 +32,7 @@ const tabFromHash = () => selectTab(location.hash === '#design' ? tabs[1] : tabs
 window.addEventListener('hashchange', tabFromHash);
 tabFromHash();
 
-// ── 코드 레퍼런스 ────────────────────────────────────────────────────────────
+// ── 코드 분석 ────────────────────────────────────────────────────────────
 const codeStatus = $('code-status');
 let index = scanSources(SAMPLE_SOURCES);
 let view = 'classes';
@@ -318,7 +318,7 @@ const renderChecks = () => {
 const showRate = () => {
   const judged = entries.filter((e) => e !== '미확인').length;
   const rate = checklistRate(entries);
-  $('check-rate').textContent = t('{judged}/{length}개 판정 · {0}', { judged, length: CHECKS.length, 0: rate === null ? t('아직 판정 전') : t('판정한 항목 중 일치 {rate}%', { rate }) });
+  $('check-rate').textContent = t('{length}개 항목 중 {judged}개 검토 · {0}', { judged, length: CHECKS.length, 0: rate === null ? t('아직 검토 전') : t('판정한 항목 중 일치 {rate}%', { rate }) });
 };
 
 const renderDesign = () => {
@@ -359,7 +359,7 @@ const renderDesign = () => {
 
   $('design-result').hidden = false;
   $('score').textContent = percentText(result);
-  $('score-note').textContent = t('{width} × {height}px 로 맞춘 뒤 RGB 각 채널 차이가 16 이하인 픽셀의 비율입니다. 빈 여백도 분모에 들어가므로 이 수치로 구현률을 말할 수는 없습니다.', { width, height });
+  $('score-note').textContent = t('{width} × {height}px 로 맞춘 뒤 RGB 각 채널 차이가 16 이하인 픽셀의 비율입니다. 빈 공간도 포함하므로 픽셀 일치율만으로 구현 완성도를 판단할 수 없습니다.', { width, height });
   $('diff-title').textContent = t('달라진 위치 보기 · {0}개 픽셀', { 0: result.changed.toLocaleString(locale) });
   $('diff-note').textContent = result.changed
     ? t('허용 오차를 넘은 픽셀을 진한 분홍색으로 칠했습니다. 여백이 넓으면 중요한 버튼이 달라도 전체 일치율은 높게 나옵니다.')

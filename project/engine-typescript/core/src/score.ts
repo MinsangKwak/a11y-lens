@@ -12,7 +12,7 @@ export interface ScoreInput {
   // 검사한 글자 수(판단 불가 포함). 명암비를 검사하지 않았으면 null
   scanned: number | null;
   fail: number;
-  // 바탕색을 정하지 못한 글자 수
+  // 배경색을 정하지 못한 글자 수
   undeterminable: number;
   // 규칙으로 판단하지 못한 자리 수. 알리는 건수에만 더한다
   review?: number;

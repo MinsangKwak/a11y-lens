@@ -71,7 +71,7 @@ export const renderChanges = (changes, say = (text) => text) => {
 ${areasOf(entry).map((area) => `                  <li class="kms-tag" data-area="${area}">${esc(say(CHANGE_AREAS[area]))}</li>`).join('\n')}
                 </ul>
                 <details class="note-more">
-                  <summary>${esc(fill('세부 변경 {count}건', { count: entry.items.length }))}</summary>
+                  <summary>${esc(fill('변경 사항 {count}건 보기', { count: entry.items.length }))}</summary>
                   <ul class="note-items">
 ${entry.items.map((item) => `                    <li id="${item.id}" data-area="${item.area}" data-brief="${esc(say(item.brief))}">${esc(say(item.text))}</li>`).join('\n')}
                   </ul>

@@ -434,7 +434,7 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   await context.close();
 });
 
-test('만든 사람: 이름 없이 GitHub 주소만 만든 방식과 푸터에 나온다', async () => {
+test('만든 사람: 이름 없이 GitHub 주소만 서비스 설계와 한계과 푸터에 나온다', async () => {
   const author = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../../frontend-vanilla-js/author.json', import.meta.url), 'utf8'));
   for (const base of [on.base, off.base]) {
     for (const path of ['/', '/about/']) {
@@ -501,7 +501,7 @@ test('방문 분석: 동의하기 전에는 구글을 부르지 않고, 동의�
     const toast = document.getElementById('analytics-consent');
     return [getComputedStyle(toast).position, toast.closest('main'), parseFloat(document.body.style.paddingBottom) >= toast.offsetHeight, document.documentElement.style.scrollPaddingBottom === document.body.style.paddingBottom];
   }), ['fixed', null, true, true]);
-  await banner.getByRole('button', { name: '동의하지 않음' }).click();
+  await banner.getByRole('button', { name: '동의하지 않기' }).click();
   assert.equal(await banner.count(), 0);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
   await page.goto(on.base + '/guide/');
@@ -513,7 +513,7 @@ test('방문 분석: 동의하기 전에는 구글을 부르지 않고, 동의�
   await page.click('#analytics-toggle');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'analytics-title');
   assert.match(await banner.innerText(), /지금은 동의하지 않은 상태입니다/);
-  await banner.getByRole('button', { name: '동의', exact: true }).click();
+  await banner.getByRole('button', { name: '동의하기', exact: true }).click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'analytics-toggle');
   await page.waitForFunction(() => document.querySelector('script[src*="googletagmanager.com/gtag/js"]'));
   assert.match(asked[0], /^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-[A-Z0-9]+$/);
@@ -529,7 +529,7 @@ test('방문 분석: 동의하기 전에는 구글을 부르지 않고, 동의�
   // 동의를 거두면 쿠키를 지우고 다음 화면부터 부르지 않는다
   await page.evaluate(() => { document.cookie = '_ga=GA1.1.1.1; path=/'; document.cookie = '_ga_TEST=GS1.1; path=/'; });
   await page.click('#analytics-toggle');
-  await banner.getByRole('button', { name: '동의하지 않음' }).click();
+  await banner.getByRole('button', { name: '동의하지 않기' }).click();
   assert.equal(await page.evaluate(() => document.cookie.includes('_ga')), false);
   const before = asked.length;
   await page.goto(on.base + '/contrast/');

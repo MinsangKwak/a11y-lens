@@ -7,7 +7,7 @@
     <script src="/theme.js"></script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
-    <meta name="description" content="글자색과 바탕색의 명도 대비(명암비)를 계산해 WCAG AA 통과 여부를 확인하고, 바탕을 유지한 채 기준을 넘는 가장 가까운 색을 찾습니다." />
+    <meta name="description" content="글자색과 배경색의 명도 대비(명암비)를 계산해 WCAG AA 통과 여부를 확인하고, 바탕을 유지한 채 기준을 넘는 가장 가까운 색을 찾습니다." />
     <title>명도 대비(명암비) 계산 · WCAG AA 확인 | A11y Lens</title>
     <link rel="stylesheet" href="/site.css" />
     <link rel="stylesheet" href="/lib/tools.css" />
@@ -21,7 +21,7 @@
       <header class="tool-heading" aria-labelledby="title">
         <p class="eyebrow">검토 도구</p>
         <h1 id="title">명암비 계산</h1>
-        <p class="lead">글자색과 바탕색을 고르면 명암비를 계산합니다. 기준에 미달하면 같은 바탕에서 쓸 수 있는 글자색을 제안합니다.</p>
+        <p class="lead">글자색과 배경색을 고르면 명암비를 계산합니다. 기준에 미달하면 같은 바탕에서 쓸 수 있는 글자색을 제안합니다.</p>
       </header>
 
       <section class="kms-panel" aria-labelledby="calc-title">
@@ -38,19 +38,19 @@
               <p id="fg-error" class="kms-field__error" hidden></p>
             </div>
             <div class="field">
-              <label for="bg">바탕색</label>
+              <label for="bg">배경색</label>
               <div class="color-row">
-                <input id="bg-pick" type="color" value="#ffffff" aria-label="바탕색 고르기" />
+                <input id="bg-pick" type="color" value="#ffffff" aria-label="배경색 고르기" />
                 <input class="kms-input" id="bg" type="text" value="#FFFFFF" autocomplete="off" spellcheck="false" aria-describedby="color-help" />
               </div>
               <p id="bg-error" class="kms-field__error" hidden></p>
             </div>
             <p id="color-help" class="hint">#RGB, #RRGGBB, rgb(148, 148, 148) 꼴로 적습니다.</p>
             <div class="row-actions">
-              <button id="example" type="button" class="kms-btn kms-btn--secondary">미달 예시 넣기</button>
-              <button id="swap" type="button" class="kms-btn kms-btn--secondary">글자색과 바탕색 바꾸기</button>
-              <button id="share" type="button" class="kms-btn kms-btn--secondary">이 계산의 주소 복사</button>
-              <button id="restore" type="button" class="kms-btn kms-btn--secondary" hidden>마지막으로 계산한 색 되돌리기</button>
+              <button id="example" type="button" class="kms-btn kms-btn--secondary">기준 미달 예시 적용</button>
+              <button id="swap" type="button" class="kms-btn kms-btn--secondary">글자색과 배경색 맞바꾸기</button>
+              <button id="share" type="button" class="kms-btn kms-btn--secondary">계산 결과 링크 복사</button>
+              <button id="restore" type="button" class="kms-btn kms-btn--secondary" hidden>이전 색상으로 복원</button>
             </div>
             <p id="status" class="status" role="status" aria-live="polite"></p>
           </form>
@@ -58,8 +58,8 @@
           <div class="calc-out">
             <h3>검사 결과</h3>
             <div id="calc-wait" class="kms-panel kms-panel--sunken empty-state" hidden>
-              <p><strong>계산을 미뤘습니다.</strong></p>
-              <p>읽지 못한 색을 바로잡으면 명암비와 추천색을 다시 계산합니다. 그동안 이전 판정은 보여 주지 않습니다.</p>
+              <p><strong>색상 값을 확인하세요.</strong></p>
+              <p>색상 값을 수정하면 명암비와 추천 색상을 다시 계산합니다. 그동안 이전 판정은 보여 주지 않습니다.</p>
             </div>
             <div id="calc-result">
             <p class="ratio-line"><span>명암비</span><strong id="ratio">4.54 : 1</strong></p>
@@ -74,14 +74,14 @@
                 <tbody id="verdicts"></tbody>
               </table>
             </div>
-            <p class="hint">큰 글씨는 24px 이상, 굵으면 18.66px 이상입니다. 통과 여부는 반올림하기 전 값으로 정합니다.</p>
+            <p class="hint">큰 글씨는 24px 이상, 굵으면 18.66px 이상입니다. 반올림하기 전의 명암비로 통과 여부를 판단합니다.</p>
             </div>
           </div>
         </div>
       </section>
 
       <section class="kms-panel" aria-labelledby="note-title">
-        <h2 id="note-title">이 계산이 맞지 않는 경우</h2>
+        <h2 id="note-title">명암비를 직접 확인해야 하는 경우</h2>
         <ul class="plain">
           <li>바탕이 그림이나 그라데이션이면 위치마다 밝기가 달라 한 가지 값으로 계산할 수 없습니다. 글자 뒤의 가장 불리한 지점을 직접 재야 합니다.</li>
           <li>투명도가 있는 색은 뒤에 깔린 색과 합쳐진 뒤의 색을 넣어야 합니다. <a href="/try/">검사</a>는 합성까지 끝낸 색으로 잽니다.</li>

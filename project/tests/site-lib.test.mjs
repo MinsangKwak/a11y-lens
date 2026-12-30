@@ -13,7 +13,7 @@ import { normalizeColor, toHash, fromHash, shownRatio } from '../../frontend-van
 import * as checklist from '../../frontend-vanilla-js/lib/checklist.js';
 import { restore, boxFrom, summarize, withQuestion, withBox, withPoint, inside, MAX_POINTS, MIN_SIDE, initial } from '../../frontend-vanilla-js/lib/first-click.js';
 
-// ── 첫클릭 ──────────────────────────────────────────────────────────────────
+// ── 첫 클릭 ──────────────────────────────────────────────────────────────────
 test('목표 안과 밖을 한 번씩 고르면 선택률은 50%', () => {
   let d = initial();
   d = withPoint(d, [0.7, 0.65]);
@@ -54,7 +54,7 @@ test('손상된 저장값은 처음 상태로 돌린다', () => {
   assert.deepEqual(kept.points, [[0.2, 0.2]], '범위 밖 좌표는 버린다');
 });
 
-// ── 코드 레퍼런스 ───────────────────────────────────────────────────────────
+// ── 코드 분석 ───────────────────────────────────────────────────────────
 test('예제에서 btn_primary 는 세 파일의 버튼형 요소에 나온다', () => {
   const r = scanSources(SAMPLE_SOURCES);
   const primary = r.classes.find((c) => c.name === 'btn_primary');

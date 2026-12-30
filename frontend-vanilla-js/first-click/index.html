@@ -7,8 +7,8 @@
     <script src="/theme.js"></script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
-    <meta name="description" content="샘플 화면에서 질문과 목표 영역을 정하고, 첫 선택이 목표에 모이는지 확인하는 첫클릭 테스트" />
-    <title>첫클릭 테스트 | A11y Lens</title>
+    <meta name="description" content="샘플 화면에서 질문과 목표 영역을 정하고, 첫 선택이 목표에 모이는지 확인하는 첫 클릭 테스트" />
+    <title>첫 클릭 테스트 | A11y Lens</title>
     <link rel="stylesheet" href="/site.css" />
     <link rel="stylesheet" href="/lib/tools.css" />
     <script type="module" src="/first-click/first-click.js"></script>
@@ -20,7 +20,7 @@
     <main id="main">
       <header class="tool-heading" aria-labelledby="title">
         <p class="eyebrow">검토 도구</p>
-        <h1 id="title">첫클릭 테스트</h1>
+        <h1 id="title">첫 클릭 테스트</h1>
         <p class="lead">샘플 화면에서 사용자가 처음 누르는 위치를 기록하고 목표 영역과 비교하세요.</p>
       </header>
 
@@ -33,19 +33,19 @@
             <div class="field">
               <label for="question">참여자에게 보여 줄 질문</label>
               <input class="kms-input" id="question" type="text" maxlength="180" autocomplete="off" />
-              <p class="hint">질문이나 목표 영역을 바꾸면 이전 선택 집계를 비우고 새로 셉니다. 기록이 있으면 바꾸기 전에 몇 건이 비워지는지 알리고 묻습니다.</p>
+              <p class="hint">질문이나 목표 영역을 변경하면 기존 응답이 초기화됩니다. 변경 전에 삭제할 응답 수를 표시하고 확인을 요청합니다.</p>
             </div>
             <div class="row-actions">
               <button id="aim" type="button" class="kms-btn kms-btn--secondary" aria-pressed="false">목표 영역 다시 그리기</button>
             </div>
           </div>
 
-          <p id="prompt" class="lead" hidden>가장 먼저 누르고 싶은 곳을 한 번 선택하세요.</p>
+          <p id="prompt" class="lead" hidden>가장 먼저 누를 곳을 한 번 선택하세요.</p>
 
           <dl id="metrics" class="metrics" hidden>
-            <div><dt>기록한 선택</dt><dd id="m-total">0</dd></div>
+            <div><dt>전체 응답 수</dt><dd id="m-total">0</dd></div>
             <div><dt>목표 영역 선택</dt><dd id="m-hits">0</dd></div>
-            <div><dt>목표 선택률</dt><dd id="m-rate">—</dd></div>
+            <div><dt>목표 영역 선택률</dt><dd id="m-rate">—</dd></div>
           </dl>
 
           <button id="screen" type="button" class="screen" disabled aria-describedby="screen-help">
@@ -54,10 +54,10 @@
             <span id="cursor" class="cursor" aria-hidden="true" hidden></span>
             <span id="points" class="points" aria-hidden="true"></span>
           </button>
-          <p id="screen-help" class="hint">키보드로는 방향키로 십자 표시를 옮기고 Enter 로 선택합니다. Shift 를 함께 누르면 크게 움직입니다.</p>
+          <p id="screen-help" class="hint">방향키로 십자 표시를 옮기고 Enter를 눌러 선택하세요. Shift를 누른 채 방향키를 사용하면 더 멀리 이동합니다.</p>
 
           <details id="numbers" class="kms-accordion__item numbers">
-            <summary class="kms-accordion__trigger"><span>좌표로 목표 영역 정하기</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
+            <summary class="kms-accordion__trigger"><span>좌표로 목표 영역 설정</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
             <div class="grid4">
               <label>왼쪽 (%)<input class="kms-input" id="b0" type="number" min="0" max="100" /></label>
               <label>위쪽 (%)<input class="kms-input" id="b1" type="number" min="0" max="100" /></label>
@@ -78,10 +78,10 @@
         </section>
 
         <aside id="study-guide" class="study-guide kms-panel" aria-labelledby="side-title">
-          <h2 id="side-title">목표 선택률 읽는 법</h2>
+          <h2 id="side-title">목표 영역 선택률 읽는 법</h2>
           <p>목표 영역은 참여자가 처음 누르기를 기대하는 자리입니다. 샘플은 "이용약관 전문 보기"를 목표로 둡니다.</p>
           <p>선택률이 낮으면 문구·위치·대비 중 무엇이 찾기를 막는지 봅니다. 숫자는 어디가 문제인지 가리킬 뿐, 원인을 말하지 않습니다.</p>
-          <p class="dim">같은 사람이 여러 번 참여하면 선택 횟수도 함께 늘어납니다. 기록은 이 브라우저에 남으며 <a href="/guide/#records">기록 관리</a>에서 지울 수 있습니다.</p>
+          <p class="dim">같은 사람이 여러 번 참여하면 각 응답을 따로 집계합니다. 기록은 이 브라우저에 남으며 <a href="/guide/#records">기록 관리</a>에서 지울 수 있습니다.</p>
         </aside>
       </div>
     </main>

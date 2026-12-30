@@ -3,7 +3,7 @@ import { t } from '../lib/i18n.js';
 // 검사 프레임에서 단독으로 실행한다. 대체 텍스트가 있지만 뜻을 전하지 못할 가능성이 큰 값을 고른다.
 // 고르는 것은 형식뿐이다. 문구가 이미지의 뜻에 맞는지는 사람이 본다.
 export function collectAltQuality(doc) {
-  const section = { title: t('대체 텍스트 품질 후보'), total: 0, items: [] };
+  const section = { title: t('대체 텍스트 검토 대상'), total: 0, items: [] };
   if (!doc.body || !doc.defaultView) return section;
   const limit = 80;
   // 이 길이를 넘는 대체 텍스트는 본문으로 옮길지 살핀다. 150자까지는 걸지 않는다

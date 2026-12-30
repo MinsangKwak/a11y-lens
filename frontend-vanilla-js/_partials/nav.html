@@ -16,16 +16,17 @@
                 <li><a href="/contrast/">명암비 계산</a></li>
                 <li><a href="/checklist/">수동 점검표</a></li>
                 <li><a href="/reference/">레퍼런스 분석</a></li>
-                <li><a href="/first-click/">첫클릭 테스트</a></li>
+                <li><a href="/first-click/">첫 클릭 테스트</a></li>
               </ul>
             </details></li>
             <li><a href="/board/">개선 보드</a></li>
             <li><a href="/history/">최근 작업</a></li>
             <li><details class="masthead-group" name="masthead-panel">
-              <summary>도움말</summary>
+              <summary>도움말과 문서</summary>
               <ul class="masthead-flyout">
                 <li><a href="/guide/">사용 안내</a></li>
-                <li><a href="/demo/">데모</a></li>
+                <li><a href="/accessibility/">웹 접근성 실습실</a></li>
+                <li><a href="/demo/">예제로 둘러보기</a></li>
                 <li><a href="/changelog/">업데이트 노트</a></li>
 <!-- @login -->
                 <li><a href="/pricing/">이용 한도</a></li>
@@ -33,11 +34,14 @@
               </ul>
             </details></li>
           </ul>
-          <div class="masthead-settings" role="group" aria-label="환경 설정">
+          <div class="masthead-settings" role="group" aria-labelledby="menu-settings-title">
+            <p class="masthead-settings-title" id="menu-settings-title">환경 설정</p>
             <button class="kms-btn kms-btn--outline kms-btn--small" type="button" data-proxy="theme-toggle" hidden></button>
+            <button class="kms-btn kms-btn--outline kms-btn--small" type="button" data-trace aria-pressed="false" hidden>포커스 표시 <span data-trace-word>꺼짐</span></button>
             <button class="kms-btn kms-btn--outline kms-btn--small" type="button" data-proxy="motion-toggle" hidden></button>
           </div>
         </nav>
+        <button class="kms-btn kms-btn--secondary kms-btn--small masthead-trace" type="button" data-trace aria-pressed="false" hidden>포커스 표시 <span data-trace-word>꺼짐</span></button>
 <!-- @lang-switch -->
 <!-- @login -->
         <details class="account-usage masthead-account" name="masthead-surface">

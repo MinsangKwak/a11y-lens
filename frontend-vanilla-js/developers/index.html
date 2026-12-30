@@ -22,7 +22,7 @@
         <p class="eyebrow">도움말과 문서</p>
         <h1 id="title">API 문서</h1>
         <p class="lead">다른 프로그램에서 키로 부를 수 있는 API 세 가지와, 화면이 서버와 주고받는 요청 · 응답의 형식입니다.</p>
-        <p class="dim">문서 판 <!-- @api-version --> · <a href="/developers/openapi.json">OpenAPI 3.1 원본(JSON)</a></p>
+        <p class="dim">문서 버전 <!-- @api-version --> · <a href="/developers/openapi.json">OpenAPI 3.1 원본(JSON)</a></p>
       </header>
 
       <div class="guide-layout">
@@ -38,7 +38,7 @@
           <section class="kms-panel" aria-labelledby="rules">
             <h2 id="rules">공통 규칙</h2>
             <ul class="plain">
-              <li>이 API는 화면과 같은 출처에서만 부릅니다. 다른 프로그램에서 부를 수 있는 것은 <a href="#keys">키로 부르는 API</a> 세 가지뿐입니다.</li>
+              <li>이 API는 화면과 같은 출처에서만 부릅니다. 다른 프로그램에서 부를 수 있는 것은 <a href="#keys">API 키로 호출하는 기능</a> 세 가지뿐입니다.</li>
               <li>로그인은 서버가 심는 <code>HttpOnly</code> 쿠키로 확인합니다. 한 계정은 한 로그인만 쓰며, 새로 로그인하면 앞선 로그인의 요청은 <code>401</code>로 거절됩니다.</li>
               <li><code>POST</code> 요청은 <code>Origin</code> 헤더가 이 사이트와 같아야 합니다. 다르면 <code>403</code>, <code>error: "origin"</code>으로 답합니다.</li>
               <li>오류는 <code>{ "error": "이유" }</code> 형식의 JSON입니다. 실패한 내부 사정은 응답에 싣지 않습니다.</li>

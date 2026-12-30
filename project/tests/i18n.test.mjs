@@ -220,7 +220,7 @@ test('언어 전환: 주소는 그대로 두고 화면만 바꾸며, 고른 언�
   await page.waitForFunction(() => document.documentElement.lang === 'ko');
   assert.equal(page.url(), address, '주소에 언어도 ?lang 도 남지 않는다');
   assert.equal(await page.locator('.lang-switch [aria-current]').innerText(), 'KO');
-  assert.equal(await page.locator('#theme-toggle').textContent(), '화면 색: 시스템 설정');
+  assert.equal(await page.locator('#theme-toggle').textContent(), '테마 · 시스템 설정 따르기');
   // 다른 화면으로 가도, 주소의 다른 값은 그대로 둔 채 고른 언어로 나온다
   await page.goto(english.base + '/guide/?from=resume#records');
   assert.equal(await langOf(page), 'ko');

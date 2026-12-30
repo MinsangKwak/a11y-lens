@@ -47,7 +47,7 @@ export const boardItems = (report) => {
 export const keyOf = (item) => [item.source, item.rule || '명암비', item.selector].join('\u0001');
 
 // 재검사에서 본 것. 작업 상태(담당자가 적은 것)와 따로 둔다
-export const BOARD_CHECKS = { none: t('미검증'), found: t('다시 발견'), missing: t('위치 재확인'), pass: t('통과') };
+export const BOARD_CHECKS = { none: t('미검증'), found: t('다시 발견'), missing: t('요소 위치 확인 필요'), pass: t('통과') };
 
 // 저장해 둔 값도 믿지 않고 다시 만든다. 모르는 칸은 버린다
 const clean = (item) => {
@@ -107,7 +107,7 @@ export const mergeBoard = (current, incoming) => {
 };
 
 // 같은 화면을 다시 검사한 결과를 보드의 줄에 적는다. 작업 상태와 담당자는 건드리지 않는다
-// 이번에도 걸렸으면 '다시 발견', 대조에서 자리를 찾지 못했으면 '위치 재확인', 같은 자리가 기준을 넘었으면 '통과'
+// 이번에도 걸렸으면 '다시 발견', 대조에서 자리를 찾지 못했으면 '요소 위치 확인 필요', 같은 자리가 기준을 넘었으면 '통과'
 // compared 는 결과 화면이 넘긴 대조 줄({ kind, area, selector }). 없으면 통과로 적지 않는다(지운 요소를 통과로 세지 않는다)
 export const observeBoard = (current, report, compared = []) => {
   const source = sourceOf(report);
@@ -127,7 +127,7 @@ export const observeBoard = (current, report, compared = []) => {
 const cell = (value) => String(value ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
 
 export const boardMarkdown = (items) => [
-  t('| 작업 상태 | 재검사 판정 | 담당자 | 화면 | 확인할 사항 | 위치 |'),
+  t('| 작업 상태 | 재검사 결과 | 담당자 | 화면 | 확인할 사항 | 위치 |'),
   '| --- | --- | --- | --- | --- | --- |',
   ...items.map((i) => `| ${BOARD_STATES[i.state]} | ${BOARD_CHECKS[i.check]} | ${cell(i.assignee) || t('미정')} | ${cell(i.source)} | ${cell(t(i.what))}${i.rule ? ` (\`${i.rule}\`)` : ''} | \`${cell(i.selector) || t('원본 결과에서 위치 확인')}\` |`),
 ].join('\n');
@@ -139,6 +139,6 @@ const csvCell = (value) => {
 };
 
 export const boardCsv = (items) => '﻿' + [
-  [t('작업 상태'), t('재검사 판정'), t('담당자'), t('화면'), t('확인할 사항'), t('규칙'), t('위치')],
+  [t('작업 상태'), t('재검사 결과'), t('담당자'), t('화면'), t('확인할 사항'), t('규칙'), t('위치')],
   ...items.map((i) => [BOARD_STATES[i.state], BOARD_CHECKS[i.check], i.assignee, i.source, t(i.what), i.rule, i.selector]),
 ].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';

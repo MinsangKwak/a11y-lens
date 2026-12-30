@@ -1,5 +1,5 @@
 'use strict';
-// 제출용 보고서. 같은 탭에 남은 상세 결과를 읽어 표지와 본문을 그리고, 브라우저의 인쇄로 PDF 를 만든다.
+// PDF 보고서 만들기. 같은 탭에 남은 상세 결과를 읽어 표지와 본문을 그리고, 브라우저의 인쇄로 PDF 를 만든다.
 // 서버를 부르지 않는다. 표지에 적은 내용도 어디에도 저장하지 않는다
 import { $, el } from '/lib/dom.js';
 import { currentWork } from '/lib/work.js';

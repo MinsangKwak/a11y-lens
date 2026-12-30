@@ -106,7 +106,7 @@ const render = () => {
     li.append(group);
 
     const noteId = `${item.id}-note`;
-    const noteLabel = el('label', 'hint', t('메모 (어느 화면의 어떤 요소인지)'));
+    const noteLabel = el('label', 'hint', t('문제 위치와 재현 방법'));
     noteLabel.htmlFor = noteId;
     noteLabel.id = `${noteId}-label`;
     const note = el('textarea', 'kms-input kms-input--area');

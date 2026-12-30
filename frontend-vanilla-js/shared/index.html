@@ -23,13 +23,13 @@
       <header class="tool-heading" aria-labelledby="title">
         <p class="eyebrow">결과와 전달</p>
         <h1 id="title">공유받은 검사 결과</h1>
-        <p class="lead">다른 사람이 공유한 자동 검사 결과입니다. 읽기 전용이며 정해진 기간이 지나면 열리지 않습니다.</p>
+        <p class="lead" id="shared-lead">다른 사람이 공유한 자동 검사 결과입니다. 읽기 전용이며 정해진 기간이 지나면 열리지 않습니다.</p>
       </header>
       <p id="shared-status" class="status" role="status" aria-live="polite">결과를 불러오는 중입니다…</p>
       <div id="shared-empty" class="kms-panel kms-panel--sunken empty-state" hidden>
-        <h2 id="shared-empty-title">이 링크로는 결과를 볼 수 없습니다.</h2>
-        <p id="shared-empty-note">주소가 잘렸거나, 기간이 지났거나, 만든 사람이 링크를 지웠습니다. 링크를 보낸 사람에게 새 링크를 요청해 주세요.</p>
-        <div class="row-actions"><button id="shared-retry" class="kms-btn" type="button" hidden>다시 시도</button><a href="/try/">직접 검사해 보기</a></div>
+        <h2 id="shared-empty-title">공유 결과를 열 수 없습니다.</h2>
+        <p id="shared-empty-note">주소가 불완전하거나 링크가 만료 또는 삭제되었을 수 있습니다. 주소 전체를 복사했는지 확인하세요. 계속 열리지 않으면 공유한 사람에게 새 링크를 요청하세요.</p>
+        <div class="row-actions"><button id="shared-retry" class="kms-btn" type="button" hidden>다시 시도</button><a class="kms-btn kms-btn--secondary" href="/">홈으로 이동</a><a class="kms-btn" href="/try/">새 검사 시작</a></div>
       </div>
       <article id="paper" class="paper" aria-labelledby="shared-source" hidden>
         <section class="cover">

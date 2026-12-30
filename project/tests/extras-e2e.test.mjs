@@ -91,7 +91,7 @@ test('검사 결과: 점수와 KWCAG 항목별 표, 수정 예시가 나오고 �
   assert.match(rows, /사람이 확인/);
   const fix = page.locator('#issues .fix').first();
   await fix.waitFor({ state: 'attached' });
-  assert.match(await page.locator('#issues').innerText(), /자리 표시입니다|넣습니다|적습니다/);
+  assert.match(await page.locator('#issues').innerText(), /바꿔 주세요|넣으세요|적으세요/);
 
   // 배지는 서버 없이 내려받는다
   await openExport(page);
@@ -107,7 +107,7 @@ test('검토 도구: 읽기 순서 · 대체 텍스트 품질 · 44px 터치 대
   await runSample(page, 'before');
   const failBefore = await page.locator('#summary').innerText();
   await page.locator('#document-review > summary').click();
-  for (const [kind, title] of [['reading', /읽기 순서/], ['alt-quality', /대체 텍스트 품질/], ['touch', /44px/]]) {
+  for (const [kind, title] of [['reading', /읽기 순서/], ['alt-quality', /대체 텍스트 검토 대상/], ['touch', /44px/]]) {
     await page.selectOption('#review-kind', kind);
     await page.waitForFunction((want) => new RegExp(want).test(document.getElementById('review-status').textContent), title.source);
     assert.ok((await page.locator('#review-help').innerText()).length > 20, `${kind} 의 설명이 있다`);
@@ -184,15 +184,15 @@ test('개선 보드: 걸린 항목을 옮기고 담당자와 상태가 새로고
   assert.equal(await page.locator('#to-board').innerText(), '보드에 1건 추가');
   assert.equal(await page.isChecked('input[name="board-scope"][value="visible"]'), true);
   await page.click('#to-board');
-  assert.match(await page.locator('#board-sent').innerText(), /새 항목 1건 추가/);
+  assert.match(await page.locator('#board-sent').innerText(), /보드에 1건을 추가했습니다/);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('a11y-lens:board.v1')).length), 1, '숨긴 항목은 보드에 들어가지 않는다');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'board-open');
   // 이어서 전체 결과를 고르면 이미 있는 1건을 빼고 나머지만 더한다
   await page.check('input[name="board-scope"][value="all"]');
-  assert.match(await page.locator('#board-plan').innerText(), /이미 등록 1건/);
+  assert.match(await page.locator('#board-plan').innerText(), /이미 추가한 항목 1건/);
   assert.equal(await page.locator('#to-board').innerText(), `보드에 ${total - 1}건 추가`);
   await page.click('#to-board');
-  assert.match(await page.locator('#board-sent').innerText(), new RegExp(`이미 등록 1건 · 새 항목 ${total - 1}건 추가`));
+  assert.match(await page.locator('#board-sent').innerText(), new RegExp(`이미 추가한 항목 1건 · 보드에 ${total - 1}건을 추가했습니다`));
   // 직접 확인 항목만 보이면 보낼 것이 없고 수동 점검표로 잇는다
   await page.fill('#result-query', '');
   await page.click('#result-filters [data-filter="undeterminable"]');
@@ -218,12 +218,12 @@ test('개선 보드: 걸린 항목을 옮기고 담당자와 상태가 새로고
   await page.selectOption('#board-filter', 'doing');
   assert.equal(await page.locator('#board-rows tr').count(), 1);
   // 추린 동안에는 내보낼 범위를 고른다. 처음 값은 지금 보이는 줄이다
-  assert.match(await page.locator('#board-scope').innerText(), new RegExp(`전체 ${count}줄 중 1줄`));
+  assert.match(await page.locator('#board-scope').innerText(), new RegExp(`전체 ${count}건 중 1건`));
   const lines = async (button) => {
     const [file] = await Promise.all([page.waitForEvent('download'), page.click(button)]);
     return (await readFile(await file.path(), 'utf8')).trim().split('\n').length - 1;
   };
-  assert.match(await page.locator('#board-scope').innerText(), /1줄을 내보냅니다/);
+  assert.match(await page.locator('#board-scope').innerText(), /1건을 내보냅니다/);
   assert.equal(await lines('#board-csv'), 1, '보이는 줄만 나간다');
   await page.selectOption('#board-range', 'all');
   assert.equal(await lines('#board-csv'), count, '범위를 전체로 바꾸면 조건과 상관없이 모두 내보낸다');
@@ -260,7 +260,7 @@ test('데모 · 변경 기록 · 보드 · 보고서는 작은 화면에서 옆�
   assert.equal(await demo.page.locator('a[href="/try/?kind=sample&view=compare"]').count(), 1);
   await demo.page.close();
   const log = await open(off.base, '/changelog/');
-  assert.match(await log.page.locator('.tool-heading').innerText(), /지금 엔진은 \d+\.\d+\.\d+/);
+  assert.match(await log.page.locator('.tool-heading').innerText(), /현재 검사 엔진 버전은 \d+\.\d+\.\d+/);
   assert.ok(await log.page.locator('.release-note').count() >= 2);
   await log.page.close();
   assert.equal((await fetch(off.base + '/shared/')).status, 404);

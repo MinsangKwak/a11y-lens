@@ -45,7 +45,7 @@ test('합의된 예외는 allowed 로 적는다', () => {
 
 test('켠 규칙에는 한국어 한 줄이 붙고, 모르는 규칙은 axe 설명으로 버틴다', () => {
   const r = toIssues({ violations: [rule('image-alt', ['#a']), rule('made-up-rule', ['#b'])] });
-  assert.equal(r.issues[0].what, '이미지에 대체 텍스트(alt)가 없다');
+  assert.equal(r.issues[0].what, '이미지에 대체 텍스트가 없습니다.');
   assert.equal(r.issues[1].what, 'help for made-up-rule', '목록에 없어도 건을 버리지 않는다');
 });
 

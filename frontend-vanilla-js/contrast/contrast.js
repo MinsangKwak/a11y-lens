@@ -16,7 +16,7 @@ const ROWS = [
 let colors = fromHash(location.hash) ?? { fg: '#767676', bg: '#FFFFFF' };
 // 읽지 못한 입력란(fg · bg). 하나라도 있으면 판정 · 추천색 · 주소 복사를 미룬다. 입력과 다른 색의 판정이 함께 보이지 않게 한다
 const invalid = new Set();
-const NAMES = { fg: t('글자색'), bg: t('바탕색') };
+const NAMES = { fg: t('글자색'), bg: t('배경색') };
 const showWaiting = () => {
   const waiting = invalid.size > 0;
   $('calc-wait').hidden = !waiting;
@@ -68,7 +68,7 @@ const render = () => {
         });
         fix.append(use);
       } else {
-        fix.textContent = t('이 바탕에서는 어떤 글자색도 기준을 넘지 못합니다. 바탕색을 바꾸세요.');
+        fix.textContent = t('이 바탕에서는 어떤 글자색도 기준을 넘지 못합니다. 배경색을 바꾸세요.');
       }
     }
     tr.append(th, el('td', '', `${row.required} : 1`), verdict, fix);
@@ -87,9 +87,9 @@ const fromText = (id, key) => {
   const value = normalizeColor($(id).value);
   if (!value) {
     invalid.add(key);
-    $(`${key}-error`).textContent = t('{0}을 읽지 못했습니다. #767676 이나 rgb(118, 118, 118) 처럼 적어 주세요.', { 0: NAMES[key] });
+    $(`${key}-error`).textContent = t('{0}을 #767676 또는 rgb(118, 118, 118) 형식으로 입력하세요.', { 0: NAMES[key] });
     showWaiting();
-    status.textContent = t('{0}을 읽지 못해 계산을 미뤘습니다.', { 0: NAMES[key] });
+    status.textContent = t('{0}의 색상 값을 확인하세요.', { 0: NAMES[key] });
     return;
   }
   colors = { ...colors, [key]: value };
@@ -113,7 +113,7 @@ $('example').addEventListener('click', () => {
 });
 $('swap').addEventListener('click', () => {
   colors = { fg: colors.bg, bg: colors.fg };
-  commit(t('글자색과 바탕색을 바꿨습니다.'));
+  commit(t('글자색과 배경색을 바꿨습니다.'));
 });
 $('share').addEventListener('click', () => copyText(location.origin + location.pathname + toHash(colors.fg, colors.bg), status, t('주소를 복사했습니다.')));
 $('restore').addEventListener('click', () => {

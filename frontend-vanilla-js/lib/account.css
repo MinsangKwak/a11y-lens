@@ -50,3 +50,29 @@ dialog.consent .kms-dialog__actions { flex-wrap: wrap; justify-content: flex-sta
   .account-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plans th, .plans td { padding: var(--space-4) var(--space-3); }
 }
+/* 로그인 전 화면. 왼쪽에 로그인 방법, 오른쪽에 로그인하면 할 수 있는 일을 두고 그 아래에 약관 카드 둘과 폭을 채운 안내를 둔다 */
+.signin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: stretch; }
+.signin-pick { display: grid; align-content: start; gap: var(--space-3); }
+.signin-pick h2, .signin-lead { margin: 0; }
+.signin-lead { color: var(--color-text-muted); font-size: var(--text-sm); }
+#signed-out #providers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); max-width: none; margin: var(--space-2) 0 0; }
+#signed-out #providers .kms-btn { width: 100%; margin: 0; justify-content: center; }
+.signin-gain { padding: var(--space-6); border-radius: var(--radius-box); background: var(--color-sunken); }
+.signin-gain h3 { margin: 0 0 var(--space-3); font-size: var(--text-base); }
+.signin-gain ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.signin-gain li { display: grid; gap: var(--space-0-5); padding-inline-start: var(--space-4); border-inline-start: 3px solid var(--color-brand); }
+.signin-gain span { color: var(--color-text-muted); font-size: var(--text-sm); }
+.signin-terms { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
+.signin-terms p { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
+.signin-terms ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.signin-terms a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-0-5) var(--space-4); align-items: center; min-height: var(--tap); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-box); color: var(--color-text); text-decoration: none; }
+.signin-terms a:hover { border-color: var(--color-brand); background: var(--lens-row); }
+.signin-terms a strong { color: var(--color-brand-text); }
+.signin-terms a span { grid-column: 1; color: var(--color-text-muted); font-size: var(--text-sm); }
+.signin-terms a b { grid-column: 2; grid-row: 1 / span 2; color: var(--color-brand-text); }
+.signin-more { margin-top: var(--space-4); }
+.signin-more > details.tool-details { max-width: none; margin-block: 0; }
+@media (max-width: 48rem) {
+  .signin, .signin-terms ul { grid-template-columns: minmax(0, 1fr); }
+  .signin-gain { padding: var(--space-4); }
+}

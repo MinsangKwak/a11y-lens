@@ -1,0 +1,49 @@
+/* 웹 접근성 실습실. 왼쪽에 실습 목록, 오른쪽에 실습 네 개를 세로로 둔다. 좁은 화면은 한 단이고 목록은 접는다 */
+:root {
+  --lab-code-bg: #251f3a;
+  --lab-code-text: #f7f5ff;
+  --lab-code-mark: #f2c879;
+}
+.lab { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.lab-toc { position: sticky; top: calc(var(--header-h) + var(--space-4)); padding: var(--space-3); border-radius: var(--radius-panel); background: var(--color-surface); }
+.lab-toc > summary { display: none; }
+.lab-toc ol { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.lab-toc a { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-3); border-radius: var(--radius-box); color: var(--color-text); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
+.lab-toc a:hover { background: var(--lens-row); }
+.lab-toc a[aria-current] { color: var(--lens-soft-text); background: var(--lens-soft); }
+.lab-list { display: grid; gap: var(--space-6); min-width: 0; }
+.lab-item { padding: var(--space-6); scroll-margin-top: calc(var(--header-h) + var(--space-4)); }
+.lab-item h2 { margin: 0 0 var(--space-2); }
+.lab-kind { margin: 0 0 var(--space-2); color: var(--color-brand-text); font-size: var(--text-sm); font-weight: 700; }
+.lab-lead { margin: 0 0 var(--space-4); color: var(--color-text-muted); font-size: var(--text-sm); }
+.lab-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.lab-try, .lab-code { display: grid; align-content: start; gap: var(--space-3); min-width: 0; padding: var(--space-4); border-radius: var(--radius-box); }
+.lab-try { background: var(--color-sunken); }
+.lab-try h3, .lab-code h3 { margin: 0; font-size: var(--text-base); }
+.lab-try .kms-btn { width: 100%; margin: 0; }
+.lab-try .field { margin: 0; }
+.lab-code { background: var(--lab-code-bg); color: var(--lab-code-text); }
+.lab-code h3 { color: var(--lab-code-text); }
+.lab-code pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lab-code code { padding: 0; background: none; color: var(--lab-code-mark); }
+.lab-code p { margin: 0; font-size: var(--text-sm); }
+.lab-reveal { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-box); background: var(--color-surface); }
+.lab-reveal p { margin: 0; }
+.lab-reveal a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.lab-error { margin: 0; color: var(--color-danger); font-size: var(--text-sm); font-weight: 700; }
+.lab-note { margin: var(--space-3) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-box); background: var(--color-success-subtle); color: var(--color-text); font-size: var(--text-sm); }
+.lab-note:empty { display: none; }
+.lab-touch { display: none; margin-top: var(--space-3); }
+@media (hover: none) { .lab-touch { display: block; } }
+.lab-about { padding: var(--space-6); border-radius: var(--radius-panel); background: var(--color-brand-subtle); }
+.lab-about h2 { margin: 0 0 var(--space-2); }
+.lab-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); margin: 0; padding: 0; list-style: none; }
+.lab-links a { display: inline-flex; align-items: center; min-height: var(--tap); }
+@media (max-width: 60rem) {
+  .lab { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .lab-toc { position: static; padding: 0; background: none; }
+  .lab-toc > summary { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-4); border-radius: var(--radius-box); color: var(--lens-row-text); background: var(--lens-row); font-weight: 700; cursor: pointer; }
+  .lab-toc[open] > nav { margin-top: var(--space-2); padding: var(--space-2); border-radius: var(--radius-box); background: var(--color-surface); }
+  .lab-pair { grid-template-columns: minmax(0, 1fr); }
+  .lab-item, .lab-about { padding: var(--space-4); }
+}

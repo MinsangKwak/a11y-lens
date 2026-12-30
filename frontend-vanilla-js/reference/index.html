@@ -25,18 +25,18 @@
       </header>
 
       <div class="kms-tabs__list tabs" role="tablist" aria-label="분석 종류">
-        <button class="kms-tabs__tab" id="tab-code" type="button" role="tab" aria-selected="true" aria-controls="panel-code">코드 레퍼런스</button>
+        <button class="kms-tabs__tab" id="tab-code" type="button" role="tab" aria-selected="true" aria-controls="panel-code">코드 분석</button>
         <button class="kms-tabs__tab" id="tab-design" type="button" role="tab" aria-selected="false" aria-controls="panel-design" tabindex="-1">시안 비교</button>
       </div>
 
       <section id="panel-code" class="kms-tabs__panel tabpanel" role="tabpanel" aria-labelledby="tab-code">
-        <h2>프로젝트 코드 레퍼런스</h2>
+        <h2>프로젝트 코드 분석</h2>
         <p class="dim">버튼 클래스의 사용 횟수와 팝업 구현 방식을 원본 파일 위치와 함께 확인하세요.</p>
         <div id="drop-code" class="kms-drop">
           <p class="kms-drop__title">프로젝트 파일 불러오기</p>
           <p class="dim">ZIP이나 폴더를 끌어다 놓거나 아래에서 선택하세요.</p>
           <div class="file-pick">
-            <label class="kms-btn kms-btn--secondary file">ZIP · 파일 선택<input id="pick-files" class="visually-hidden" type="file" multiple accept=".zip,.html,.htm,.js,.mjs,.cjs" /></label>
+            <label class="kms-btn kms-btn--secondary file">ZIP 또는 파일 선택<input id="pick-files" class="visually-hidden" type="file" multiple accept=".zip,.html,.htm,.js,.mjs,.cjs" /></label>
             <label class="kms-btn kms-btn--secondary file">폴더 선택<input id="pick-folder" class="visually-hidden" type="file" multiple webkitdirectory /></label>
             <button id="code-sample" type="button" class="kms-btn kms-btn--secondary">예제 프로젝트</button>
           </div>
@@ -83,15 +83,15 @@
         </details>
         <div class="pair">
           <div id="drop-a" class="slot kms-drop">
-            <p class="kms-drop__title">1. 시안 · 레퍼런스</p>
+            <p class="kms-drop__title">1. 디자인 시안</p>
             <div class="file-pick"><label class="kms-btn kms-btn--secondary file">이미지 선택<span class="visually-hidden"> — 시안 · 레퍼런스</span><input id="pick-a" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
-            <p id="meta-a" class="hint">이미지를 끌어다 놓거나 고르세요.</p>
+            <p id="meta-a" class="hint">이미지를 끌어 놓거나 선택하세요.</p>
             <img id="img-a" alt="" hidden />
           </div>
           <div id="drop-b" class="slot kms-drop">
-            <p class="kms-drop__title">2. 구현 화면 캡처</p>
+            <p class="kms-drop__title">2. 구현 화면</p>
             <div class="file-pick"><label class="kms-btn kms-btn--secondary file">이미지 선택<span class="visually-hidden"> — 구현 화면 캡처</span><input id="pick-b" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
-            <p id="meta-b" class="hint">이미지를 끌어다 놓거나 고르세요.</p>
+            <p id="meta-b" class="hint">이미지를 끌어 놓거나 선택하세요.</p>
             <img id="img-b" alt="" hidden />
           </div>
         </div>
@@ -116,8 +116,8 @@
         </div>
 
         <div id="design-checks" hidden>
-          <h3>사람이 보는 항목</h3>
-          <p class="hint">픽셀 수치는 넓은 여백이 같으면 높게 나옵니다. 배치·서체·색·조작 요소는 직접 보고 판정하세요. 일치율은 판정한 항목만 분모로 셉니다.</p>
+          <h3>직접 검토할 항목</h3>
+          <p class="hint">픽셀 수치는 넓은 여백이 같으면 높게 나옵니다. 배치·서체·색·조작 요소는 직접 보고 판정하세요. 직접 검토한 항목만 일치율 계산에 포함합니다.</p>
           <ul id="check-list" class="checks"></ul>
           <p id="check-rate" class="dim"></p>
         </div>

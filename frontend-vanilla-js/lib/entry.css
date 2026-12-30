@@ -123,7 +123,6 @@ html { scrollbar-gutter: stable; }
 .desk-intro h1 { margin: 0 0 var(--space-6); font-size: var(--text-display); line-height: 1.3; letter-spacing: -.035em; }
 .desk-lead { margin: 0; color: var(--color-text-muted); font-size: var(--text-lg); line-height: 1.75; }
 .desk-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
-.desk-actions .kms-btn { --btn-h: 3.375rem; }
 .desk-actions .kms-btn:first-child::after { content: '→'; margin-inline-start: var(--space-3); }
 .desk-intro .desk-note { margin-top: var(--space-4); }
 .desk-text-link {
@@ -224,9 +223,10 @@ html { scrollbar-gutter: stable; }
   .masthead .masthead-account { order: 2; }
   .masthead-account .account-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .masthead-account > summary { justify-content: center; width: var(--tap); padding: 0; }
-  /* 메뉴를 펼치면 막대 아래로 메뉴, 언어, 화면 설정이 차례로 내려온다. 닫혀 있을 때는 한 줄만 남는다 */
-  .masthead-nav { order: 4; display: block; width: 100%; margin: 0; padding-bottom: var(--space-2); border-top: 1px solid var(--color-border); }
-  .masthead .lang-switch { order: 5; width: 100%; padding-bottom: var(--space-3); }
+  /* 메뉴를 펼치면 막대 아래 화면 전체를 메뉴가 덮는다. 본문 위에 뜨므로 본문 자리는 그대로이고, 펼친 동안 본문은 구르지 않는다 */
+  .masthead-nav { position: fixed; inset: var(--masthead-h) 0 0; display: block; width: auto; margin: 0; padding: 0 var(--gutter) calc(var(--tap) + var(--space-8)); overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--color-border); background: var(--color-surface); }
+  .masthead .lang-switch { position: fixed; inset: auto 0 0; width: auto; padding: var(--space-2) var(--gutter); border-top: 1px solid var(--color-border); background: var(--color-surface); }
+  html:has(.masthead-menu[open]) { overflow: hidden; }
   .masthead-menu:not([open]) + .masthead-nav:not(:focus-within), .masthead-menu:not([open]) ~ .lang-switch { display: none; }
   .masthead-links { display: block; padding-top: var(--space-2); }
   .masthead-links > li, .masthead-group { display: block; }
@@ -299,3 +299,14 @@ html { scrollbar-gutter: stable; }
 @media (forced-colors: active), print {
   .desk-intro .eyebrow::after { display: none; }
 }
+
+/* 좁은 화면의 홈은 주요 버튼 바로 아래에 자료 선택을 두고 명암비 실험실은 그 뒤로 보낸다 */
+@media (max-width: 53.125rem) {
+  main.desk { display: flex; flex-direction: column; }
+  main.desk > .desk-start { display: contents; }
+  main.desk > .desk-start > .desk-intro { order: 1; padding-block: var(--space-8) var(--space-6); }
+  main.desk > .desk-sources { order: 2; }
+  main.desk > .desk-start > .contrast-proof { order: 3; margin-block: var(--space-6); }
+  main.desk > :is(.desk-flow, .desk-after, .desk-history) { order: 4; }
+}
+.analytics-copy { display: grid; gap: var(--space-1); }

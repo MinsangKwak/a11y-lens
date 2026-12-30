@@ -103,7 +103,7 @@ export const renderApiIndex = (spec, say = same) => groupsOf(spec).map((group) =
           <li><a class="kms-toc__link" href="#${group.id}">${esc(say(group.tag.name))}</a></li>`).join('');
 
 // 키로 부르는 길을 "키로 부르기" 안내 바로 아래에 한 줄씩 적어 상세로 바로 가게 한다
-export const renderApiExternal = (spec, say = same) => `            <ul class="api-quick" aria-label="${say('키로 부르는 API')}">${groupsOf(spec).filter(external).flatMap((group) => group.operations).map(({ path, method, op }) => `
+export const renderApiExternal = (spec, say = same) => `            <ul class="api-quick" aria-label="${say('API 키로 호출하는 기능')}">${groupsOf(spec).filter(external).flatMap((group) => group.operations).map(({ path, method, op }) => `
               <li><a href="#${slug(method, path)}"><span class="api-method">${method.toUpperCase()}</span> <code>${esc(path)}</code></a> <span>${esc(say(op.summary))}</span></li>`).join('')}
             </ul>`;
 

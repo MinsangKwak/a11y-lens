@@ -38,7 +38,7 @@ const showRecent = () => {
   $('recent-section').hidden = !records.length;
   // 같은 탭에 마지막 결과가 남아 있으면 첫 버튼이 그 결과를 잇는다. 없으면 예제를 검사까지 돌려 결과를 연다
   $('resume-work').href = active ? '/try/?resume=1' : '/try/?kind=sample&view=result';
-  $('resume-work').textContent = active ? t('결과 이어보기') : t('예제 결과 보기');
+  $('resume-work').textContent = active ? t('검사 결과 보기') : t('예제 결과 보기');
 };
 // 주소 입력은 로그인이 켜진 빌드에만 있다
 document.getElementById('quick-start')?.addEventListener('submit', (event) => {
