@@ -11,6 +11,8 @@ let items = mergeBoard([], read(KEYS.board, [])).items;
 const save = () => write(KEYS.board, items);
 
 const count = () => {
+  // 아무것도 없고 추린 조건도 없으면 건수만 적는다
+  if (!items.length) return t('등록된 항목 0건');
   const by = (state) => items.filter((item) => item.state === state).length;
   return t('전체 {length}줄 · 할 일 {0} · 진행 중 {1} · 완료 {2}', { length: items.length, 0: by('todo'), 1: by('doing'), 2: by('done') });
 };

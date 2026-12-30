@@ -5,6 +5,7 @@ import { addWatch, createKey, deleteAccount, deleteFiles, deleteScans, deleteSha
 import { changeText, sameScoring } from '/lib/remote.js';
 import { sizeText } from '/lib/limits.js';
 import { t, locale } from '/lib/i18n.js';
+import { viewTabs } from '/lib/view-tabs.js';
 
 const state = $('state');
 const fromUrlScan = location.hash === '#url-scan';
@@ -299,6 +300,7 @@ const refresh = async () => {
   show('signed-out', !signedIn);
   show('return-to-checker', signedIn && fromUrlScan);
   for (const id of ['signed-in', 'records', 'leave']) show(id, signedIn);
+  $('account-tabs').hidden = !signedIn;
   if (!signedIn) for (const id of ['shares', 'watching', 'api-keys']) show(id, false);
   account = signedIn ? me : null;
   if (!signedIn) {
@@ -375,4 +377,5 @@ confirmStep('leave', $('leave-start'), t('계정과 이 계정에 연결된 모�
   return [ok, ok ? t('계정을 지웠습니다.') : t('계정을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.')];
 });
 
+viewTabs($('account-tabs'));
 refresh();

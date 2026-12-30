@@ -1,21 +1,17 @@
-.try {
-  display: grid;
-  grid-template-columns: minmax(12rem, .43fr) minmax(0, 1fr);
-  align-content: start;
-  align-items: start;
-  column-gap: clamp(2rem, 6vw, 6rem);
-  padding-block-start: clamp(2.5rem, 5vw, 5rem);
-}
-.audit-intro h1 { margin: 0 0 var(--space-3); font-size: clamp(2.125rem, 3.6vw, 3.5rem); line-height: 1.2; }
-.audit-intro p { max-width: 21rem; margin-bottom: 0; color: var(--color-text-muted); }
-/* 단계 표시는 키트의 kms-stepper(flow)다. 왼쪽 단에서는 세로로 쌓고, 지나온 단계는 흐리게 두지 않고 지금 단계만 강조한다 */
-.stepbar { flex-direction: column; align-items: flex-start; margin-top: var(--space-8); }
+/* 검사 화면은 한 단이다. 위에 "검사 시작"과 단계 표시를 작게 두고, 단계의 제목을 쪽 제목 크기로 쓴 뒤 그 아래 면에 내용을 담는다 */
+.try { display: block; padding-block-start: var(--space-10); }
+.audit-intro { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
+.audit-intro h1 { margin: 0; color: var(--color-brand-text); font-size: var(--text-sm); line-height: 1.5; letter-spacing: 0; }
+.audit-intro p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 단계 표시는 키트의 kms-stepper(flow)를 제목 위에 가로로 둔다. 지금 단계만 강조한다 */
+.stepbar { flex-direction: row; flex-wrap: wrap; margin: 0; }
 .stepbar .kms-stepper__step:not(.kms-stepper__step--current) .kms-stepper__marker { color: var(--color-text); background: color-mix(in srgb, var(--color-sunken) var(--fill-strength), transparent); }
 .stepbar .kms-stepper__step:not(.kms-stepper__step--current) .kms-stepper__label { color: var(--color-text-muted); }
 .stepbar .kms-stepper__step--current { border-color: var(--color-brand-text); }
 .stepbar .kms-stepper__step--current .kms-stepper__label { font-weight: 700; }
-.step { align-content: start; gap: 0; padding: clamp(1.25rem, 2.5vw, 2rem); }
-.step h2 { width: fit-content; margin-bottom: var(--space-2); font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.step { display: block; }
+.step > h2, .result-heading h2 { width: fit-content; margin: 0 0 var(--space-2); font-size: var(--text-h1); line-height: 1.25; letter-spacing: -.03em; }
+.step-body { align-content: start; gap: 0; margin-top: var(--space-6); padding: clamp(1.25rem, 2.5vw, 2rem); }
 .step-intro { color: var(--color-text-muted); margin: 0 0 var(--space-6); }
 .choices { margin: 0; }
 .kinds legend { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
@@ -51,10 +47,6 @@
 #step-source > .actions .status, #step-scope .actions .status { flex-basis: 100%; }
 .source-caption { margin: var(--space-6) 0 var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
 
-.try:has(#step-result:not([hidden])) { display: block; }
-.try:has(#step-result:not([hidden])) .audit-intro { display: flex; align-items: end; justify-content: space-between; gap: var(--space-6); padding-bottom: var(--space-6); }
-.try:has(#step-result:not([hidden])) .stepbar { flex-direction: row; margin: 0; }
-.try:has(#step-result:not([hidden])) .audit-intro p { max-width: none; }
 .jump-preview, .board:has(.results[hidden]) .jump-preview { display: none; }
 .result-heading { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4) var(--space-8); }
 .result-headline { margin: 0 0 var(--space-1); max-width: none; color: var(--color-text); font-size: var(--text-lg); font-weight: 700; }
@@ -146,23 +138,17 @@
 .next .hint { margin-top: var(--space-6); }
 .next #restart { margin-top: var(--space-6); }
 @media (max-width: 65rem) {
-  .try { grid-template-columns: minmax(10rem, .34fr) minmax(0, 1fr); gap: var(--space-8); }
   .board { grid-template-columns: 1fr; }
   .preview { position: static; }
   .preview iframe { height: 22rem; }
   .jump-preview { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: var(--text-sm); }
 }
 @media (max-width: 48rem) {
-  .try, .try:has(#step-result:not([hidden])) { display: block; padding-block-start: var(--space-6); }
-  .try:has(#step-result:not([hidden])) .audit-intro { display: block; padding-bottom: 0; }
-  .audit-intro p { max-width: none; font-size: var(--text-sm); }
-  .stepbar, .try:has(#step-result:not([hidden])) .stepbar { flex-direction: row; margin: var(--space-6) 0 var(--space-3); }
+  .try { padding-block-start: var(--space-6); }
+  .step > h2, .result-heading h2 { font-size: var(--text-h1-narrow); }
   .step-intro { margin-bottom: var(--space-6); }
   .kinds label { flex: 1 1 45%; }
   .result-heading { flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-2); }
-  /* 결과를 볼 때는 화면 소개를 접어 수정할 항목 수와 첫 항목이 한 화면에 들어오게 한다. 단계 표시는 남긴다 */
-  .try:has(#step-result:not([hidden])) .audit-intro > div { display: none; }
-  .try:has(#step-result:not([hidden])) .stepbar { margin-top: 0; }
   .preview iframe { height: 20rem; }
   /* 좁은 화면의 단계 표시는 "2 / 4 대상 입력" 한 줄이다. 나머지 단계는 화면에서만 감추고 읽어 주는 목록에는 남긴다 */
   .stepbar .kms-stepper__step:not(.kms-stepper__step--current) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

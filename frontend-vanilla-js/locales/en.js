@@ -270,7 +270,9 @@ export default {
   '조건에 맞는 작업이 없습니다.': 'No work matches.',
   '아직 마친 검사가 없습니다.': 'No finished scans yet.',
   '검색어나 검사 방식을 바꿔 다시 찾아보세요.': 'Change the search term or scan type and try again.',
-  '첫 검사를 마치면 실제 결과 요약이 여기에 나타납니다.': 'After your first scan, a summary of the real result appears here.',
+  '첫 검사를 마치면 여기에 결과 요약이 표시됩니다.': 'After your first scan, the result summary appears here.',
+  '전체 0건': '0 items in total',
+  '등록된 항목 0건': '0 items registered',
   '{length}개 중 {0}개 작업': '{0} of {length} items',
   '검사 요약과 이 탭의 상세 결과를 지웠습니다. 계정에 저장한 기록은 그대로 있습니다.': 'Deleted the scan summaries and the detailed result in this tab. Records saved to your account are untouched.',
   // home.js

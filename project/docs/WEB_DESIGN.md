@@ -21,7 +21,9 @@ cp dist/kit/tokens.css dist/kit/components.css ../../a11y-lens/frontend-vanilla-
 
 모든 화면의 `html` 은 `data-theme="paper"` 를 갖는다. 키트의 변수 이름은 그대로 두고, `site.css` 의 `:root[data-theme='paper']` 가 값을 덮어쓴다. 바탕은 따뜻한 흰색(`#FAF9F6`), 패널 · 머리 · 메뉴 · 대화상자는 테두리가 있는 불투명한 면이다. 반투명 면과 배경 흐림은 쓰지 않는다. 주요 버튼은 보라색 바탕에 흰 글자, 갈래와 탭은 옅은 면과 밑줄로 고른 것을 알린다.
 
-쪽 제목(`h1`)은 명조(`--font-serif`, Lens Myeongjo), 그 밖의 글자는 고딕(`--font-sans`)이다. 명조는 굵기 700 한 가지를 세 파일로 나눠 직접 싣는다. 지금 쪽 제목에 쓰는 글자만 담은 작은 파일을 먼저 받고, 나머지 한글과 로마자는 그 글자가 나올 때 받는다. 쪽 제목을 바꾸면 작은 파일과 `assets/fonts.css` 의 `unicode-range` 를 다시 만든다. 출처와 이용 허락은 `assets/FONT-LICENSES.txt` 에 있다.
+글자는 모두 명조(Noto Serif KR)다. 본문은 굵기 400, 제목과 버튼은 700 이고 메뉴, 입력란, 표, 코드, 수치도 같은 글꼴로 쓴다(`--font-sans` · `--font-serif` · `--font-mono` 가 모두 `--lens-type`). 수치는 폭이 같은 숫자로 맞춘다. 글꼴 파일은 `@fontsource/noto-serif-kr` 6.0.1 의 조각을 고치지 않고 `fonts/` 에 싣고, `assets/fonts.css` 의 `unicode-range` 에 따라 화면에 나온 글자가 든 조각만 받는다. 글꼴 전체를 미리 받게 하지 않는다. 출처와 이용 허락(SIL OFL 1.1)은 `assets/FONT-LICENSES.txt` 에 있다.
+
+문양은 `assets/` 의 SVG 세 개(`yeonhwa` · `flower` · `trim`)다. 쪽 제목 옆(`.tool-heading::after`, 64rem 아래는 작은 꽃), 홈의 갈래 이름 옆, 푸터 위 띠에만 쓰고 누를 수 없다. 강제 색상과 인쇄에서는 숨긴다.
 
 밝은 색과 어두운 색은 `html` 의 `data-mode` 로 나눈다. 고른 값이 없으면 기기 설정(`prefers-color-scheme`)을 따르고, 푸터의 `화면 색` 버튼으로 시스템 설정 · 밝게 · 어둡게를 고른다. `frontend-vanilla-js/theme.js`가 첫 화면을 그리기 전에 `data-mode` 를 적는다. 인쇄는 늘 밝은 색으로 한다.
 
@@ -55,7 +57,7 @@ PC에서 검사 단계는 왼쪽에 고정된 순서로 읽고 오른쪽에서 �
 - 방문 분석 동의 창은 화면 아래에 뜨는 알림이다. 본문 배치를 밀지 않고, 그 높이만큼 본문 아래와 `scroll-padding-bottom` 을 비워 초점을 받은 입력란과 버튼을 가리지 않는다.
 - 기록을 지우는 확인 단계는 지워지는 범위를 문구에 적고 취소에 먼저 초점을 둔다. 언어를 바꿀 때 적던 글(`data-unsaved`)이 있으면 먼저 묻는다.
 - 좁은 화면의 표(개선 보드, 처리방침)는 줄마다 항목 이름을 붙인 세로 묶음으로 바꾼다.
-- 글꼴은 키트의 고딕 묶음을 쓰고, 한글 고딕이 없는 기기에서는 Noto Sans CJK KR 를 서브셋한 Lens Korean UI 를 쓴다. 코드와 수치는 고정폭을 유지한다. 공통 글꼴 선언, 키트, 기본 스타일, 홈·메뉴 스타일은 빌드할 때 `site.css` 한 파일에 모은다.
+- 글꼴은 Noto Serif KR 하나를 쓰고 조각으로 나눠 받는다. 공통 글꼴 선언, 키트, 기본 스타일, 홈·메뉴 스타일은 빌드할 때 `site.css` 한 파일에 모은다.
 - `frontend-vanilla-js/site.css`는 공통 요소, `frontend-vanilla-js/lib/entry.css`는 홈과 메뉴, `frontend-vanilla-js/try/try.css`는 검사 단계, `frontend-vanilla-js/lib/tools.css`와 `frontend-vanilla-js/lib/account.css`는 도구와 계정 화면을 담당한다.
 
 ## 접근성과 상태

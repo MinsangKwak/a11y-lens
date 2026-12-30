@@ -2,7 +2,7 @@
 .tool-page main > section, .tool-page main > .calc, .tool-page main > .check-sheet, .tool-page main > .study { margin-top: var(--space-4); }
 .tool-heading { display: grid; gap: var(--space-2); padding-block: var(--space-10) var(--space-10); margin-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
 .tool-heading h1 { margin: 0; }
-.tool-heading .lead { margin: 0; max-width: 48em; font-size: var(--text-lg); line-height: 1.62; }
+.tool-heading .lead { margin: 0; max-width: 48em; font-size: var(--text-lg); line-height: 1.72; }
 .tool-heading .status { justify-self: start; margin: 0; }
 /* 펼치는 안내(details)는 키트의 아코디언 항목이다. 본문 묶음이 따로 없는 자리는 안쪽 여백만 맞춘다 */
 details.kms-accordion__item { margin-block: var(--space-4); }
@@ -208,3 +208,18 @@ label.kms-btn:focus-within { outline: var(--focus-ring); outline-offset: 3px; }
   .metrics { gap: var(--space-2); }
 }
 
+
+/* 쪽 제목 옆의 연꽃과 구름 문양. 꾸밈이라 누를 수 없고, 강제 색상과 인쇄에서는 숨긴다 */
+.tool-heading { position: relative; }
+.tool-heading::after { content: ''; position: absolute; top: 50%; right: 0; width: min(23%, 17rem); aspect-ratio: 576 / 164; transform: translateY(-50%); pointer-events: none; background: url('/assets/yeonhwa.svg') center / contain no-repeat; opacity: .83; }
+.tool-heading > :not(.visually-hidden) { max-inline-size: 75%; }
+.tool-heading > .lead { max-inline-size: min(75%, 48em); }
+@media (max-width: 64rem) {
+  .tool-heading::after { top: var(--space-6); width: 3rem; height: 3rem; transform: none; background-image: url('/assets/flower.svg'); }
+  .tool-heading > :not(.visually-hidden) { max-inline-size: 100%; }
+  .tool-heading > .eyebrow, .tool-heading > h1 { max-inline-size: calc(100% - 3.75rem); }
+}
+@media (forced-colors: active), print {
+  .tool-heading::after { display: none; }
+  .tool-heading > :not(.visually-hidden) { max-inline-size: 100%; }
+}

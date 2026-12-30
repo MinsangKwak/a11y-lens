@@ -4,6 +4,7 @@ import { $, el } from '/lib/dom.js';
 import { adminView } from '/lib/admin-view.js';
 import { fetchMe } from '/lib/api.js';
 import { t } from '/lib/i18n.js';
+import { viewTabs } from '/lib/view-tabs.js';
 
 const row = (cells) => {
   const tr = el('tr');
@@ -110,6 +111,8 @@ const load = async () => {
   }
   draw(adminView(stats));
   $('board').hidden = false;
+  if (!state.dataset.tabs) viewTabs($('admin-tabs'));
+  state.dataset.tabs = 'on';
   state.textContent = t('{today} 기준 · 한국 시간. 누계는 최근 {days}일({0}주)입니다.', { today: stats.today, days: stats.days, 0: Math.round(stats.days / 7) });
 };
 

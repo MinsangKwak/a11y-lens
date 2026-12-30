@@ -9,3 +9,7 @@
 # 글꼴과 그림은 이름이 그대로인 채 내용이 바뀌는 일이 드물다. 일주일 동안은 다시 묻지 않고 쓴다
 /assets/*
   Cache-Control: public, max-age=604800
+
+# 글꼴 조각은 받은 꾸러미 그대로 싣고 꾸러미 판을 올릴 때만 바뀐다. 한 달 동안은 다시 묻지 않고 쓴다
+/fonts/*
+  Cache-Control: public, max-age=2592000
