@@ -61,7 +61,7 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
     // 같은 탭에 상세 결과가 남은 항목과 요약만 남은 항목은 누를 때 일어나는 일이 다르다. 이름 옆에 적어 구별한다
     const resume = activeId === work.id;
     const name = el('span', 'work-name', work.name + ' ');
-    name.append(tag(resume ? 'missing' : '', resume ? t('상세 있음') : t('요약만')));
+    name.append(tag(resume ? 'missing' : '', resume ? t('상세 결과 보기 가능') : t('요약만 저장됨')));
     main.append(name);
     const at = new Date(work.at).toLocaleString(locale, { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     const failed = work.status === 'failed';
@@ -79,7 +79,7 @@ export const appendWorkRows = (list, records, activeId = currentWork()?.id) => {
       counts.append(tag(work.review ? 'unknown' : '', t('직접 확인 {review}', { review: work.review })));
     }
     row.append(counts);
-    const link = el('a', 'work-open', resume ? t('결과 이어보기') : t('다시 검사'));
+    const link = el('a', 'work-open', resume ? t('검사 결과 보기') : t('다시 검사'));
     link.href = resume ? '/try/?resume=1' : `/try/?kind=${work.kind}`;
     link.setAttribute('aria-label', `${link.textContent} · ${work.name}`);
     row.append(link);

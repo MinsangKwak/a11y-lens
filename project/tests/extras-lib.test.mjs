@@ -149,7 +149,7 @@ test('개선 보드는 300줄까지 담고 301번째부터는 담지 못한 수�
 // 작업 지침의 보드 시나리오. 결과 화면의 건수와 실행이 같은 함수(planTransfer)를 쓴다
 const boardRow = (source, rule, selector) => ({ source, what: '규칙', rule, selector });
 
-test('개선 보드 전송: 추린 1건만 보내고, 이어서 전체를 보내면 이미 등록 1건 · 새 항목 5건이다', () => {
+test('개선 보드 전송: 추린 1건만 보내고, 이어서 전체를 보내면 이미 추가한 항목 1건 · 새 항목 5건이다', () => {
   const all = ['button-name', 'image-alt', 'label', 'link-name', 'html-has-lang', 'document-title'].map((rule, i) => boardRow('a.html', rule, `#i${i}`));
   const first = planTransfer({ visible: [all[0]], all, scope: 'visible', current: [] });
   assert.deepEqual([first.additions.length, first.duplicate, first.overflow], [1, 0, 0], '숨긴 전체 목록은 저절로 골라지지 않는다');
@@ -193,7 +193,7 @@ test('개선 보드: 이름이 같은 파일도 경로가 다르면 다른 줄�
   assert.equal(boardItems(page('../../etc/site/index.html?token=1#top'))[0].source, 'etc/site/index.html', '상위 경로 표시와 질의 문자열은 뗀다');
 });
 
-test('개선 보드: 완료로 적은 항목이 재검사에서 다시 걸리면 작업 상태는 완료로 두고 재검사 판정에 다시 발견을 적는다', () => {
+test('개선 보드: 완료로 적은 항목이 재검사에서 다시 걸리면 작업 상태는 완료로 두고 재검사 결과에 다시 발견을 적는다', () => {
   const found = boardItems(report());
   const board = mergeBoard([], [...found, boardRow('main.html', 'link-name', '#gone'), boardRow('main.html', 'button-name', '#fixed'), boardRow('other.html', 'label', 'input[속성]')]).items;
   for (const item of board) item.state = 'done';
@@ -291,7 +291,7 @@ test('터치 대상: 한 변이 44px 인 것은 지나가고 43.5px 인 것은 �
   const markup = `<style>button { display:block; padding:0; border:0; width:44px; height:44px }</style>
     <button>기준 크기</button><button style="height:43.5px">조금 낮음</button><button style="width:30px">좁음</button><button style="width:20px;height:20px">아주 작음</button>`;
   const touch = await collect(markup, collectSmallTargets, 44);
-  assert.equal(touch.title, '44px 보다 작은 터치 대상 후보');
+  assert.equal(touch.title, '44px 미만 터치 영역 후보');
   assert.deepEqual(touch.items.map((row) => row.label), ['조금 낮음', '좁음', '아주 작음']);
   assert.match(touch.items[0].detail, /44 × 43\.5 CSS px/);
   const small = await collect(markup, collectSmallTargets);

@@ -12,14 +12,14 @@ const render = () => {
   appendWorkRows($('work-list'), filtered);
   $('work-empty').hidden = filtered.length > 0;
   $('work-list').hidden = !filtered.length;
-  $('empty-title').textContent = records.length ? t('조건에 맞는 작업이 없습니다.') : t('아직 마친 검사가 없습니다.');
-  $('empty-note').textContent = records.length ? t('검색어나 검사 방식을 바꿔 다시 찾아보세요.') : t('첫 검사를 마치면 여기에 결과 요약이 표시됩니다.');
+  $('empty-title').textContent = records.length ? t('조건에 맞는 작업이 없습니다.') : t('아직 검사 기록이 없습니다.');
+  $('empty-note').textContent = records.length ? t('검색어나 검사 방식을 바꿔 다시 찾아보세요.') : t('검사를 완료하면 이곳에서 결과 요약을 볼 수 있습니다.');
   // 검사 전에는 찾기 · 걸러 보기 · 지우기를 접고 예제 검사만 안내한다. 조건에 걸려 비었을 때는 조건을 되돌릴 수 있게 한다
   $('work-toolbar').hidden = !records.length;
   $('work-kept').hidden = $('work-manage').hidden = !records.length;
   $('work-reset').hidden = !records.length;
   $('work-start').hidden = records.length > 0;
-  $('work-status').textContent = records.length ? t('{length}개 중 {0}개 작업', { length: records.length, 0: filtered.length }) : t('전체 0건');
+  $('work-status').textContent = records.length ? t('전체 {length}건 중 {0}건 표시', { length: records.length, 0: filtered.length }) : '';
 };
 const confirming = (on) => {
   $('work-confirm').hidden = !on;

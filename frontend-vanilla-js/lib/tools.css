@@ -125,7 +125,8 @@ label.kms-btn:focus-within { outline: var(--focus-ring); outline-offset: 3px; }
 .checks li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
 
 /* 안내 문서는 쪽 번호 대신 실제 소제목으로 이동한다. */
-.guide-layout { display: grid; grid-template-columns: minmax(10rem, .32fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+/* 목차 단과 본문 사이는 목차 폭과 간격을 합쳐 본문 왼쪽이 176px 쯤에서 시작한다. 앞서의 절반이다 */
+.guide-layout { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .guide-index { align-self: start; position: sticky; top: calc(var(--header-h) + var(--space-4)); margin-top: var(--space-4); }
 .guide-copy { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
 .guide-copy section { padding: var(--space-6); }

@@ -11,8 +11,8 @@
     <link rel="stylesheet" href="/lib/tools.css" />
     <link rel="stylesheet" href="/lib/pages.css" />
     <script type="module" src="/report/report.js"></script>
-    <meta name="description" content="방금 마친 검사 결과를 표지가 있는 제출용 보고서로 만들어 PDF로 저장합니다" />
-    <title>제출용 보고서 · A11y Lens</title>
+    <meta name="description" content="방금 마친 검사 결과를 표지가 있는 PDF 보고서로 저장합니다" />
+    <title>PDF 보고서 만들기 · A11y Lens</title>
   </head>
   <body class="shell tool-page">
     <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
@@ -20,17 +20,17 @@
     <main id="main">
       <header class="tool-heading no-print" aria-labelledby="title">
         <p class="eyebrow">결과와 전달</p>
-        <h1 id="title">제출용 보고서</h1>
-        <p class="lead">방금 마친 검사 결과에 표지를 붙여 PDF로 저장하세요. 보고서는 이 브라우저에서 만들고 서버로 보내지 않습니다.</p>
+        <h1 id="title">PDF 보고서 만들기</h1>
+        <p class="lead">검사 결과에 표지를 추가해 PDF로 저장하세요. 보고서는 이 브라우저에서 만들고 서버로 보내지 않습니다.</p>
       </header>
       <div id="report-empty" class="kms-panel kms-panel--sunken empty-state" hidden>
-        <h2>이 탭에 검사 결과가 없습니다.</h2>
-        <p>검사를 마친 뒤 결과 화면의 "PDF 리포트 만들기"를 누르면 여기에 나타납니다. 상세 결과는 같은 탭에만 남습니다.</p>
-        <div class="row-actions"><a class="kms-btn" href="/try/">검사 시작</a><a href="/history/">최근 작업 보기</a></div>
+        <h2>이 탭에서 먼저 검사를 완료하세요.</h2>
+        <p>검사 결과에서 ‘내보내기’를 열고 ‘PDF 보고서 만들기’를 선택하세요. 상세 결과는 검사를 실행한 탭에서만 열 수 있습니다.</p>
+        <div class="row-actions"><a class="kms-btn kms-btn--secondary" href="/history/">최근 작업 보기</a><a class="kms-btn" href="/try/">새 검사 시작</a></div>
       </div>
       <section id="cover-form" class="kms-panel no-print" aria-labelledby="cover-form-title" hidden>
-        <h2 id="cover-form-title">표지에 적을 내용</h2>
-        <p class="hint">이 기기에서 만들고 저장하지 않습니다. 적은 내용은 아래 표지에 바로 반영되고, 새로 고치거나 이 화면을 벗어나면 사라집니다.</p>
+        <h2 id="cover-form-title">표지 정보</h2>
+        <p class="hint">입력한 표지 정보는 자동으로 저장되지 않습니다. 입력한 내용은 아래 표지에 바로 반영되고, 새로고침하거나 페이지를 벗어나면 사라집니다.</p>
         <div class="field cover-title-field"><label for="in-title">보고서 제목</label><input class="kms-input" id="in-title" type="text" data-unsaved maxlength="80" value="웹 접근성 자동 검사 보고서" autocomplete="off" /></div>
         <details class="kms-accordion__item tool-details cover-more">
           <summary class="kms-accordion__trigger"><span>제출처 · 작성자 · 문서 번호 추가 (선택)</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
@@ -42,10 +42,10 @@
           <p class="hint">비워 둔 칸은 표지에서 뺍니다.</p>
         </details>
         <div class="row-actions">
-          <button class="kms-btn" id="print" type="button">인쇄 창 열기</button>
+          <button class="kms-btn" id="print" type="button">인쇄 창에서 PDF 저장</button>
           <a class="kms-btn kms-btn--secondary" href="/try/?resume=1">결과 화면으로 돌아가기</a>
         </div>
-        <p class="hint">인쇄 창의 대상(프린터)에서 "PDF로 저장"을 고르면 파일로 남습니다. 머리글과 바닥글을 끄면 주소가 찍히지 않습니다.</p>
+        <p class="hint">인쇄 대상에서 ‘PDF로 저장’을 선택하세요. 머리글과 바닥글을 끄면 주소가 찍히지 않습니다.</p>
         <p id="print-status" class="status" role="status" aria-live="polite"></p>
       </section>
       <article id="paper" class="paper" aria-labelledby="cover-title" hidden>

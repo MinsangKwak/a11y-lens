@@ -6,7 +6,7 @@
 // 받는 값의 최종 확인은 DB 함수가 한다(backend-cloudflare-workers/supabase/web-visitors.sql)
 
 // 세는 화면. wrangler.jsonc 의 run_worker_first 와 같아야 Worker 가 이 요청을 받는다(project/tests/visits.test.mjs 가 대조한다)
-export const PAGES = ['/', '/try/', '/contrast/', '/checklist/', '/reference/', '/first-click/', '/history/', '/guide/', '/about/', '/pricing/', '/account/', '/privacy/', '/terms/', '/developers/', '/board/', '/report/', '/shared/', '/demo/', '/changelog/'];
+export const PAGES = ['/', '/try/', '/contrast/', '/checklist/', '/accessibility/', '/reference/', '/first-click/', '/history/', '/guide/', '/about/', '/pricing/', '/account/', '/privacy/', '/terms/', '/developers/', '/board/', '/report/', '/shared/', '/demo/', '/changelog/'];
 
 // 마지막으로 온 날짜를 적는 쿠키. 값은 한국 날짜(2026-12-16)이거나 운영자 표시(op)다. 스크립트는 읽지 못한다
 export const SEEN_COOKIE = 'a11y-lens-seen';

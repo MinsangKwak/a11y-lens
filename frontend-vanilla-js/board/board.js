@@ -12,9 +12,9 @@ const save = () => write(KEYS.board, items);
 
 const count = () => {
   // 아무것도 없고 추린 조건도 없으면 건수만 적는다
-  if (!items.length) return t('등록된 항목 0건');
+  if (!items.length) return '';
   const by = (state) => items.filter((item) => item.state === state).length;
-  return t('전체 {length}줄 · 할 일 {0} · 진행 중 {1} · 완료 {2}', { length: items.length, 0: by('todo'), 1: by('doing'), 2: by('done') });
+  return t('전체 {length}건 · 할 일 {0}건 · 진행 중 {1}건 · 완료 {2}건', { length: items.length, 0: by('todo'), 1: by('doing'), 2: by('done') });
 };
 
 // 찾기와 상태로 추린 목록. 화면에 보이는 줄과 "보이는 줄" 내보내기가 같은 목록을 쓴다
@@ -35,14 +35,14 @@ const showScope = (shown) => {
   range.options[1].textContent = t('전체 {0}줄', { 0: items.length });
   const picked = range.value === 'all' ? items.length : shown.length;
   $('board-scope').textContent = narrowed
-    ? t('전체 {total}줄 중 {shown}줄을 표시합니다. {picked}줄을 내보냅니다.', { total: items.length, shown: shown.length, picked })
-    : t('전체 {total}줄을 내보냅니다.', { total: items.length });
+    ? t('전체 {total}건 중 {shown}건을 표시합니다. {picked}건을 내보냅니다.', { total: items.length, shown: shown.length, picked })
+    : t('전체 {total}건을 내보냅니다.', { total: items.length });
   $('board-md').disabled = $('board-csv').disabled = !picked;
   // 빈 보드에는 찾기 · 상태 · 내보내기 · 비우기를 두지 않는다. 누를 수 있는 것은 예제와 새 검사뿐이다
   $('board-toolbar').hidden = $('board-export').hidden = $('board-manage').hidden = !items.length;
   $('board-empty').hidden = shown.length > 0;
   document.querySelector('.board-table').hidden = !shown.length;
-  $('board-empty-title').textContent = items.length ? t('조건에 맞는 항목이 없습니다.') : t('보드가 비어 있습니다.');
+  $('board-empty-title').textContent = items.length ? t('조건에 맞는 항목이 없습니다.') : t('등록된 항목이 없습니다.');
   $('board-empty-note').hidden = items.length > 0;
   $('board-reset').hidden = !items.length;
   // 빈 보드에서는 다음에 할 일을 바로 누르게 한다. 이 탭에 보낼 결과가 있으면 그것부터 권한다
@@ -98,9 +98,9 @@ const render = () => {
       showScope(shownItems());
     });
     row.append(cell(t('작업 상태'), state));
-    // 재검사 판정은 검사가 적는다. 담당자가 '완료'로 적은 줄이 다시 걸리면 두 값이 함께 보인다
+    // 재검사 결과는 검사가 적는다. 담당자가 '완료'로 적은 줄이 다시 걸리면 두 값이 함께 보인다
     const CHECK_TAG = { none: '', found: 'fail', missing: 'missing', pass: 'pass' };
-    row.append(cell(t('재검사 판정'), tag(CHECK_TAG[item.check], BOARD_CHECKS[item.check])));
+    row.append(cell(t('재검사 결과'), tag(CHECK_TAG[item.check], BOARD_CHECKS[item.check])));
     // 상태를 바꿔 지금 조건에서 벗어난 줄은 초점이 그 줄을 떠난 뒤에 목록에서 뺀다. 고르는 도중에 줄이 사라지면 초점을 잃는다
     row.addEventListener('focusout', (event) => {
       if (row.contains(event.relatedTarget) || shownItems().includes(item)) return;
@@ -109,7 +109,7 @@ const render = () => {
     });
     const drop = el('button', 'kms-btn kms-btn--secondary kms-btn--small', t('빼기'));
     drop.type = 'button';
-    drop.setAttribute('aria-label', t('{name} 보드에서 빼기', { name }));
+    drop.setAttribute('aria-label', t('{name} 보드에서 제거', { name }));
     drop.addEventListener('click', () => {
       items = items.filter((other) => other !== item);
       save();

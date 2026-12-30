@@ -84,13 +84,16 @@ const open = (asked) => {
   if (main && !main.hasAttribute('tabindex')) main.tabIndex = -1;
   const back = asked ? toggle : main;
   const now = saved();
-  const title = element('h2', { id: 'analytics-title', tabIndex: -1 }, t('방문 분석 동의'));
+  const title = element('h2', { id: 'analytics-title', tabIndex: -1 }, t('방문 분석에 동의하시겠어요?'));
   const state = now ? element('p', { className: 'analytics-state' }, now === 'granted' ? t('지금은 동의한 상태입니다.') : t('지금은 동의하지 않은 상태입니다.')) : '';
-  const copy = element('p', {},
-    t('어느 화면이 쓰이는지 보려고 Google Analytics를 씁니다. 동의하면 연 화면의 경로와 브라우저 정보가 Google로 전송되고 분석용 쿠키가 저장됩니다. 검사에 넣은 파일과 주소, 검사 결과는 보내지 않습니다. 동의하지 않아도 모든 기능을 쓸 수 있습니다. '),
-    element('a', { href: '/privacy/#analytics' }, t('방문 분석 안내 보기')));
-  const no = element('button', { type: 'button', className: 'kms-btn kms-btn--secondary' }, t('동의하지 않음'));
-  const yes = element('button', { type: 'button', className: 'kms-btn kms-btn--secondary' }, t('동의'));
+  // 목적, 동의하면 보내는 것, 보내지 않는 것을 문단으로 나눠 적는다
+  const copy = element('div', { className: 'analytics-copy' },
+    element('p', {}, t('페이지 이용 현황을 파악하기 위해 Google Analytics를 사용합니다.')),
+    element('p', {}, element('strong', {}, t('동의하면')), ' ', t('페이지 경로와 브라우저 정보가 Google로 전송되고 분석용 쿠키가 저장됩니다.')),
+    element('p', {}, t('검사 파일과 입력한 주소, 검사 결과는 전송하지 않습니다. 동의하지 않아도 모든 기능을 사용할 수 있습니다.')),
+    element('p', {}, element('a', { href: '/privacy/#analytics' }, t('방문 분석 안내 보기'))));
+  const no = element('button', { type: 'button', className: 'kms-btn kms-btn--secondary' }, t('동의하지 않기'));
+  const yes = element('button', { type: 'button', className: 'kms-btn kms-btn--secondary' }, t('동의하기'));
   no.addEventListener('click', () => choose('denied', back));
   yes.addEventListener('click', () => choose('granted', back));
   banner = element('section', { id: 'analytics-consent', className: 'analytics-consent' },

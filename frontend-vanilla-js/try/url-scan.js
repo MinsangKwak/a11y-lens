@@ -107,7 +107,7 @@ const scan = async (signal, given) => {
     $('url').focus();
     return { failed: t('주소 없음') };
   }
-  if (!(await allowed(signal))) return { failed: t('동의하지 않음') };
+  if (!(await allowed(signal))) return { failed: t('동의하지 않기') };
   signal.throwIfAborted();
   say(t('검사 엔진을 준비하고 있습니다…'));
   const ready = await tools.prepareRunner();

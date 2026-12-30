@@ -67,17 +67,17 @@ const labelled = (note: string) => (html: string): FixExample => {
   return field ? { note, before: html, after: `<label for="${quote(id)}">항목 이름</label>\n${field}` } : { note };
 };
 
-const WRITE = '따옴표 안의 문구는 자리 표시입니다. 실제 내용은 화면을 아는 사람이 정합니다.';
+const WRITE = '예시 문구는 실제 기능에 맞게 바꿔 주세요.';
 
 const RULES: Record<string, (html: string) => FixExample> = {
-  'image-alt': attr('alt', '이미지가 전하는 내용', `정보를 전하는 이미지는 alt 에 그 내용을 적고, 장식이면 alt="" 로 비워 둡니다. ${WRITE}`),
+  'image-alt': attr('alt', '이미지가 전하는 내용', `정보를 전달하는 이미지는 alt에 내용을 적으세요. 장식용 이미지는 alt=""로 비워 두세요. ${WRITE}`),
   'input-image-alt': attr('alt', '버튼이 하는 일', `이미지 버튼의 alt 에는 누르면 일어나는 일을 적습니다. ${WRITE}`),
   'area-alt': attr('alt', '영역이 가리키는 곳', `이미지맵의 영역마다 alt 로 목적지를 알립니다. ${WRITE}`),
   'object-alt': named('내장 콘텐츠의 내용', `object 에 이름을 붙이거나 안에 대체 내용을 둡니다. ${WRITE}`),
   'role-img-alt': named('그림이 전하는 내용', `role="img" 요소는 aria-label 로 이름을 줍니다. ${WRITE}`),
   'svg-img-alt': named('그림이 전하는 내용', `그림 역할의 SVG 는 aria-label 이나 안쪽 <title> 로 이름을 줍니다. ${WRITE}`),
   'button-name': (html) => {
-    const note = `버튼 안에 글자를 넣습니다. 아이콘만 둘 때는 aria-label 로 이름을 줍니다. ${WRITE}`;
+    const note = `버튼 안에 기능을 설명하는 텍스트를 넣으세요. 아이콘만 있는 버튼에는 aria-label로 이름을 지정하세요. ${WRITE}`;
     const after = fillText(html, '버튼이 하는 일', '버튼이 하는 일');
     return after ? { note, before: html, after } : { note };
   },
@@ -92,7 +92,7 @@ const RULES: Record<string, (html: string) => FixExample> = {
     return after ? { note, before: html, after } : { note };
   },
   'input-button-name': attr('value', '버튼이 하는 일', `입력 버튼은 value 가 이름이 됩니다. ${WRITE}`),
-  label: labelled(`입력 칸의 id 와 label 의 for 를 같은 값으로 잇습니다. 보이는 이름표를 둘 수 없을 때만 aria-label 을 씁니다. ${WRITE}`),
+  label: labelled(`입력란의 id와 label의 for에 같은 값을 지정하세요. 보이는 레이블을 제공하기 어려울 때만 aria-label을 사용하세요. ${WRITE}`),
   'select-name': labelled(`선택 상자의 id 와 label 의 for 를 같은 값으로 잇습니다. ${WRITE}`),
   'aria-command-name': named('조작 요소가 하는 일', `ARIA 조작 요소에 aria-label 이나 안쪽 글자로 이름을 줍니다. ${WRITE}`),
   'aria-input-field-name': named('입력 항목 이름', `ARIA 입력 요소에 aria-label 이나 aria-labelledby 로 이름을 줍니다. ${WRITE}`),

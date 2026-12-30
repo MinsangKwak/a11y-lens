@@ -65,9 +65,9 @@ if (motion) {
   const apply = () => {
     document.documentElement.dataset.motion = off ? 'off' : 'on';
     motion.setAttribute('aria-pressed', String(off));
-    motion.textContent = off ? t('움직임 꺼짐') : t('움직임 끄기');
+    motion.textContent = off ? t('화면 효과 꺼짐') : t('화면 효과 끄기');
     motion.disabled = preference.matches;
-    if (preference.matches) motion.textContent = t('움직임 줄임 적용 중');
+    if (preference.matches) motion.textContent = t('화면 효과 줄임 적용 중');
   };
   motion.hidden = false;
   motion.addEventListener('click', () => {
@@ -140,7 +140,7 @@ if (theme) {
   const print = matchMedia('print');
   const apply = () => {
     document.documentElement.dataset.mode = print.matches ? 'light' : choice ?? (system.matches ? 'dark' : 'light');
-    theme.textContent = t('화면 색: {0}', { 0: WORDS[choice] ?? t('시스템 설정') });
+    theme.textContent = t('테마 · {0}', { 0: WORDS[choice] ?? t('시스템 설정 따르기') });
   };
   theme.hidden = false;
   system.addEventListener('change', apply);
@@ -171,3 +171,76 @@ for (const proxy of document.querySelectorAll('[data-proxy]')) {
   new MutationObserver(mirror).observe(target, { childList: true, attributes: true });
   mirror();
 }
+
+// 포커스 표시. 켠 뒤 Tab 이나 Shift+Tab 으로 옮긴 자리 한 곳에만 선을 더 그린다. 처음 열면 꺼져 있고 새로 받으면 다시 꺼진다.
+// 초점은 브라우저가 옮기고 여기서는 옮긴 뒤의 자리만 표시한다. 누르거나 스크립트가 초점을 옮긴 것으로는 그리지 않는다
+const traces = [...document.querySelectorAll('[data-trace]')];
+if (traces.length) {
+  let on = false;
+  let armed = false;
+  let marked = null;
+  const knot = Object.assign(document.createElement('span'), { className: 'trace-knot', hidden: true });
+  knot.setAttribute('aria-hidden', 'true');
+  document.body.append(knot);
+  const place = () => {
+    // 입력란과 좁은 화면에서는 꽃매듭을 그리지 않는다
+    if (!marked || marked.matches('input, textarea, select') || innerWidth <= 380) {
+      knot.hidden = true;
+      return;
+    }
+    const box = marked.getBoundingClientRect();
+    knot.style.left = `${box.right + scrollX}px`;
+    knot.style.top = `${box.top + scrollY}px`;
+    knot.hidden = false;
+  };
+  const clear = () => {
+    marked?.removeAttribute('data-traced');
+    marked = null;
+    knot.hidden = true;
+  };
+  const paint = () => {
+    for (const button of traces) {
+      button.setAttribute('aria-pressed', String(on));
+      button.querySelector('[data-trace-word]').textContent = on ? t('켜짐') : t('꺼짐');
+    }
+    document.dispatchEvent(new CustomEvent('trace-change', { detail: { on } }));
+  };
+  for (const button of traces) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      on = !on;
+      armed = false;
+      clear();
+      paint();
+    });
+  }
+  document.addEventListener('keydown', (event) => {
+    if (!on || event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    armed = true;
+    // 초점이 옮겨 가지 않았으면 예약을 푼다
+    setTimeout(() => { armed = false; }, 0);
+  });
+  document.addEventListener('focusin', (event) => {
+    if (!on || !armed) return;
+    armed = false;
+    clear();
+    marked = event.target;
+    marked.setAttribute('data-traced', '');
+    place();
+  });
+  const drop = () => {
+    armed = false;
+    clear();
+  };
+  document.addEventListener('pointerdown', drop);
+  addEventListener('blur', drop);
+  addEventListener('resize', place);
+  addEventListener('scroll', place, { passive: true });
+  paint();
+}
+
+// 마지막으로 쓴 입력 방식. 스크립트가 초점을 옮긴 제목의 선은 키보드로 쓰는 중일 때만 그린다(site.css)
+document.addEventListener('keydown', (event) => {
+  if (!event.altKey && !event.ctrlKey && !event.metaKey) document.documentElement.dataset.input = 'keyboard';
+}, true);
+document.addEventListener('pointerdown', () => { document.documentElement.dataset.input = 'pointer'; }, true);

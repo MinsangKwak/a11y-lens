@@ -21,10 +21,10 @@
       <header class="tool-heading" aria-labelledby="title">
         <p class="eyebrow">결과와 전달</p>
         <h1 id="title">개선 보드</h1>
-        <p class="lead">검사에서 걸린 항목에 담당자와 상태를 붙여 끝까지 챙기세요. 보드는 이 브라우저에만 남습니다.</p>
+        <p class="lead">수정할 항목의 담당자와 진행 상태를 관리하세요. 보드 내용은 이 브라우저에만 저장됩니다.</p>
       </header>
       <section class="kms-panel" aria-labelledby="board-title">
-        <div class="section-heading"><h2 id="board-title">고칠 항목</h2><a class="kms-btn" href="/try/">새 검사</a></div>
+        <div class="section-heading"><h2 id="board-title">수정할 항목</h2><a class="kms-btn" href="/try/">새 검사 시작</a></div>
         <div id="board-toolbar" class="history-toolbar">
           <div class="field"><label for="board-query">찾기</label><input class="kms-input" id="board-query" type="search" placeholder="화면, 규칙, 담당자로 찾기" autocomplete="off" /></div>
           <div class="field"><label for="board-filter">상태</label><select class="kms-input kms-input--select" id="board-filter"><option value="all">전체</option><option value="todo">할 일</option><option value="doing">진행 중</option><option value="done">완료</option></select></div>
@@ -32,12 +32,12 @@
         <p id="board-status" class="status" role="status" aria-live="polite"></p>
         <div class="kms-table-wrap scroll">
           <table class="kms-table board-table">
-            <caption class="visually-hidden">고칠 항목과 담당자, 작업 상태, 재검사 판정</caption>
-            <thead><tr><th scope="col">화면</th><th scope="col">확인할 사항</th><th scope="col">위치</th><th scope="col">담당자</th><th scope="col">작업 상태</th><th scope="col">재검사 판정</th><th scope="col">빼기</th></tr></thead>
+            <caption class="visually-hidden">수정할 항목과 담당자, 작업 상태, 재검사 결과</caption>
+            <thead><tr><th scope="col">화면</th><th scope="col">확인할 사항</th><th scope="col">위치</th><th scope="col">담당자</th><th scope="col">작업 상태</th><th scope="col">재검사 결과</th><th scope="col">빼기</th></tr></thead>
             <tbody id="board-rows"></tbody>
           </table>
         </div>
-        <div id="board-empty" class="kms-panel kms-panel--sunken empty-state" hidden><h3 id="board-empty-title">보드가 비어 있습니다.</h3><p id="board-empty-note">검사 결과에서 "보드에 추가"를 누르면 선택한 항목이 여기에 표시됩니다.</p><div class="row-actions"><a id="board-import" class="kms-btn" href="/board/?import=1" hidden>이 탭의 검사 결과 보내기</a><a id="board-start" class="kms-btn kms-btn--secondary" href="/try/?kind=sample&amp;view=result">예제 결과 열기</a><button id="board-reset" class="kms-btn" type="button" hidden>필터 초기화</button></div></div>
+        <div id="board-empty" class="kms-panel kms-panel--sunken empty-state" hidden><h3 id="board-empty-title">등록된 항목이 없습니다.</h3><p id="board-empty-note">검사 결과에서 ‘보드에 추가’를 선택하면 여기에 항목이 표시됩니다.</p><div class="row-actions"><a id="board-import" class="kms-btn" href="/board/?import=1" hidden>이 탭의 검사 결과 보내기</a><a id="board-start" class="kms-btn kms-btn--secondary" href="/try/?kind=sample&amp;view=result">예제 결과 열기</a><button id="board-reset" class="kms-btn" type="button" hidden>필터 초기화</button></div></div>
         <div id="board-export" class="history-manage">
           <h3 id="board-export-title">내보내기</h3>
           <div id="board-range-box" class="field board-range" hidden>
@@ -56,8 +56,10 @@
           <div id="board-confirm" class="history-confirm" hidden><p>찾기 · 상태 조건과 상관없이 보드의 모든 항목과 적어 둔 담당자 · 상태를 지웁니다. 지운 뒤에는 되돌릴 수 없습니다.</p><button id="board-clear-no" class="kms-btn kms-btn--secondary" type="button">취소</button><button class="kms-btn" id="board-clear-yes" type="button">보드 비우기</button></div>
         </div>
         <details class="kms-accordion__item tool-details">
-          <summary class="kms-accordion__trigger"><span>보드에 남는 것</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
-          <p class="hint">화면 이름(ZIP은 묶음 안의 경로), 규칙, 선택자와 직접 적은 담당자 · 상태가 이 브라우저에 최대 300줄까지 남습니다. 글귀와 마크업, 속성값은 남기지 않습니다. 다른 브라우저나 팀원과 자동으로 공유되지 않으니 전달할 때는 Markdown이나 CSV로 내보내세요. 찾기나 상태로 추린 동안에는 지금 보이는 줄을 내보내고, 전체가 필요하면 내보낼 범위를 바꿉니다. 작업 상태는 직접 적은 것이고, 재검사 판정은 같은 화면의 수정본을 다시 검사했을 때 검사가 적습니다. 완료로 적은 항목이 다시 걸리면 작업 상태는 그대로 두고 재검사 판정에 "다시 발견"을 적습니다.</p>
+          <summary class="kms-accordion__trigger"><span>보드 저장 범위와 공유 방법</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
+          <p class="hint"><strong>이 브라우저에 최대 300건 저장</strong><br />화면 이름이나 ZIP 내부 경로, 규칙, 선택자, 담당자와 상태를 저장합니다. 본문 문구, HTML, 속성값은 저장하지 않습니다.</p>
+          <p class="hint"><strong>팀원에게 전달</strong><br />다른 브라우저나 팀원과 자동으로 공유되지 않습니다. Markdown 또는 CSV로 내보내 전달하세요. 검색이나 상태 필터를 적용하면 현재 목록만 내보냅니다. 모든 항목을 내보내려면 범위에서 ‘전체’를 선택하세요.</p>
+          <p class="hint"><strong>재검사 결과</strong><br />작업 상태는 직접 설정합니다. 재검사 결과는 같은 화면의 수정본을 검사하면 자동으로 표시됩니다. 완료한 문제가 다시 검출되면 작업 상태는 ‘완료’로 유지하고 재검사 결과에 ‘다시 발견’을 표시합니다.</p>
         </details>
       </section>
     </main>

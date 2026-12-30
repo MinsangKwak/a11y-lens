@@ -240,7 +240,7 @@ const boardPlan = () => {
   });
 };
 
-// 수정본을 다시 검사했으면 보드에 있던 같은 화면의 줄에 재검사 판정을 적는다. 담당자와 작업 상태는 그대로 둔다
+// 수정본을 다시 검사했으면 보드에 있던 같은 화면의 줄에 재검사 결과를 적는다. 담당자와 작업 상태는 그대로 둔다
 const noteRecheck = (report) => {
   if (!changes || changes.after !== report) return 0;
   const seen = observeBoard(read(KEYS.board, []), report, changes.rows);
@@ -254,16 +254,16 @@ const showBoardPlan = () => {
   const scope = document.querySelector('input[name="board-scope"]:checked').value;
   // 추린 목록과 전체가 다를 때만 범위를 고르게 한다
   $('board-scope-box').hidden = shown === rows.length;
-  $('board-scope-visible').textContent = t('현재 목록 {0}건', { 0: shown });
+  $('board-scope-visible').textContent = t('현재 검색 결과 {0}건', { 0: shown });
   $('board-scope-all').textContent = t('전체 결과 {0}건', { 0: rows.length });
   const sendableCount = plan.picked - plan.excluded;
   const parts = [];
-  if (!plan.picked) parts.push(t('보낼 항목이 없습니다.'));
+  if (!plan.picked) parts.push(t('추가할 항목이 없습니다.'));
   else if (!sendableCount) parts.push(t('고른 {0}건은 사람이 먼저 확인할 항목이라 보드로 보내지 않습니다.', { 0: plan.picked }));
   else {
-    parts.push(scope === 'all' ? t('전체 결과의 수정 대상 {0}건', { 0: sendableCount }) : t('현재 목록의 수정 대상 {0}건', { 0: sendableCount }));
-    if (plan.excluded) parts.push(t('직접 확인 · 예외 {0}건은 보내지 않습니다.', { 0: plan.excluded }));
-    if (plan.duplicate) parts.push(t('이미 등록 {0}건', { 0: plan.duplicate }));
+    parts.push(scope === 'all' ? t('전체 결과에서 추가할 수 있는 항목 {0}건', { 0: sendableCount }) : t('추가할 수 있는 항목 {0}건', { 0: sendableCount }));
+    if (plan.excluded) parts.push(t('직접 확인과 예외 항목 {0}건은 제외합니다.', { 0: plan.excluded }));
+    if (plan.duplicate) parts.push(t('이미 추가한 항목 {0}건', { 0: plan.duplicate }));
     if (plan.overflow) parts.push(t('보드는 {max}건까지 남습니다. 새 항목 {fresh}건 중 {fit}건만 담을 수 있고 {over}건은 담지 못합니다. 먼저 보드를 내보내 정리할 수 있습니다.', { max: BOARD_MAX, fresh: plan.fresh, fit: plan.additions.length, over: plan.overflow }));
   }
   $('board-plan').textContent = parts.join(' · ');
@@ -299,12 +299,12 @@ const filterResults = () => {
     const rows = resultRows.filter((row) => row.list.parentElement.id === id);
     $(id).hidden = !rows.some((row) => !row.element.hidden);
   }
-  // 찾기나 분류를 바꾸면 보드로 보낼 범위도 지금 보이는 목록으로 되돌린다. 숨긴 전체 목록이 저절로 골라지지 않게 한다
+  // 찾기나 분류를 바꾸면 보드로 추가할 범위도 지금 보이는 목록으로 되돌린다. 숨긴 전체 목록이 저절로 골라지지 않게 한다
   document.querySelector('input[name="board-scope"][value="visible"]').checked = true;
   $('board-sent').textContent = '';
   showBoardPlan();
   const output = $('result-count');
-  const summary = t('{total}개 항목 중 {shown}개 표시{0}', { total, shown, 0: shown === 0 && total > 0 ? t(' · 검색어나 분류를 바꿔보세요.') : '' });
+  const summary = t('전체 {total}건 중 {shown}건 표시{0}', { total, shown, 0: shown === 0 && total > 0 ? t(' · 검색어나 분류를 바꿔보세요.') : '' });
   if (output.textContent !== summary) output.textContent = summary;
 };
 $('result-query').addEventListener('input', filterResults);
@@ -330,7 +330,7 @@ const fixOf = (f) => {
     };
   }
   const s = suggestColor(f.fg, f.bg, f.required);
-  if (!s) return { note: t('바탕을 유지한 채로는 기준을 넘는 글자색이 없습니다. 바탕색도 함께 바꿔야 합니다.') };
+  if (!s) return { note: t('바탕을 유지한 채로는 기준을 넘는 글자색이 없습니다. 배경색도 함께 바꿔야 합니다.') };
   return {
     note: t('바탕 {bg} 를 그대로 두고 가장 가까운 글자색입니다. 예상 {ratio} : 1 (기준 {required}).', { bg: f.bg, ratio: s.ratio, required: f.required }),
     hex: s.hex,
@@ -376,7 +376,7 @@ const renderContrast = (result) => {
     sendable.set(item, contrastRow(boardSource, f));
     const head = el('div', 'head');
     head.append(el('span', '', VERDICT[f.verdict]));
-    head.append(el('span', 'tag', f.ratio === null ? t('바탕을 단일 색으로 잴 수 없음') : t('{ratio} : 1 (기준 {required}{0})', { ratio: f.ratio, required: f.required, 0: f.large ? t(', 큰 글씨') : '' })));
+    head.append(el('span', 'tag', f.ratio === null ? t('바탕을 단일 색으로 측정 불가') : t('{ratio} : 1 (기준 {required}{0})', { ratio: f.ratio, required: f.required, 0: f.large ? t(', 큰 글씨') : '' })));
     item.append(head);
     item.append(el('p', 'detail', `“${f.text}”`));
     const more = moreOf(item);
@@ -438,7 +438,7 @@ const renderIssues = (list, items, none) => {
     renderExample(more, i);
     if (i.html) {
       const evidence = el('details', 'finding-evidence');
-      evidence.append(el('summary', 'evidence-summary', t('해당 요소의 마크업 보기')));
+      evidence.append(el('summary', 'evidence-summary', t('원본 HTML 보기')));
       evidence.append(el('code', 'evidence-code', i.html));
       more.append(evidence);
     }
@@ -480,13 +480,13 @@ const renderHeadline = (report, before) => {
   const counts = countsOf(report);
   const allowed = report.findings.filter((f) => f.verdict === 'allowed').length;
   const broken = failedStages(report);
-  let parts = [t('수정할 항목 {0}건', { 0: counts.fail + counts.issues }), t('직접 확인 {0}건', { 0: counts.score.undeterminable })];
-  if (allowed) parts.push(t('합의된 예외 {0}건', { 0: allowed }));
+  let parts = [t('수정 필요 {0}건', { 0: counts.fail + counts.issues }), t('직접 확인 {0}건', { 0: counts.score.undeterminable })];
+  if (allowed) parts.push(t('예외 {0}건', { 0: allowed }));
   // 한쪽 검사만 실패했으면 마친 검사의 건수와 실패한 검사를 갈라 적는다. 실패한 쪽을 0건으로 읽히게 두지 않는다
   if (broken.length) {
     parts = ['contrast', 'axe'].filter((stage) => report.scope[stage]).map((stage) => broken.includes(stage)
       ? t('{0} 측정 실패', { 0: STAGE[stage] })
-      : t('{0} 수정할 항목 {1}건', { 0: STAGE[stage], 1: stage === 'axe' ? counts.issues : counts.fail }));
+      : t('{0} 수정 필요 {1}건', { 0: STAGE[stage], 1: stage === 'axe' ? counts.issues : counts.fail }));
   }
   // 수정본을 다시 검사했으면 직전 검사에서 무엇이 남았는지를 첫 줄로 올린다
   const left = changes && !broken.length ? changes.rows.filter((row) => !DONE.includes(row.kind)).length : null;
@@ -506,7 +506,7 @@ const renderHeadline = (report, before) => {
   note.textContent = counts.score.score === null
     ? t('검사를 모두 마치지 못했거나 측정한 대상이 없어 점수를 매기지 않았습니다.')
     : (previous === null ? '' : t('자동 검사 {0}점 → {1}점. ', { 0: previous, 1: counts.score.score }))
-      + t('자동 검사 {score}점은 자동으로 잰 범위의 통과율입니다. 직접 확인 {0}건과 수동 점검 항목은 점수에 넣지 않았습니다.', { score: counts.score.score, 0: counts.score.undeterminable });
+      + t('{score}점은 자동으로 검사할 수 있는 항목의 통과율입니다. 직접 확인 {0}건과 수동 점검 항목은 점수에 포함하지 않습니다.', { score: counts.score.score, 0: counts.score.undeterminable });
   $('filter-title').hidden = left === null;
 };
 
@@ -571,11 +571,11 @@ const KIND = {
   cleared: { label: t('새 통과'), cls: 'allowed' },
   remaining: { label: t('추가 수정'), cls: 'undeterminable' },
   added: { label: t('신규 발견'), cls: 'fail' },
-  missing: { label: t('위치 재확인'), cls: 'missing' },
+  missing: { label: t('요소 위치 확인 필요'), cls: 'missing' },
 };
 const DONE = ['fixed', 'cleared'];
 
-const ratioText = (f) => (f.ratio === null ? t('잴 수 없음') : `${f.ratio} : 1`);
+const ratioText = (f) => (f.ratio === null ? t('측정 불가') : `${f.ratio} : 1`);
 
 // 대조 한 줄. 명암비와 규칙 위반을 같은 네 갈래로 묶는다 — 외주사가 받는 목록이 한 벌이어야 한다
 const contrastChanges = (before, after, probe) => {
@@ -885,7 +885,7 @@ const paintReport = (report, before, probe) => {
   indexResultRows(report.scope);
   filterResults();
   const noted = noteRecheck(report);
-  if (noted) $('board-sent').textContent = t('보드에 있던 {0}건에 재검사 판정을 적었습니다.', { 0: noted });
+  if (noted) $('board-sent').textContent = t('보드에 있던 {0}건에 재검사 결과를 적었습니다.', { 0: noted });
 };
 
 // 같은 회차의 상세를 다시 열어도 직전 회차의 기준 보고서를 유지한다.
@@ -1331,7 +1331,7 @@ $('to-board').addEventListener('click', () => {
     showBoardPlan();
     return;
   }
-  // 같은 화면을 다시 검사한 결과면 있던 줄에 재검사 판정을 적는다. 담당자와 작업 상태는 그대로 둔다
+  // 같은 화면을 다시 검사한 결과면 있던 줄에 재검사 결과를 적는다. 담당자와 작업 상태는 그대로 둔다
   noteRecheck(latest);
   const merged = mergeBoard(read(KEYS.board, []), plan.additions);
   if (!write(KEYS.board, merged.items)) {
@@ -1339,8 +1339,8 @@ $('to-board').addEventListener('click', () => {
     return;
   }
   const parts = [];
-  if (plan.duplicate) parts.push(t('이미 등록 {0}건', { 0: plan.duplicate }));
-  parts.push(t('새 항목 {0}건 추가', { 0: merged.added }));
+  if (plan.duplicate) parts.push(t('이미 추가한 항목 {0}건', { 0: plan.duplicate }));
+  parts.push(t('보드에 {0}건을 추가했습니다.', { 0: merged.added }));
   if (plan.overflow) parts.push(t('{0}건은 자리가 없어 담지 못했습니다.', { 0: plan.overflow }));
   showBoardPlan();
   sent.textContent = parts.join(' · ');

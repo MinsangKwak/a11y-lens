@@ -29,6 +29,16 @@ cp dist/kit/tokens.css dist/kit/components.css ../../a11y-lens/frontend-vanilla-
 
 새 색은 변수로만 쓴다. 흰 바탕에 대고 재는 견본(홈의 명암비 견본, 검사 대상 미리보기)만 고정 색을 쓴다. `project/tests/theme-e2e.test.mjs`가 모든 화면을 두 색에서 검사 엔진으로 재어 명암비 미달이 없는지 확인한다. 그라데이션이나 겹친 면 위의 글자는 엔진이 바탕색을 정하지 못하므로, `project/tests/glass-contrast-e2e.test.mjs`가 글자를 숨긴 화면을 찍어 글자 뒤의 실제 바탕 픽셀로 한 번 더 잰다.
 
+## 버튼과 고르는 줄
+
+버튼은 테두리만 있는 모양 없이 모두 면으로 채운다. 주 버튼은 진한 보라(`--color-brand`)이고 작업 묶음마다 하나만 둔다. 보조 버튼(`kms-btn--secondary` · `--outline` · `--tertiary`)은 옅은 보라(`--lens-soft`), 지우는 버튼(`kms-btn--danger`)은 옅은 붉은색(`--lens-danger-soft`)이다. 높이는 48px, 작은 버튼과 지우는 버튼은 44px 아래로 내려가지 않는다. 보기 전환과 탭(`kms-segmented__item`)은 옅은 회보라 면이고 고른 것은 진한 면과 체크 표시로 알린다. 펼치는 줄(`details > summary`)은 줄 전체가 누르는 자리다. 색 값은 `site.css` 의 `--lens-*` 변수 한 곳에 있다.
+
+쪽 머리(`.tool-heading`)의 설명과 첫 구역 사이는 32px, 좁은 화면은 24px 이다. 목차가 있는 문서 화면(`.guide-layout`)은 목차 단 160px 과 간격 16px 을 쓴다.
+
+## 포커스 표시
+
+머리의 `포커스 표시` 버튼(`[data-trace]`, 좁은 화면은 메뉴의 환경 설정)은 처음에 꺼져 있고 값을 저장하지 않는다. 켠 뒤 Tab 이나 Shift+Tab 으로 초점이 옮겨 가면 `shell.js` 가 그 요소 한 곳에 `data-traced` 를 달아 3px 청록색 선을 4px 띄워 그리고 오른쪽 위에 꽃매듭을 둔다. 마우스를 누르거나 창을 떠나거나 버튼을 끄면 지운다. 초점은 옮기지 않고 기본 초점선(`:focus-visible`)도 그대로 둔다. 입력란, 380px 이하, 강제 색상에서는 꽃매듭을 그리지 않는다. 스크립트가 초점을 옮긴 제목은 키보드로 쓰는 중일 때만 선을 그린다. `/accessibility/` 의 실습 버튼도 같은 상태를 쓴다.
+
 ## 간격 · 글자 크기 · 모서리
 
 간격은 `--space-*`, 글자 크기는 `--text-*`, 모서리는 `--radius-*`, 그림자는 `--material-shadow` 같은 키트 변수를 쓴다. 화면 너비에 따라 변하는 제목 크기와 구역 여백은 `clamp()`로 직접 적는다. `pnpm lint`가 변수 밖의 색, rem 간격, 글자 크기, 모서리, 그림자를 막는다. `kit/` 은 검사에서 뺀다.

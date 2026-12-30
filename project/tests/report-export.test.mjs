@@ -20,7 +20,7 @@ test('HTML 보고서는 측정 기준과 판단 근거, 대조 결과를 독립 
   const current = { ...report, fetch: { url: 'https://id:pass@example.org/test?q=비밀#토큰', mode: 'rendered', stylesFound: 2, stylesApplied: 1 } };
   const comparison = { before: report, after: current, rows: [{ kind: 'remaining', area: '명암비', selector: '#start' }, { kind: 'missing', area: 'label', selector: 'input' }] };
   const file = renderHtmlReport(current, comparison);
-  for (const t of ['<html lang="ko">', 'Content-Security-Policy', '@media print', '<caption>', 'scope="col"', 'example.org/test', '2.85 : 1', '4.5 : 1', '렌더링된 화면', '1 / 2개', '직접 확인', '위치 재확인', '추가 수정', '입력 칸에 이름표', 'input[속성]']) assert.ok(file.includes(t), t);
+  for (const t of ['<html lang="ko">', 'Content-Security-Policy', '@media print', '<caption>', 'scope="col"', 'example.org/test', '2.85 : 1', '4.5 : 1', '렌더링된 화면', '1 / 2개', '직접 확인', '요소 위치 확인 필요', '추가 수정', '입력란에 레이블', 'input[속성]']) assert.ok(file.includes(t), t);
   assert.doesNotMatch(file, /id:pass|비밀|토큰|원본 입력|<input|입력한-값|개인 문구|<script|<link\b|\bsrc=/i);
 });
 

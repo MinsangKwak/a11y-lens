@@ -17,7 +17,7 @@
     // 화면 주소도 Worker 가 먼저 받아 방문을 한 번 세고 자산으로 넘긴다(backend-cloudflare-workers/lib/visits.js 의 PAGES 와 같은 목록).
     // Worker 는 화면을 고른 언어의 것으로 내보내기도 하므로 세지 않는 운영 현황(/admin/)과 옛 언어별 주소(/en/* · /ko/*)도 먼저 받는다.
     // 스크립트 · 스타일 · 글꼴 같은 나머지 자산은 Worker 를 거치지 않는다
-    "run_worker_first": ["/api/*", "/", "/try/", "/contrast/", "/checklist/", "/reference/", "/first-click/", "/history/", "/guide/", "/about/", "/pricing/", "/account/", "/privacy/", "/terms/", "/developers/", "/board/", "/report/", "/shared/", "/demo/", "/changelog/", "/admin/", "/en/*", "/ko/*"]
+    "run_worker_first": ["/api/*", "/", "/try/", "/contrast/", "/checklist/", "/accessibility/", "/reference/", "/first-click/", "/history/", "/guide/", "/about/", "/pricing/", "/account/", "/privacy/", "/terms/", "/developers/", "/board/", "/report/", "/shared/", "/demo/", "/changelog/", "/admin/", "/en/*", "/ko/*"]
   },
   // 로그인 · 주소 검사 · 사용량은 아래 두 값이 모두 있을 때만 켜진다. 비어 있으면 빌드가 그 화면과 문구를 뺀다.
   // 둘 다 공개해도 되는 값이다(격리는 RLS 가 한다). service_role · secret 키는 여기에도 어디에도 넣지 않는다(작업 지침)

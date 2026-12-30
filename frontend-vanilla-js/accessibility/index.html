@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko" data-theme="paper">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script src="/theme.js"></script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'" />
+    <meta name="description" content="포커스 표시, 정보 펼치기, 입력 오류 안내, 상태 알림을 직접 조작하며 보조 기술에 전달되는 WAI-ARIA 속성을 확인하는 실습 화면" />
+    <title>웹 접근성 실습실 | A11y Lens</title>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/lib/tools.css" />
+    <link rel="stylesheet" href="/accessibility/accessibility.css" />
+    <script type="module" src="/accessibility/accessibility.js"></script>
+  </head>
+  <body class="shell tool-page">
+    <a class="kms-skip" href="#main">본문으로 건너뛰기</a>
+<!-- @nav -->
+
+    <main id="main">
+      <header class="tool-heading" aria-labelledby="title">
+        <p class="eyebrow">도움말과 문서 <span aria-hidden="true">/</span> WAI-ARIA</p>
+        <h1 id="title">웹 접근성 실습실</h1>
+        <p class="lead">직접 눌러 보고, 키보드로 이동하며 보조 기술에 전달되는 정보를 확인하세요.</p>
+      </header>
+
+      <div class="lab">
+        <details class="lab-toc" id="lab-toc" open>
+          <summary>실습 목록</summary>
+          <nav aria-label="실습 목록">
+            <ol>
+              <li><a href="#tab"><span aria-hidden="true">01</span> 포커스 표시</a></li>
+              <li><a href="#dis"><span aria-hidden="true">02</span> 정보 펼치기</a></li>
+              <li><a href="#form"><span aria-hidden="true">03</span> 입력 오류 안내</a></li>
+              <li><a href="#status"><span aria-hidden="true">04</span> 상태 알림</a></li>
+            </ol>
+          </nav>
+        </details>
+
+        <div class="lab-list">
+          <section class="kms-panel lab-item" id="tab" aria-labelledby="tab-title">
+            <p class="lab-kind"><span aria-hidden="true">01 /</span> 키보드 탐색</p>
+            <h2 id="tab-title" tabindex="-1">지금 어느 버튼에 초점이 있나요?</h2>
+            <p class="lab-lead">‘포커스 표시’를 켠 뒤 Tab을 누르세요. Shift+Tab을 누르면 이전 항목으로 돌아갑니다.</p>
+            <div class="lab-pair">
+              <div class="lab-try">
+                <h3>직접 해보기</h3>
+                <button class="kms-btn kms-btn--secondary" type="button" data-trace aria-pressed="false" hidden>포커스 표시 <span data-trace-word>꺼짐</span></button>
+                <button class="kms-btn kms-btn--secondary" type="button" id="tab-help" aria-expanded="false" aria-controls="tab-help-text">키보드 도움말</button>
+                <p id="tab-help-text" class="hint" hidden>Tab은 다음 항목으로, Shift+Tab은 이전 항목으로 이동합니다. Enter나 Space로 버튼을 누릅니다.</p>
+                <a class="kms-btn" href="#dis">다음 실습으로 이동</a>
+              </div>
+              <div class="lab-code">
+                <h3>토글 버튼의 현재 상태</h3>
+                <pre><code id="tab-code">&lt;button type="button"
+  aria-pressed="false"&gt;
+  포커스 표시
+&lt;/button&gt;</code></pre>
+                <p>버튼 이름은 그대로 두고 눌림 상태만 바꿉니다. 꺼짐은 false, 켜짐은 true입니다.</p>
+              </div>
+            </div>
+            <p class="lab-note" id="tab-note">Tab으로 이동하면 현재 위치에 초점선이 표시됩니다.</p>
+            <p class="hint lab-touch">포커스 이동 실습에는 키보드가 필요합니다. 터치 화면에서는 외장 키보드를 연결해 주세요.</p>
+          </section>
+
+          <section class="kms-panel lab-item" id="dis" aria-labelledby="dis-title">
+            <p class="lab-kind"><span aria-hidden="true">02 /</span> 펼침과 접힘</p>
+            <h2 id="dis-title" tabindex="-1">열린 내용과 버튼 상태가 같은가요?</h2>
+            <p class="lab-lead">Enter 또는 Space로 내용을 열고 닫으세요. 닫힌 내용은 Tab 순서에 남지 않습니다.</p>
+            <div class="lab-pair">
+              <div class="lab-try">
+                <h3>직접 해보기</h3>
+                <button class="kms-btn kms-btn--secondary" type="button" id="dis-button" aria-expanded="false" aria-controls="dis-panel">배송 안내 보기</button>
+                <div id="dis-panel" class="lab-reveal" hidden>
+                  <p>평일 오후 2시까지 주문하면 당일 출고합니다.</p>
+                  <a href="#dis-title">배송 안내 처음으로</a>
+                </div>
+              </div>
+              <div class="lab-code">
+                <h3>펼침 버튼의 현재 상태</h3>
+                <pre><code id="dis-code">&lt;button type="button"
+  aria-expanded="false"
+  aria-controls="dis-panel"&gt;
+  배송 안내 보기
+&lt;/button&gt;
+&lt;div id="dis-panel" hidden&gt;…&lt;/div&gt;</code></pre>
+                <p>aria-controls 값은 내용 영역의 id와 같습니다. true일 때만 내용이 보입니다.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="kms-panel lab-item" id="form" aria-labelledby="form-title">
+            <p class="lab-kind"><span aria-hidden="true">03 /</span> 입력 오류 안내</p>
+            <h2 id="form-title" tabindex="-1">오류가 난 입력란을 바로 찾을 수 있나요?</h2>
+            <p class="lab-lead">빈 값으로 확인한 뒤 제목을 입력하고 다시 확인하세요.</p>
+            <div class="lab-pair">
+              <form class="lab-try" id="form-try" novalidate>
+                <h3>직접 해보기</h3>
+                <div class="field">
+                  <label for="form-name">보고서 제목</label>
+                  <input class="kms-input" id="form-name" type="text" autocomplete="off" />
+                  <p id="form-error" class="lab-error" hidden>보고서 제목을 입력하세요.</p>
+                </div>
+                <button class="kms-btn" type="submit">입력값 확인</button>
+              </form>
+              <div class="lab-code">
+                <h3>입력란의 현재 상태</h3>
+                <pre><code id="form-code">&lt;label for="form-name"&gt;보고서 제목&lt;/label&gt;
+&lt;input id="form-name"&gt;</code></pre>
+                <p>오류일 때 aria-invalid와 aria-describedby로 입력란과 오류 문구를 연결하고 초점을 입력란에 둡니다.</p>
+              </div>
+            </div>
+            <p class="lab-note" id="form-note" role="status"></p>
+          </section>
+
+          <section class="kms-panel lab-item" id="status" aria-labelledby="status-title">
+            <p class="lab-kind"><span aria-hidden="true">04 /</span> 상태 알림</p>
+            <h2 id="status-title" tabindex="-1">화면이 바뀐 것을 듣고 알 수 있나요?</h2>
+            <p class="lab-lead">예제 항목을 연속으로 추가해 보세요. 초점은 버튼에 그대로 있습니다. 실제 보드에는 추가하지 않습니다.</p>
+            <div class="lab-pair">
+              <div class="lab-try">
+                <h3>직접 해보기</h3>
+                <button class="kms-btn" type="button" id="status-add">예제 항목 추가</button>
+                <p class="lab-note" id="status-live" role="status"></p>
+              </div>
+              <div class="lab-code">
+                <h3>알림 영역의 현재 내용</h3>
+                <pre><code id="status-code">&lt;p role="status"&gt;&lt;/p&gt;</code></pre>
+                <p>알림 영역은 미리 마련해 두고 내용만 바꿉니다. 같은 알림을 따로 한 번 더 만들지 않습니다.</p>
+              </div>
+            </div>
+          </section>
+
+          <aside class="lab-about" aria-labelledby="about-title">
+            <h2 id="about-title">WAI-ARIA를 쓰기 전에</h2>
+            <p>WAI-ARIA는 화면 요소의 이름 · 역할 · 상태 등을 보조 기술에 전달하는 방법입니다. 먼저 기본 HTML 요소를 사용하고, 그 요소만으로 표현하기 어려운 상태나 관계에 필요한 속성을 더합니다.</p>
+            <ul class="lab-links">
+              <li><a href="https://www.w3.org/TR/wai-aria-1.2/" rel="noopener" lang="en">WAI-ARIA 1.2 <span aria-hidden="true">↗</span></a></li>
+              <li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/button/" rel="noopener">토글 버튼 <span aria-hidden="true">↗</span></a></li>
+              <li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" rel="noopener">펼침 버튼 <span aria-hidden="true">↗</span></a></li>
+              <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html" rel="noopener">초점 표시 <span aria-hidden="true">↗</span></a></li>
+              <li><a href="https://www.w3.org/TR/using-aria/#rule1" rel="noopener">기본 HTML 우선 <span aria-hidden="true">↗</span></a></li>
+            </ul>
+            <div class="row-actions"><a class="kms-btn kms-btn--secondary" href="/checklist/">수동 점검표로 돌아가기</a></div>
+          </aside>
+        </div>
+      </div>
+    </main>
+<!-- @footer -->
+  </body>
+</html>

@@ -61,11 +61,11 @@ test('화면 색은 시스템 설정을 따르고, 고른 값은 다시 열어�
   const surface = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.goto(base + '/');
   const toggle = page.locator('#theme-toggle');
-  assert.equal(await toggle.textContent(), '화면 색: 시스템 설정');
+  assert.equal(await toggle.textContent(), '테마 · 시스템 설정 따르기');
   assert.equal(await surface(), SURFACE.dark);
   // 시스템이 어두워도 밝게를 고르면 밝게 그린다
   await toggle.click();
-  assert.equal(await toggle.textContent(), '화면 색: 밝게');
+  assert.equal(await toggle.textContent(), '테마 · 밝게');
   assert.equal(await surface(), SURFACE.light);
   await page.reload();
   assert.equal(await page.locator('html').getAttribute('data-mode'), 'light');
@@ -73,7 +73,7 @@ test('화면 색은 시스템 설정을 따르고, 고른 값은 다시 열어�
   // 시스템이 밝아도 어둡게를 고르면 다른 화면에서도 어둡게 그린다
   await page.emulateMedia({ colorScheme: 'light' });
   await page.locator('#theme-toggle').click();
-  assert.equal(await page.locator('#theme-toggle').textContent(), '화면 색: 어둡게');
+  assert.equal(await page.locator('#theme-toggle').textContent(), '테마 · 어둡게');
   await page.goto(base + '/contrast/');
   assert.equal(await surface(), SURFACE.dark);
   // 한 번 더 누르면 고른 값을 지우고 시스템 설정으로 돌아간다

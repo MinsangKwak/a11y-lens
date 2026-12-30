@@ -1,5 +1,5 @@
 'use strict';
-// 첫클릭 테스트 화면. 집계 규칙은 /lib/first-click.js 에 있고 여기서는 그리기와 입력만 다룬다
+// 첫 클릭 테스트 화면. 집계 규칙은 /lib/first-click.js 에 있고 여기서는 그리기와 입력만 다룬다
 import { $, el } from '/lib/dom.js';
 import { read, write, KEYS } from '/lib/store.js';
 import { restore, boxFrom, validBox, summarize, withQuestion, withBox, withPoint, clamp } from '/lib/first-click.js';
@@ -63,7 +63,7 @@ let pending = null;
 const askReset = (change) => {
   if (!data.points.length) return change.apply();
   pending = change;
-  $('reset-note').textContent = t('지금 바꾸면 기록한 선택 {0}건의 집계를 비웁니다. 바꿀까요?', { 0: data.points.length });
+  $('reset-note').textContent = t('지금 바꾸면 전체 응답 수 {0}건의 집계를 비웁니다. 바꿀까요?', { 0: data.points.length });
   $('reset-confirm').hidden = false;
   $('reset-no').focus();
   return undefined;
@@ -76,7 +76,7 @@ const answerReset = (apply) => {
   if (apply) change.apply();
   else {
     change.revert();
-    status.textContent = t('바꾸지 않았습니다. 기록한 선택 {0}건은 그대로입니다.', { 0: data.points.length });
+    status.textContent = t('바꾸지 않았습니다. 전체 응답 수 {0}건은 그대로입니다.', { 0: data.points.length });
   }
   change.from.focus();
 };
@@ -91,7 +91,7 @@ const go = (next, focus = true) => {
   corner = null;
   cursor = [0.5, 0.5];
   $('stage-label').textContent = LABEL[stage];
-  $('stage-title').textContent = stage === 'try' ? data.question : stage === 'result' ? t('첫클릭 결과') : t('목표 영역과 질문');
+  $('stage-title').textContent = stage === 'try' ? data.question : stage === 'result' ? t('첫 클릭 결과') : t('목표 영역과 질문');
   $('setup').hidden = stage !== 'setup';
   $('numbers').hidden = stage !== 'setup';
   $('prompt').hidden = stage !== 'try';

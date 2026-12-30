@@ -22,7 +22,7 @@
       <header class="tool-heading" aria-labelledby="title">
         <p class="eyebrow">계정과 이용 한도</p>
         <h1 id="title">내 계정</h1>
-        <p class="lead">주소 검사 사용량과 계정에 저장한 검사 기록을 확인하고 관리하세요.</p>
+        <p class="lead">사이트 주소 검사 사용량과 계정에 저장된 기록을 관리하세요.</p>
         <p id="state" class="status" role="status" aria-live="polite">계정 상태를 확인하는 중입니다…</p>
         <p id="return-to-checker" hidden><button id="close-login-tab" class="kms-btn kms-btn--secondary" type="button">이 탭 닫고 주소 검사 계속하기</button></p>
       </header>
@@ -39,15 +39,19 @@
       </div>
 
       <section class="kms-panel" id="signed-out" aria-labelledby="login-title" hidden>
-        <h2 id="login-title">로그인</h2>
+        <h2 id="login-title">로그인 방법 선택</h2>
         <div class="account-box">
           <p id="providers"></p>
-          <p class="dim">로그인하면 <a href="/terms/">이용약관</a>과 <a href="/privacy/">개인정보 처리방침</a>에 동의하게 됩니다.</p>
+          <p class="dim">로그인하면 이용약관과 개인정보 처리방침에 동의하게 됩니다.</p>
+          <ul class="account-terms">
+            <li><a href="/terms/">이용약관</a></li>
+            <li><a href="/privacy/">개인정보 처리방침</a></li>
+          </ul>
           <details class="kms-accordion__item tool-details">
-            <summary class="kms-accordion__trigger"><span>로그인 정보와 검사 기록 보관</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
+            <summary class="kms-accordion__trigger"><span>로그인 정보와 검사 기록 보관 기간</span><span class="kms-accordion__icon" aria-hidden="true"></span></summary>
             <ul class="plain">
               <li>로그인하면 로그인 제공자가 넘겨주는 이메일 주소와 프로필 정보(이름 · 사진 주소)가 계정에 저장됩니다. 이 사이트는 그중 이메일 주소만 이 화면에 보여 줍니다.</li>
-              <li>한 계정은 한 곳에서만 쓸 수 있습니다. 다른 기기나 브라우저에서 새로 로그인하면 앞선 로그인은 끝납니다.</li>
+              <li>한 계정은 한 곳에서만 쓸 수 있습니다. 다른 기기나 브라우저에서 새로 로그인하면 이전 로그인 세션이 종료됩니다.</li>
               <li>로그인만으로는 검사 기록이 남지 않습니다. 주소 검사를 처음 할 때, 그리고 파일 · ZIP 검사에서 "계정에 저장"을 처음 켤 때 무엇이 서버에 남는지 보여 주고 따로 동의를 받습니다.</li>
               <li>ZIP 파일 검사와 주소 검사는 회원만 쓸 수 있습니다. HTML 붙여넣기 검사와 나머지 도구는 로그인하지 않아도 그대로 쓸 수 있고, 그때는 아무것도 서버로 가지 않습니다.</li>
             </ul>

@@ -40,7 +40,7 @@ const matches = (release, item) => {
 };
 
 const countText = (releaseCount, itemCount) => t('배포 {releases}회 · 변경 {count}건', { releases: releaseCount, count: itemCount });
-const moreText = (count) => t('세부 변경 {count}건', { count });
+const moreText = (count) => t('변경 사항 {count}건 보기', { count });
 const narrowed = () => state.area !== 'all' || state.query.trim() !== '';
 
 const showDates = () => {
@@ -118,7 +118,7 @@ const showTopics = () => {
       const items = el('ul', 'note-items');
       for (const item of hits) items.append(el('li', '', item.text));
       more.append(items);
-      const link = el('a', 'note-link', t('{date} 배포 전체 보기', { date: release.when.querySelector('time').textContent }));
+      const link = el('a', 'note-link', t('{date} 전체 변경 사항 보기', { date: release.when.querySelector('time').textContent }));
       link.href = `/changelog/#${release.node.id}`;
       body.append(more, link);
       row.append(body);
@@ -202,7 +202,7 @@ $('note-clear').addEventListener('click', () => {
   render();
   $('note-query').focus();
 });
-// '조건 초기화'는 검색어와 분야를 함께 지운다. 보기는 그대로 둔다
+// '검색어와 분야 초기화'는 검색어와 분야를 함께 지운다. 보기는 그대로 둔다
 $('note-reset').addEventListener('click', () => {
   state.query = '';
   state.area = 'all';
