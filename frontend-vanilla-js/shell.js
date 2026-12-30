@@ -33,7 +33,7 @@ if (header && toggle && nav) {
     if (panel && !panel.contains(event.relatedTarget)) panel.open = false;
     if (!header.contains(event.relatedTarget)) menu.open = false;
   });
-  const mobile = matchMedia('(max-width: 64rem)');
+  const mobile = matchMedia('(max-width: 72rem)');
   mobile.addEventListener('change', () => {
     menu.open = mobile.matches && nav.contains(document.activeElement);
   });
@@ -152,4 +152,22 @@ if (theme) {
     apply();
   });
   apply();
+}
+
+// 좁은 화면에서는 화면 색과 움직임 설정을 메뉴 안에서도 바꾼다. 꼬리의 버튼을 대신 누르고 그 글을 그대로 비춘다
+for (const proxy of document.querySelectorAll('[data-proxy]')) {
+  const target = document.getElementById(proxy.dataset.proxy);
+  if (!target || target.hidden) continue;
+  const mirror = () => {
+    proxy.textContent = target.textContent;
+    proxy.disabled = target.disabled;
+    if (target.hasAttribute('aria-pressed')) proxy.setAttribute('aria-pressed', target.getAttribute('aria-pressed'));
+  };
+  proxy.hidden = false;
+  proxy.addEventListener('click', () => {
+    target.click();
+    mirror();
+  });
+  new MutationObserver(mirror).observe(target, { childList: true, attributes: true });
+  mirror();
 }

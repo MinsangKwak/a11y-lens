@@ -199,9 +199,20 @@ test('주소 검사: 동의를 거절하면 보내지 않고, 동의하면 바�
   const stored = JSON.stringify(world.scans());
   for (const secret of ['from=mail', '흐린 안내', '.note', '#999']) assert.equal(stored.includes(secret), false, `${secret} 는 서버에 남지 않는다`);
 
+  // 지우기 확인은 취소에 초점을 두고, Esc 로 물리면 아무것도 지우지 않는다
   await page.click('#clear');
-  await page.click('#clear-confirm');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'clear-cancel');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#clear-confirm').isHidden(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'clear');
+  assert.ok(world.scans().length > 0, '취소하면 기록이 남는다');
+  await page.click('#clear');
+  // 두 번 눌러도 요청은 한 번만 나간다
+  const deletes = [];
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/api/history/delete') deletes.push(request.url()); });
+  await page.locator('#clear-confirm').dblclick();
   await page.waitForSelector('#history-empty:not([hidden])');
+  assert.equal(deletes.length, 1);
   assert.equal(world.scans().length, 0);
   assert.match(await page.locator('#m-used').innerText(), /4회 남음 · 하루 5회/, '기록을 지워도 쓴 횟수는 그대로다');
 
@@ -379,8 +390,8 @@ test('운영 현황: 운영자에게만 수치를 보여 주고, 화면을 연 �
   assert.equal(world.visits.length, 0);
   await page.setExtraHTTPHeaders({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' });
   await page.goto(on.base + '/about/?from=resume');
-  await page.click('.site-footer a[href="/guide/#scope"]');
-  await page.waitForURL('**/guide/#scope');
+  await page.click('.site-footer a[href="/guide/"]');
+  await page.waitForURL('**/guide/');
   await page.goto(on.base + '/admin/');
   await page.locator('#board').waitFor({ state: 'visible' });
   assert.match(await page.locator('#state').innerText(), /기준 · 한국 시간\. 누계는 최근 91일\(13주\)입니다/);
@@ -418,7 +429,7 @@ test('만든 사람: 이름 없이 GitHub 주소만 만든 방식과 푸터에 �
   for (const base of [on.base, off.base]) {
     for (const path of ['/', '/about/']) {
       const { page, errors } = await open(base, path);
-      assert.equal(await page.locator(`.site-footer-by a[href="${author.github}"]`).count(), 1);
+      assert.equal(await page.locator(`.site-footer a[href="${author.github}"]`).count(), 1);
       // 틀린 부분을 알릴 문의 링크는 화면마다 푸터에 있다
       assert.equal(await page.locator(`.site-footer-report a[href="mailto:${author.email}"]`).count(), 1);
       // 이름은 화면 글자에도, 검색 엔진용 자료에도 싣지 않는다
@@ -452,8 +463,8 @@ test('머리: 화면을 옮겨도 로고와 메뉴가 같은 자리에 있다', 
       await page.goto(on.base + path);
       assert.deepEqual(await spots(page), expected, `${width}px ${path}`);
     }
-    // 꼬리의 유리 면도 머리와 같은 폭을 쓴다
-    assert.equal(await page.evaluate(() => document.querySelector('.site-footer-inner').getBoundingClientRect().left), expected[0]);
+    // 꼬리도 머리와 같은 폭을 쓴다
+    assert.equal(await page.evaluate(() => Math.round(document.querySelector('.site-footer-inner').getBoundingClientRect().left * 100) / 100), expected[0]);
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter), 'stable');
     await page.close();
   }

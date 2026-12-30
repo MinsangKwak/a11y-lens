@@ -1,9 +1,9 @@
 'use strict';
 // 개선 보드. 검사에서 걸린 자리를 줄로 옮겨 담당자와 상태를 붙인다. 이 브라우저에만 남는다
-import { $, el, copyText, download } from '/lib/dom.js';
+import { $, el, tag, copyText, download } from '/lib/dom.js';
 import { currentWork } from '/lib/work.js';
 import { read, write, KEYS } from '/lib/store.js';
-import { boardItems, mergeBoard, boardMarkdown, boardCsv, BOARD_STATES, BOARD_MAX } from '/lib/board.js';
+import { boardItems, mergeBoard, planTransfer, boardMarkdown, boardCsv, BOARD_STATES, BOARD_CHECKS, BOARD_MAX } from '/lib/board.js';
 import { t } from '/lib/i18n.js';
 
 const status = $('board-status');
@@ -95,7 +95,10 @@ const render = () => {
       status.textContent = save() ? t('상태를 {0}(으)로 바꿨습니다.', { 0: BOARD_STATES[item.state] }) + ' ' + count() : t('브라우저 저장 공간이 막혀 있어 남기지 못했습니다.');
       showScope(shownItems());
     });
-    row.append(cell(t('상태'), state));
+    row.append(cell(t('작업 상태'), state));
+    // 재검사 판정은 검사가 적는다. 담당자가 '완료'로 적은 줄이 다시 걸리면 두 값이 함께 보인다
+    const CHECK_TAG = { none: '', found: 'fail', missing: 'missing', pass: 'pass' };
+    row.append(cell(t('재검사 판정'), tag(CHECK_TAG[item.check], BOARD_CHECKS[item.check])));
     // 상태를 바꿔 지금 조건에서 벗어난 줄은 초점이 그 줄을 떠난 뒤에 목록에서 뺀다. 고르는 도중에 줄이 사라지면 초점을 잃는다
     row.addEventListener('focusout', (event) => {
       if (row.contains(event.relatedTarget) || shownItems().includes(item)) return;
@@ -123,10 +126,16 @@ let note = '';
 if (new URLSearchParams(location.search).get('import') === '1') {
   const work = currentWork();
   if (work) {
-    const merged = mergeBoard(items, boardItems(work.report));
-    items = merged.items;
-    note = !save() ? t('브라우저 저장 공간이 막혀 있어 보드에 남기지 못했습니다. ') : merged.added ? t('{added}줄을 보드에 더했습니다. ', { added: merged.added }) : t('새로 더할 항목이 없습니다. ');
-    if (merged.dropped) note += t('보드는 {BOARD_MAX}줄까지 남아 {dropped}줄은 담지 못했습니다. ', { BOARD_MAX, dropped: merged.dropped });
+    const rows = boardItems(work.report);
+    const plan = planTransfer({ visible: rows, all: rows, current: items });
+    // 자리가 모자라면 일부만 넣지 않는다. 어느 줄을 뺄지는 사람이 정한다
+    if (plan.overflow) {
+      note = t('보드는 {BOARD_MAX}줄까지 남습니다. 새 항목 {fresh}줄 중 {fit}줄만 담을 수 있어 더하지 않았습니다. 보드를 내보내 정리하거나 결과 화면에서 보낼 항목을 추려 주세요. ', { BOARD_MAX, fresh: plan.fresh, fit: plan.additions.length });
+    } else {
+      const merged = mergeBoard(items, plan.additions);
+      items = merged.items;
+      note = !save() ? t('브라우저 저장 공간이 막혀 있어 보드에 남기지 못했습니다. ') : merged.added ? t('{added}줄을 보드에 더했습니다. ', { added: merged.added }) : t('새로 더할 항목이 없습니다. ');
+    }
   } else {
     note = t('이 탭에 남은 검사 결과가 없어 옮길 항목이 없습니다. ');
   }

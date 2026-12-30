@@ -9,7 +9,7 @@ import { t, lang, locale } from '../lib/i18n.js';
 
 const ruleNames = new Map(AXE_RULES.map((entry) => [entry.id, entry.ko]));
 const VERDICT = { fail: t('기준 미달'), undeterminable: t('직접 확인'), allowed: t('합의된 예외') };
-const CHANGE = { remaining: t('계속 확인'), added: t('신규 발견'), missing: t('요소 재확인'), fixed: t('개선 확인') };
+const CHANGE = { remaining: t('추가 수정'), added: t('신규 발견'), missing: t('위치 재확인'), fixed: t('미달 해소'), cleared: t('새 통과') };
 const IMPACT = { critical: t('매우 높음'), serious: t('높음'), moderate: t('보통'), minor: t('낮음') };
 const STATUS = { complete: t('검사 완료'), partial: t('일부 검사 실패'), failed: t('검사 실패'), limited: t('검사 범위 제한') };
 const GRADE = { good: t('양호'), fair: t('보완 필요'), poor: t('미흡'), none: t('점수 없음') };

@@ -6,3 +6,31 @@
   src: url('/assets/lens-korean-ui.woff2') format('woff2');
   unicode-range: U+AC00-D7A3;
 }
+
+/* 화면 제목용 명조. 뒤에 적은 글꼴이 앞선다. 사이트의 제목에 쓰는 글자는 작은 파일에서, 그 밖의 한글은 필요할 때만 큰 파일에서 받는다 */
+@font-face {
+  font-family: 'Lens Myeongjo';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/lens-myeongjo-more.woff2') format('woff2');
+  unicode-range: U+AC00-D7A3;
+}
+
+@font-face {
+  font-family: 'Lens Myeongjo';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/lens-myeongjo-latin.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-2019, U+201C-201D, U+2026;
+}
+
+@font-face {
+  font-family: 'Lens Myeongjo';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/lens-myeongjo.woff2') format('woff2');
+  unicode-range: U+AC00, U+AC1C, U+AC80, U+ACB0, U+ACC4, U+ACE0, U+ACF5, U+ACFC, U+AD00, U+ADFC, U+AE4C, U+B098, U+B0B4, U+B178, U+B2C8, U+B2E4, U+B354, U+B370, U+B3C4, U+B3D9, U+B4DC, U+B4E0, U+B514, U+B7F0, U+B808, U+B97C, U+B9AC-B9AD, U+B9CC, U+BA74, U+BA85, U+BAA8, U+BB38, U+BC1B, U+BC29, U+BCF4, U+BD84, U+BE44, U+C0AC, U+C0B0, U+C11C-C11D, U+C120, U+C218, U+C2A4, U+C2B5, U+C2DC-C2DD, U+C548, U+C554, U+C57D, U+C5B4, U+C5C5-C5C6, U+C601, U+C694, U+C6A9, U+C6B4, U+C720, U+C740, U+C744, U+C774, U+C778, U+C77C, U+C791, U+C798, U+C810, U+C815, U+C81C, U+C9C0, U+CC3E, U+CC98, U+CCAB, U+CD5C, U+CD9C, U+CE58, U+CE68, U+D074, U+D14C, U+D2B8, U+D37C, U+D398, U+D45C, U+D55C, U+D604, U+D669;
+}

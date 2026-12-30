@@ -1,15 +1,9 @@
-/* 도구 화면의 제목 영역. 넓은 화면에서는 제목과 설명을 같은 시작선에 놓고 작은 화면에서는 사용 순서로 읽는다. */
+/* 도구 화면의 제목 영역. 갈래 이름, 제목, 설명을 위에서 아래로 읽고 그 아래 선으로 본문과 가른다 */
 .tool-page main > section, .tool-page main > .calc, .tool-page main > .check-sheet, .tool-page main > .study { margin-top: var(--space-4); }
-.tool-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
-  gap: var(--space-3) clamp(2rem, 6vw, 6rem);
-  padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(1.25rem, 2.5vw, 2rem);
-}
-.tool-heading h1 { margin: 0; font-size: clamp(2.1rem, 4vw, 3.5rem); line-height: 1.2; }
-.tool-heading .lead { margin: 0; max-width: 35em; font-size: var(--text-base); line-height: 1.8; }
-.tool-heading .status { grid-column: 2; justify-self: start; margin: 0; }
+.tool-heading { display: grid; gap: var(--space-2); padding-block: var(--space-10) var(--space-10); margin-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.tool-heading h1 { margin: 0; }
+.tool-heading .lead { margin: 0; max-width: 48em; font-size: var(--text-lg); line-height: 1.62; }
+.tool-heading .status { justify-self: start; margin: 0; }
 /* 펼치는 안내(details)는 키트의 아코디언 항목이다. 본문 묶음이 따로 없는 자리는 안쪽 여백만 맞춘다 */
 details.kms-accordion__item { margin-block: var(--space-4); }
 /* 펼친 내용은 묶음 안쪽에 여백을 두고, 폭 100% 인 입력란도 그 여백 안에 머문다. 요소 사이는 세로로 띄운다 */
@@ -181,8 +175,8 @@ label.kms-btn:focus-within { outline: var(--focus-ring); outline-offset: 3px; }
 .check-items textarea { display: block; min-height: var(--tap); margin-top: var(--space-1); }
 
 @media (max-width: 52rem) {
-  .tool-heading, .study, .guide-layout, .check-sheet { grid-template-columns: 1fr; }
-  .tool-heading .status { grid-column: 1; }
+  .study, .guide-layout, .check-sheet { grid-template-columns: 1fr; }
+  .tool-heading { padding-block: var(--space-6); }
   .study-guide { max-width: 48rem; }
   .guide-layout { gap: 0; }
   .guide-index { position: static; }

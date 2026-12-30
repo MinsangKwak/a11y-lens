@@ -5,7 +5,7 @@
           A11y Lens
         </a>
         <details class="masthead-menu" name="masthead-surface">
-          <summary id="menu-toggle" aria-controls="site-nav">메뉴<span class="menu-close-word"> 닫기</span></summary>
+          <summary id="menu-toggle" aria-controls="site-nav"><svg class="menu-icon-open" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="menu-icon-close" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="visually-hidden">메뉴<span class="menu-close-word"> 닫기</span></span></summary>
         </details>
         <nav id="site-nav" class="masthead-nav" aria-label="사이트">
           <ul class="masthead-links kms-nav">
@@ -15,7 +15,7 @@
               <ul class="masthead-flyout">
                 <li><a href="/contrast/">명암비 계산</a></li>
                 <li><a href="/checklist/">수동 점검표</a></li>
-                <li><a href="/reference/">코드 레퍼런스</a></li>
+                <li><a href="/reference/">레퍼런스 분석</a></li>
                 <li><a href="/first-click/">첫클릭 테스트</a></li>
               </ul>
             </details></li>
@@ -26,17 +26,22 @@
               <ul class="masthead-flyout">
                 <li><a href="/guide/">사용 안내</a></li>
                 <li><a href="/demo/">데모</a></li>
+                <li><a href="/changelog/">업데이트 노트</a></li>
 <!-- @login -->
                 <li><a href="/pricing/">이용 한도</a></li>
 <!-- @/login -->
               </ul>
             </details></li>
           </ul>
+          <div class="masthead-settings" role="group" aria-label="환경 설정">
+            <button class="kms-btn kms-btn--outline kms-btn--small" type="button" data-proxy="theme-toggle" hidden></button>
+            <button class="kms-btn kms-btn--outline kms-btn--small" type="button" data-proxy="motion-toggle" hidden></button>
+          </div>
         </nav>
 <!-- @lang-switch -->
 <!-- @login -->
         <details class="account-usage masthead-account" name="masthead-surface">
-          <summary aria-label="내 계정과 주소 검사 사용량">내 계정</summary>
+          <summary aria-label="내 계정과 주소 검사 사용량"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.500 2 8 6"/></svg><span class="account-word">내 계정</span></summary>
           <div class="plan-usage masthead-flyout" role="group" aria-labelledby="usage-title">
             <span class="visually-hidden" id="usage-title">주소 검사 사용량</span>
             <div id="usage-body">

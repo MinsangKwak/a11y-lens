@@ -14,30 +14,54 @@ $('close-login-tab').addEventListener('click', () => {
 });
 const show = (id, on) => { $(id).hidden = !on; };
 
-// 지우는 일은 한 번 더 묻는다. 묻는 동안 초점을 확인 버튼으로 옮겨 무엇을 누르게 되는지 알린다
+// 지우는 일은 한 번 더 묻는다. 묻는 동안 초점은 취소에 둔다. Enter 를 잇달아 눌러도 지워지지 않는다
+// Esc 는 취소와 같고, 취소하면 처음 누른 버튼으로 초점이 돌아간다. 지우는 동안에는 확인 버튼을 다시 누를 수 없다
 const confirmStep = (prefix, start, message, run) => {
   const status = $(`${prefix}-status`);
+  const yes = $(`${prefix}-confirm`);
+  const no = $(`${prefix}-cancel`);
+  let busy = false;
   const set = (on) => {
     start.hidden = on;
-    $(`${prefix}-confirm`).hidden = !on;
-    $(`${prefix}-cancel`).hidden = !on;
-    (on ? $(`${prefix}-confirm`) : start).focus();
+    yes.hidden = !on;
+    no.hidden = !on;
+    (on ? no : start).focus();
+  };
+  const cancel = () => {
+    status.textContent = t('지우지 않았습니다.');
+    set(false);
   };
   start.addEventListener('click', () => {
     status.textContent = message;
     set(true);
   });
-  $(`${prefix}-cancel`).addEventListener('click', () => {
-    status.textContent = t('지우지 않았습니다.');
-    set(false);
+  no.addEventListener('click', cancel);
+  for (const button of [yes, no]) button.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || busy) return;
+    event.preventDefault();
+    cancel();
   });
-  $(`${prefix}-confirm`).addEventListener('click', async () => {
+  yes.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    yes.disabled = no.disabled = true;
+    let ok = false;
+    let result = t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+    try { [ok, result] = await run(); } catch { ok = false; } finally {
+      busy = false;
+      yes.disabled = no.disabled = false;
+    }
+    // 실패하면 확인 단계를 그대로 두고 까닭만 알린다. 다시 시도하거나 취소할 수 있다
+    if (!ok) {
+      status.textContent = result;
+      no.focus();
+      return;
+    }
     set(false);
-    const message = await run();
     // 버튼이 사라지거나 비활성이 될 수 있어 결과 문장으로 초점을 옮긴다.
     // 계정을 지우면 이 구역째 숨겨지므로 그때는 맨 위의 상태 문장에 적는다
     const target = status.offsetParent ? status : state;
-    target.textContent = message;
+    target.textContent = result;
     target.tabIndex = -1;
     target.focus();
   });
@@ -330,25 +354,25 @@ $('logout').addEventListener('click', async () => {
 confirmStep('clear', $('clear'), t('서버에 남은 검사 기록을 전부 지웁니다. 되돌릴 수 없고, 오늘 쓴 횟수는 돌아오지 않습니다.'), async () => {
   const ok = await deleteScans();
   if (ok) await refresh();
-  return ok ? t('검사 기록을 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  return [ok, ok ? t('검사 기록을 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.')];
 });
 
 confirmStep('fclear', $('fclear'), t('저장한 파일 검사의 기록과 원본을 전부 지웁니다. 되돌릴 수 없습니다.'), async () => {
   const ok = await deleteFiles();
   if (ok && account) await loadFiles(account);
-  return ok ? t('파일 기록과 원본을 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  return [ok, ok ? t('파일 기록과 원본을 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.')];
 });
 
 confirmStep('sclear', $('sclear'), t('공유 링크를 전부 지웁니다. 이미 전달한 주소도 더 열리지 않습니다.'), async () => {
   const ok = await deleteShares();
   if (ok) await loadShares();
-  return ok ? t('공유 링크를 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  return [ok, ok ? t('공유 링크를 전부 지웠습니다.') : t('지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.')];
 });
 
 confirmStep('leave', $('leave-start'), t('계정과 이 계정에 연결된 모든 검사 기록 및 원본 파일을 지웁니다. 이전에 저장한 기록도 함께 삭제되며 복구할 수 없습니다.'), async () => {
   const ok = await deleteAccount();
   if (ok) await refresh();
-  return ok ? t('계정을 지웠습니다.') : t('계정을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  return [ok, ok ? t('계정을 지웠습니다.') : t('계정을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.')];
 });
 
 refresh();

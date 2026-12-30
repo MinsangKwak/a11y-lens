@@ -1,3 +1,8 @@
+Noto Serif CJK KR(Noto Serif KR)를 바탕으로 한 Lens Myeongjo (쪽 제목용 굵기 700 서브셋)
+원저작권: Copyright 2012 Google Inc. All Rights Reserved. (원본 꾸러미 @fontsource/noto-serif-kr 의 LICENSE 표기)
+배포 형식: lens-myeongjo.woff2, lens-myeongjo-more.woff2, lens-myeongjo-latin.woff2
+이 파생 글꼴도 아래 SIL Open Font License 1.1로 배포합니다.
+
 Noto Sans CJK KR를 바탕으로 한 Lens Korean UI (한글 UI 서브셋)
 원저작권: 2010-2012, Google Corporation
 

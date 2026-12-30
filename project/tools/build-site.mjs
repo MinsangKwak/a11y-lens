@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { renderApiIndex, renderApiExternal, renderApiReference, renderSchemas } from './lib/api-reference.mjs';
-import { renderChanges, renderChangeIndex } from './lib/changelog.mjs';
+import { renderChanges } from './lib/changelog.mjs';
 import { translator } from './lib/i18n.mjs';
 import { hoverOnly } from './lib/hover-only.mjs';
 import { escapeHtml } from './lib/escape-html.mjs';
@@ -92,7 +92,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(join(out, 'assets'), { recursive: true });
 await cp(join(root, 'frontend-vanilla-js'), out, { recursive: true });
 // design-guide 키트(토큰 · 테마 · 컴포넌트)를 앞에 두고 이 사이트의 틀을 뒤에 둔다. 한 파일로 모아 첫 화면의 요청을 줄인다
-const sharedStyles = ['assets/fonts.css', 'kit/tokens.css', 'kit/liquid-glass.css', 'kit/components.css', 'site.css', 'lib/entry.css'];
+const sharedStyles = ['assets/fonts.css', 'kit/tokens.css', 'kit/components.css', 'site.css', 'lib/entry.css'];
 const sheets = await Promise.all(sharedStyles.map((file) => readFile(join(out, file), 'utf8')));
 await writeFile(join(out, 'site.css'), sheets.join('\n'));
 // 만든 사람의 GitHub 주소와 문의 이메일은 frontend-vanilla-js/author.json 한 곳에서 받는다. 비어 있는 값은 그 문장째 싣지 않는다 —
@@ -231,9 +231,9 @@ for (const file of pages) {
     const say = words ? words.say : (text) => text;
     let html = gate(source.replace('<!-- @nav -->\n', marked).replace('<!-- @footer -->', footer));
     if (words) html = words.page(html).replace('<html lang="ko"', `<html lang="${locale.code}"`);
-    // 변경 기록과 API 문서는 원본(changes.json · openapi.json) 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다.
+    // 업데이트 노트와 API 문서는 원본(changes.json · openapi.json) 한 벌에서 만든다. 화면과 원본이 따로 적혀 어긋나는 일을 막는다.
     // 화면의 글을 옮긴 뒤에 끼운다. 원본의 문장은 만들면서 하나씩 옮기고, 판마다 바뀌는 숫자(규칙 수 · 버전)는 사전의 열쇠에 들어가지 않는다
-    if (name === 'changelog/index.html') html = html.replace('<!-- @changes -->', renderChanges(changes, say)).replace('<!-- @change-index -->', renderChangeIndex(changes, say));
+    if (name === 'changelog/index.html') html = html.replace('<!-- @changes -->', renderChanges(changes, say));
     if (name === 'developers/index.html') {
       html = html.replace('<!-- @api-index -->', renderApiIndex(spec, say)).replace('<!-- @api-external -->', renderApiExternal(spec, say)).replace('<!-- @api-reference -->', renderApiReference(spec, say)).replace('<!-- @api-schemas -->', renderSchemas(spec, say));
       // 예제 명령의 주소 자리는 대표 주소로 채운다. 복사한 사람이 바꿀 곳을 키 하나로 줄인다

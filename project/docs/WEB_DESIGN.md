@@ -7,23 +7,25 @@
 공통 컴포넌트와 토큰의 원본은 [design-guide](https://github.com/MinsangKwak/design-guide)에서 관리한다.
 
 1. 공통 부품을 추가하거나 변경할 때는 design-guide에서 먼저 수정한다.
-2. 키트를 빌드한 뒤 `tokens.css`, `liquid-glass.css`, `components.css`를 `frontend-vanilla-js/kit/`에 복사한다. 이 폴더의 파일은 직접 편집하지 않는다.
-3. 사이트 빌드가 세 파일을 `site.css` 하나로 묶는다.
+2. 키트를 빌드한 뒤 `tokens.css`, `components.css`를 `frontend-vanilla-js/kit/`에 복사한다. 이 폴더의 파일은 직접 편집하지 않는다.
+3. 사이트 빌드가 글꼴, 키트 두 파일, `site.css`, `lib/entry.css`를 `site.css` 하나로 묶는다.
 
 ```sh
 cd design-guide/frontend-react && node scripts/build-kit.mjs
-cp dist/kit/tokens.css dist/kit/liquid-glass.css dist/kit/components.css ../../a11y-lens/frontend-vanilla-js/kit/
+cp dist/kit/tokens.css dist/kit/components.css ../../a11y-lens/frontend-vanilla-js/kit/
 ```
 
 버튼(`kms-btn`), 입력란(`kms-field` · `kms-input`), 체크박스(`kms-check`), 패널(`kms-panel`), 표(`kms-table`), 탭(`kms-tabs`), 펼침(`kms-accordion`), 태그(`kms-tag`), 단계(`kms-stepper`), 대화상자(`kms-dialog`)처럼 키트에 있는 요소는 키트 클래스를 쓴다. 화면별 CSS 는 배치와 그 화면에만 있는 요소를 맡는다.
 
-## 화면 색과 유리 표면
+## 화면 색과 면
 
-모든 화면의 `html` 은 `data-theme="liquid-glass"` 를 갖는다. 패널과 상단 메뉴는 뒤가 비치는 유리 표면이고, 바탕에는 옅은 빛 번짐을 깐다. 유리의 투명도와 빛 번짐은 키트 기본값을 그대로 쓴다. 대신 `site.css` 에서 밝은 화면의 보조 · 강조 · 상태 글자색을 한 단 짙게 해, 번짐이 가장 짙은 자리에서도 4.5:1 을 넘긴다. 머리와 꼬리도 떠 있는 유리 면이다. 본문 위에 겹쳐 뜨는 메뉴 · 대화상자 · 동의 창은 뒤의 글자가 읽기를 방해하지 않게 더 세게 흐리고 면을 짙게 둔다. 투명도 줄이기 설정과 인쇄에서는 유리 대신 불투명한 면을 쓴다. CSP 가 인라인 SVG 필터를 막으므로 굴절 효과는 쓰지 않는다.
+모든 화면의 `html` 은 `data-theme="paper"` 를 갖는다. 키트의 변수 이름은 그대로 두고, `site.css` 의 `:root[data-theme='paper']` 가 값을 덮어쓴다. 바탕은 따뜻한 흰색(`#FAF9F6`), 패널 · 머리 · 메뉴 · 대화상자는 테두리가 있는 불투명한 면이다. 반투명 면과 배경 흐림은 쓰지 않는다. 주요 버튼은 보라색 바탕에 흰 글자, 갈래와 탭은 옅은 면과 밑줄로 고른 것을 알린다.
+
+쪽 제목(`h1`)은 명조(`--font-serif`, Lens Myeongjo), 그 밖의 글자는 고딕(`--font-sans`)이다. 명조는 굵기 700 한 가지를 세 파일로 나눠 직접 싣는다. 지금 쪽 제목에 쓰는 글자만 담은 작은 파일을 먼저 받고, 나머지 한글과 로마자는 그 글자가 나올 때 받는다. 쪽 제목을 바꾸면 작은 파일과 `assets/fonts.css` 의 `unicode-range` 를 다시 만든다. 출처와 이용 허락은 `assets/FONT-LICENSES.txt` 에 있다.
 
 밝은 색과 어두운 색은 `html` 의 `data-mode` 로 나눈다. 고른 값이 없으면 기기 설정(`prefers-color-scheme`)을 따르고, 푸터의 `화면 색` 버튼으로 시스템 설정 · 밝게 · 어둡게를 고른다. `frontend-vanilla-js/theme.js`가 첫 화면을 그리기 전에 `data-mode` 를 적는다. 인쇄는 늘 밝은 색으로 한다.
 
-새 색은 변수로만 쓴다. 흰 바탕에 대고 재는 견본(홈의 명암비 견본, 검사 대상 미리보기)만 고정 색을 쓴다. `project/tests/theme-e2e.test.mjs`가 모든 화면을 두 색에서 검사 엔진으로 재어 명암비 미달이 없는지 확인한다. 유리 면은 반투명이라 엔진이 바탕색을 정하지 못하는 글자가 대부분이므로, `project/tests/glass-contrast-e2e.test.mjs`가 글자를 숨긴 화면을 찍어 글자 뒤의 실제 바탕 픽셀로 한 번 더 잰다.
+새 색은 변수로만 쓴다. 흰 바탕에 대고 재는 견본(홈의 명암비 견본, 검사 대상 미리보기)만 고정 색을 쓴다. `project/tests/theme-e2e.test.mjs`가 모든 화면을 두 색에서 검사 엔진으로 재어 명암비 미달이 없는지 확인한다. 그라데이션이나 겹친 면 위의 글자는 엔진이 바탕색을 정하지 못하므로, `project/tests/glass-contrast-e2e.test.mjs`가 글자를 숨긴 화면을 찍어 글자 뒤의 실제 바탕 픽셀로 한 번 더 잰다.
 
 ## 간격 · 글자 크기 · 모서리
 
