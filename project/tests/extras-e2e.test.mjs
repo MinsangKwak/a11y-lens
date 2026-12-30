@@ -151,7 +151,7 @@ test('제출용 보고서: 같은 탭의 결과로 표지와 본문을 그리고
   assert.match(await page.locator('.cover-scope').innerText(), /인증 심사의 판정이 아닙니다/);
   const body = await page.locator('#report-body').innerText();
   for (const section of ['명암비', '접근성 규칙', 'KWCAG 2.2 항목별 결과', '재검사 비교']) assert.ok(body.includes(section), section);
-  assert.match(body, /개선 확인/, '수정 전후 대조가 보고서에 실린다');
+  assert.match(body, /미달 해소/, '수정 전후 대조가 보고서에 실린다');
   assert.equal(await page.locator('#row-by').isHidden(), true, '비운 칸은 표지에서 뺀다');
   // 제출처 · 작성자 · 문서 번호는 접어 둔 묶음 안에 있다
   await page.click('.cover-more > summary');
@@ -178,11 +178,30 @@ test('제출용 보고서: 같은 탭의 결과로 표지와 본문을 그리고
 test('개선 보드: 걸린 항목을 옮기고 담당자와 상태가 새로고침 뒤에도 남으며, 다시 보내도 겹치지 않고, 확인 뒤에 비운다', async () => {
   const { page, errors } = await open(off.base, '/try/');
   await runSample(page, 'before');
+  // 추린 목록이 기본 범위다. 규칙 하나로 찾으면 그 1건만 보낸다
+  const total = Number(await page.locator('#result-filters [data-count="fail"]').innerText());
+  await page.fill('#result-query', 'button-name');
+  assert.equal(await page.locator('#to-board').innerText(), '보드에 1건 추가');
+  assert.equal(await page.isChecked('input[name="board-scope"][value="visible"]'), true);
   await page.click('#to-board');
+  assert.match(await page.locator('#board-sent').innerText(), /새 항목 1건 추가/);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('a11y-lens:board.v1')).length), 1, '숨긴 항목은 보드에 들어가지 않는다');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'board-open');
+  // 이어서 전체 결과를 고르면 이미 있는 1건을 빼고 나머지만 더한다
+  await page.check('input[name="board-scope"][value="all"]');
+  assert.match(await page.locator('#board-plan').innerText(), /이미 등록 1건/);
+  assert.equal(await page.locator('#to-board').innerText(), `보드에 ${total - 1}건 추가`);
+  await page.click('#to-board');
+  assert.match(await page.locator('#board-sent').innerText(), new RegExp(`이미 등록 1건 · 새 항목 ${total - 1}건 추가`));
+  // 직접 확인 항목만 보이면 보낼 것이 없고 수동 점검표로 잇는다
+  await page.fill('#result-query', '');
+  await page.click('#result-filters [data-filter="undeterminable"]');
+  assert.equal(await page.isDisabled('#to-board'), true);
+  assert.equal(await page.locator('#board-manual').isVisible(), true);
+  await page.click('#board-open');
   await page.waitForURL(/\/board\/$/);
-  await page.waitForFunction(() => /\d+줄을 보드에 더했습니다/.test(document.getElementById('board-status').textContent));
   const count = await page.locator('#board-rows tr').count();
-  assert.ok(count > 0);
+  assert.equal(count, total);
   const first = page.locator('#board-rows tr').first();
   await first.locator('input').fill('김담당');
   await first.locator('input').blur();
@@ -242,7 +261,7 @@ test('데모 · 변경 기록 · 보드 · 보고서는 작은 화면에서 옆�
   await demo.page.close();
   const log = await open(off.base, '/changelog/');
   assert.match(await log.page.locator('.tool-heading').innerText(), /지금 엔진은 \d+\.\d+\.\d+/);
-  assert.ok(await log.page.locator('.change-list > li').count() >= 2);
+  assert.ok(await log.page.locator('.release-note').count() >= 2);
   await log.page.close();
   assert.equal((await fetch(off.base + '/shared/')).status, 404);
   const tryPage = await open(off.base, '/try/');
@@ -251,6 +270,45 @@ test('데모 · 변경 기록 · 보드 · 보고서는 작은 화면에서 옆�
   const home = await open(off.base, '/');
   assert.equal(await home.page.locator('a[href="/demo/"]').count() >= 1, true, '홈에서 데모에 닿는다');
   await home.page.close();
+});
+
+test('업데이트 노트: 날짜별과 분야별이 같은 변경을 담고, 분야와 검색으로 추리며, 예전 주소가 그 배포를 연다', async () => {
+  const changes = JSON.parse(await readFile(new URL('../../frontend-vanilla-js/changelog/changes.json', import.meta.url), 'utf8'));
+  const total = changes.reduce((sum, entry) => sum + entry.items.length, 0);
+  const score = changes.filter((entry) => entry.items.some((item) => item.area === 'score'));
+  const scoreItems = changes.flatMap((entry) => entry.items).filter((item) => item.area === 'score').length;
+  const { page, errors } = await open(off.base, '/changelog/');
+  assert.equal(await page.locator('#note-dates .note-items > li').count(), total);
+  // 분야별 보기는 같은 변경을 분야 아래에 다시 묶는다. 하나도 빠지거나 겹치지 않는다
+  await page.click('.note-view[data-view="topic"]');
+  assert.equal(await page.locator('#note-topics .note-items > li').count(), total);
+  assert.equal(await page.locator('#note-topics .note-month').count(), 6);
+  await page.selectOption('#note-area', 'score');
+  assert.match(page.url(), /view=topic&area=score/);
+  assert.equal(await page.locator('#note-topics .release-note').count(), score.length);
+  assert.equal(await page.locator('#note-topics .note-items > li').count(), scoreItems);
+  // 주소만으로 같은 화면이 열린다
+  const shared = await open(off.base, '/changelog/?view=topic&area=score');
+  assert.equal(await shared.page.locator('#note-topics .note-items > li').count(), scoreItems);
+  assert.equal(await shared.page.locator('.note-view[data-view="topic"]').getAttribute('aria-pressed'), 'true');
+  await shared.page.close();
+  // 맞는 것이 없으면 그렇게 알리고, 조건을 지우면 전부 돌아온다
+  await page.fill('#note-query', '없는낱말없는낱말');
+  await page.waitForSelector('#note-empty:not([hidden])');
+  await page.click('#note-reset');
+  assert.equal(await page.locator('#note-empty').isHidden(), true);
+  assert.equal(await page.inputValue('#note-query'), '');
+  assert.equal(await page.locator('#note-topics .note-items > li').count(), total);
+  await page.close();
+  // 예전 변경 기록의 주소(#v-버전)는 접혀 있던 배포도 펼쳐 보인다
+  const last = changes.at(-1);
+  const anchor = `v-${last.version.replaceAll('.', '-')}`;
+  const old = await open(off.base, `/changelog/#${anchor}`);
+  await old.page.waitForFunction((id) => document.activeElement?.closest('.release-note')?.id === id, anchor);
+  assert.equal(await old.page.locator(`#${anchor}`).isVisible(), true);
+  assert.equal(await old.page.locator(`#${anchor} details`).evaluate((box) => box.open), true);
+  assert.deepEqual([...errors, ...old.errors], []);
+  await old.page.close();
 });
 
 test('공유 링크: 동의를 거절하면 만들지 않고, 만든 링크는 로그인 없이 열리며, 지우면 바로 열리지 않는다', async () => {

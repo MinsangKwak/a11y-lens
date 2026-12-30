@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="liquid-glass">
+<html lang="ko" data-theme="paper">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,6 +20,7 @@
 
     <main id="main">
       <header class="tool-heading" aria-labelledby="title">
+        <p class="eyebrow">계정</p>
         <h1 id="title">내 계정</h1>
         <p class="lead">주소 검사 사용량과 계정에 저장한 검사 기록을 확인하고 관리하세요.</p>
         <p id="state" class="status" role="status" aria-live="polite">계정 상태를 확인하는 중입니다…</p>
@@ -74,8 +75,8 @@
         <p id="history-empty" class="dim" hidden>남은 기록이 없습니다.</p>
         <div class="row-actions">
           <button id="clear" type="button" class="kms-btn kms-btn--secondary">기록 전부 지우기</button>
-          <button class="kms-btn" id="clear-confirm" type="button" hidden>전부 지우기 확인</button>
           <button id="clear-cancel" type="button" class="kms-btn kms-btn--secondary" hidden>취소</button>
+          <button class="kms-btn" id="clear-confirm" type="button" hidden>전부 지우기 확인</button>
         </div>
         <p id="clear-status" class="status" role="status" aria-live="polite"></p>
       </section>
@@ -93,8 +94,8 @@
         <p id="files-empty" class="dim" hidden>저장한 검사가 없습니다.</p>
         <div class="row-actions">
           <button id="fclear" type="button" class="kms-btn kms-btn--secondary">파일 기록 전부 지우기</button>
-          <button class="kms-btn" id="fclear-confirm" type="button" hidden>전부 지우기 확인</button>
           <button id="fclear-cancel" type="button" class="kms-btn kms-btn--secondary" hidden>취소</button>
+          <button class="kms-btn" id="fclear-confirm" type="button" hidden>전부 지우기 확인</button>
         </div>
         <p id="fclear-status" class="status" role="status" aria-live="polite"></p>
       </section>
@@ -112,8 +113,8 @@
         <p id="shares-empty" class="dim" hidden>만든 공유 링크가 없습니다.</p>
         <div class="row-actions">
           <button id="sclear" type="button" class="kms-btn kms-btn--secondary">공유 링크 전부 지우기</button>
-          <button class="kms-btn" id="sclear-confirm" type="button" hidden>전부 지우기 확인</button>
           <button id="sclear-cancel" type="button" class="kms-btn kms-btn--secondary" hidden>취소</button>
+          <button class="kms-btn" id="sclear-confirm" type="button" hidden>전부 지우기 확인</button>
         </div>
         <p id="sclear-status" class="status" role="status" aria-live="polite"></p>
       </section>
@@ -166,8 +167,8 @@
         <p>이 계정에 연결된 모든 검사 기록과 원본 파일, 공유 링크, API 키, 재검사 목록, 사용량, 동의 기록을 서버에서 삭제합니다. 이전에 저장한 기록도 함께 삭제되며 복구할 수 없습니다.</p>
         <div class="row-actions">
           <button id="leave-start" type="button" class="kms-btn kms-btn--danger">계정 지우기</button>
-          <button class="kms-btn" id="leave-confirm" type="button" hidden>계정 지우기 확인</button>
           <button id="leave-cancel" type="button" class="kms-btn kms-btn--secondary" hidden>취소</button>
+          <button class="kms-btn" id="leave-confirm" type="button" hidden>계정 지우기 확인</button>
         </div>
         <p id="leave-status" class="status" role="status" aria-live="polite"></p>
       </section>

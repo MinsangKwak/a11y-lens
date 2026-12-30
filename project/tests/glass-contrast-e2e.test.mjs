@@ -1,5 +1,5 @@
 'use strict';
-// 유리 면은 반투명이라 검사 엔진이 바탕색을 정하지 못하고 "사람이 볼 자리"로 넘긴다.
+// 그라데이션이나 겹친 면 위의 글자는 검사 엔진이 바탕색을 정하지 못하고 "사람이 볼 자리"로 넘긴다.
 // 그 자리를 비워 두지 않도록, 글자를 숨긴 화면을 찍어 글자 뒤의 실제 바탕 픽셀로 명암비를 잰다.
 // 바탕은 글자 자리 픽셀 가운데 글자색과 가장 가까운 쪽 10% 지점을 쓴다(가는 테두리 한 줄에 흔들리지 않게).
 // 재는 것은 처음 열었을 때 보이는 글자다. 올렸을 때 · 눌렀을 때 · 쓸 수 없는 상태는 재지 않는다.
@@ -79,7 +79,7 @@ const measure = async ({ png, lines }) => {
   });
 };
 
-test('유리 면 위의 글자는 실제 바탕 픽셀로 재도 밝은 색과 어두운 색 모두에서 명암비 미달이 없다', async (t) => {
+test('면 위의 글자는 실제 바탕 픽셀로 재도 밝은 색과 어두운 색 모두에서 명암비 미달이 없다', async (t) => {
   for (const scheme of ['light', 'dark']) {
     // 화면의 style-src 정책이 글자를 숨기는 검사용 스타일을 막지 않게 한다
     const context = await browser.newContext({ bypassCSP: true, colorScheme: scheme, reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
@@ -93,7 +93,17 @@ test('유리 면 위의 글자는 실제 바탕 픽셀로 재도 밝은 색과 �
       await page.goto(served.base + path, { waitUntil: 'load' });
       // 수치를 불러온 뒤에 자리가 바뀌는 화면은 다 그려진 뒤에 잰다
       await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'));
-      const lines = await page.evaluate(collect);
+      // 글꼴과 스타일이 다 붙은 뒤의 화면을 찍는다
+      await page.evaluate(() => document.fonts.ready);
+      // 스크립트가 그리는 목록과 늦게 붙는 글꼴로 줄 자리가 움직이지 않을 때까지 기다린 뒤에 잰다
+      let lines = await page.evaluate(collect);
+      for (let turn = 0; turn < 20; turn += 1) {
+        await page.waitForTimeout(100);
+        const again = await page.evaluate(collect);
+        const still = JSON.stringify(again) === JSON.stringify(lines);
+        lines = again;
+        if (still) break;
+      }
       await page.addStyleTag({ content: HIDE_TEXT });
       const png = (await page.screenshot({ fullPage: true })).toString('base64');
       const measured = await canvas.evaluate(measure, { png, lines });

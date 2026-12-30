@@ -61,10 +61,10 @@ test('검사 흐름: 범위 → 대상 → 결과 순서로 열리고, 수정본
   await page.click('#again');
   await runSample(page, 'after');
   const counts = await page.locator('#compare-counts').innerText();
-  assert.match(counts, /계속 확인 1/);
-  assert.match(counts, /요소 재확인 1/);
+  assert.match(counts, /추가 수정 1/);
+  assert.match(counts, /위치 재확인 1/);
   assert.match(counts, /신규 발견 0/);
-  assert.match(counts, /개선 확인 [1-9]/);
+  assert.match(counts, /미달 해소 [1-9]/);
   const list = await page.locator('#compare-list').innerText();
   assert.match(list, /2\.85 : 1 → 3\.45 : 1/, '덜 고친 자리는 변화량과 함께 남는다');
   assert.match(list, /잴 수 없음 → 6\.7 : 1/, '고친 자리는 수정본의 실측값을 보여 준다');
@@ -126,7 +126,7 @@ test('검사 흐름: ZIP 의 화면마다 스타일을 입혀 검사하고, 못 
   await page.click('#run');
   await done(page);
   assert.match(await page.locator('#pages tbody tr').first().innerText(), /site\/index\.html\s+2\s+0\s+0/);
-  assert.match(await page.locator('#compare-counts').innerText(), /개선 확인 1/);
+  assert.match(await page.locator('#compare-counts').innerText(), /미달 해소 1/);
   assert.match(await page.locator('#compare-list').innerText(), /2\.85 : 1 → 7 : 1/);
   await page.close();
 });
@@ -153,7 +153,7 @@ test('ZIP 재검수는 직전 검사에서 상세를 열지 않은 화면도 같
     await page.locator('#pages').getByRole('button', { name: 'about.html' }).click();
     await page.waitForFunction(() => document.getElementById('preview-title').textContent.includes('about.html'));
     assert.equal(await page.locator('#compare').isVisible(), true, '처음 상세를 열어도 이전 ZIP의 같은 경로가 기준이 된다');
-    assert.match(await page.locator('#compare-counts').innerText(), /개선 확인 1/);
+    assert.match(await page.locator('#compare-counts').innerText(), /미달 해소 1/);
     await page.locator('#compare-list summary').first().click();
     assert.match(await page.locator('#compare-list').innerText(), /#notice/);
   } finally {
@@ -330,10 +330,10 @@ test('첫 화면: 잣대를 한 단계 옅게 옮기면 본문 기준에서 미�
 test('메뉴: 모든 페이지에 같은 메뉴가 있고 현재 위치를 알린다', async () => {
   for (const path of ['/', '/try/', '/contrast/', '/checklist/', '/first-click/', '/reference/', '/history/', '/guide/', '/board/', '/report/', '/demo/', '/changelog/']) {
     const { page } = await open(path);
-    assert.equal(await page.locator('.masthead nav a').count(), 9, path);
-    // 홈은 로고가 현재 위치를 알린다. 메뉴에 없는 페이지(보고서 · 변경 기록)는 현재 위치 표시가 없다
+    assert.equal(await page.locator('.masthead nav a').count(), 10, path);
+    // 홈은 로고가 현재 위치를 알린다. 메뉴에 없는 페이지(보고서)는 현재 위치 표시가 없다
     const here = page.locator('.masthead a[aria-current="page"]');
-    if (['/report/', '/changelog/'].includes(path)) assert.equal(await here.count(), 0, path);
+    if (path === '/report/') assert.equal(await here.count(), 0, path);
     else assert.equal(await here.getAttribute('href'), path, path);
     if (path === '/') assert.equal(await page.locator('.masthead-brand').getAttribute('aria-current'), 'page');
     await page.close();
@@ -399,7 +399,7 @@ test('작업 이어보기: 홈에서 마지막 결과를 열고 원본 없이 �
   assert.equal(await page.locator('#download').isEnabled(), true);
   await page.click('#again');
   await runSample(page, 'after');
-  assert.match(await page.locator('#compare-counts').innerText(), /개선 확인 [1-9]/);
+  assert.match(await page.locator('#compare-counts').innerText(), /미달 해소 [1-9]/);
   await page.goto(base + '/history/');
   assert.equal(await page.locator('#work-list .work-row').count(), 2);
   await page.fill('#work-query', '수정 후');

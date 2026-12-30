@@ -9,7 +9,7 @@ import { slimReport, safeLocation, SHARE_MAX_ITEMS } from '../../frontend-vanill
 import { badgeSvg } from '../../frontend-vanilla-js/lib/badge.js';
 import { compareMarks, fingerprints, marksOf } from '../../dist/site/lib/baseline.js';
 import { changeText, sameScoring } from '../../frontend-vanilla-js/lib/remote.js';
-import { boardItems, mergeBoard, boardMarkdown, boardCsv, BOARD_MAX } from '../../dist/site/lib/board.js';
+import { boardItems, mergeBoard, planTransfer, observeBoard, keyOf, boardMarkdown, boardCsv, BOARD_MAX } from '../../dist/site/lib/board.js';
 import { countsOf, kwcagRows, reportModel } from '../../dist/site/try/report-export.js';
 import { checkChanges, renderChanges } from '../tools/lib/changelog.mjs';
 import { collectReadingOrder } from '../../frontend-vanilla-js/try/reading-order.js';
@@ -122,7 +122,7 @@ test('공유 화면은 링크를 만들 때의 점수를 보여 배지와 어긋
 test('개선 보드는 기준 미달과 규칙 위반만 옮기고, 다시 보내도 적어 둔 담당자와 상태를 지킨다', () => {
   const items = boardItems(report());
   assert.deepEqual(items.map((i) => i.rule), ['', 'label', 'image-alt'], '판단 불가는 옮기지 않는다');
-  assert.equal(items[0].source, 'main.html', '폴더 경로와 질의 문자열은 뗀다');
+  assert.equal(items[0].source, 'main.html', '내 컴퓨터의 폴더 경로와 질의 문자열은 뗀다');
   assert.equal(items[1].selector, 'input[속성]');
   assert.equal(JSON.stringify(items).includes('고객 이름'), false);
   const first = mergeBoard([], items);
@@ -144,6 +144,68 @@ test('개선 보드는 300줄까지 담고 301번째부터는 담지 못한 수�
   assert.deepEqual([at.items.length, at.added, at.dropped], [BOARD_MAX, BOARD_MAX, 0]);
   const over = mergeBoard([], rows(BOARD_MAX + 1));
   assert.deepEqual([over.items.length, over.added, over.dropped], [BOARD_MAX, BOARD_MAX, 1]);
+});
+
+// 작업 지침의 보드 시나리오. 결과 화면의 건수와 실행이 같은 함수(planTransfer)를 쓴다
+const boardRow = (source, rule, selector) => ({ source, what: '규칙', rule, selector });
+
+test('개선 보드 전송: 추린 1건만 보내고, 이어서 전체를 보내면 이미 등록 1건 · 새 항목 5건이다', () => {
+  const all = ['button-name', 'image-alt', 'label', 'link-name', 'html-has-lang', 'document-title'].map((rule, i) => boardRow('a.html', rule, `#i${i}`));
+  const first = planTransfer({ visible: [all[0]], all, scope: 'visible', current: [] });
+  assert.deepEqual([first.additions.length, first.duplicate, first.overflow], [1, 0, 0], '숨긴 전체 목록은 저절로 골라지지 않는다');
+  const board = mergeBoard([], first.additions).items;
+  board[0].assignee = '김담당';
+  board[0].state = 'doing';
+  const second = planTransfer({ visible: [all[0]], all, scope: 'all', current: board });
+  assert.deepEqual([second.duplicate, second.additions.length], [1, 5]);
+  const merged = mergeBoard(board, second.additions).items;
+  assert.equal(merged.length, 6);
+  assert.deepEqual([merged[0].assignee, merged[0].state], ['김담당', 'doing'], '있던 줄의 담당자와 작업 상태를 지킨다');
+});
+
+test('개선 보드 전송: 직접 확인 항목만 고르면 보낼 것이 0건이다', () => {
+  const plan = planTransfer({ visible: [null, null], all: [null, null, boardRow('a.html', 'label', '#x')], current: [] });
+  assert.deepEqual([plan.picked, plan.excluded, plan.additions.length], [2, 2, 0]);
+});
+
+test('개선 보드 전송: 299줄이 찬 보드에 새 항목 5건을 보내면 1건만 담을 수 있고 4건이 넘친다고 알린다', () => {
+  const current = Array.from({ length: BOARD_MAX - 1 }, (_, i) => boardRow('old.html', 'label', `#o${i}`));
+  const fresh = Array.from({ length: 5 }, (_, i) => boardRow('new.html', 'label', `#n${i}`));
+  const plan = planTransfer({ visible: fresh, all: fresh, current });
+  assert.deepEqual([plan.fresh, plan.additions.length, plan.overflow], [5, 1, 4]);
+  const full = planTransfer({ visible: fresh, all: fresh, current: [...current, boardRow('old.html', 'label', '#last')] });
+  assert.deepEqual([full.additions.length, full.overflow], [0, 5], '300줄이 찬 보드에는 하나도 담지 않는다');
+  assert.equal(mergeBoard(current, plan.additions).items.length, BOARD_MAX);
+});
+
+test('개선 보드: 이름이 같은 파일도 경로가 다르면 다른 줄로 남고, 다시 보내면 같은 경로의 줄에만 이어진다', () => {
+  const page = (source) => ({ ...report(), source });
+  const order = boardItems(page('order/index.html'));
+  const member = boardItems(page('member\\index.html'));
+  assert.equal(order[0].source, 'order/index.html');
+  assert.equal(member[0].source, 'member/index.html', '경로 구분자는 / 로 맞춘다');
+  const board = mergeBoard(mergeBoard([], order).items, member);
+  assert.equal(board.items.length, order.length + member.length, '규칙과 선택자가 같아도 두 줄이다');
+  board.items[0].assignee = '주문팀';
+  const again = planTransfer({ visible: order, all: order, current: board.items });
+  assert.deepEqual([again.duplicate, again.additions.length], [order.length, 0]);
+  assert.equal(mergeBoard(board.items, order).items.find((i) => i.source === 'member/index.html').assignee, '');
+  assert.equal(boardItems(page('../../etc/site/index.html?token=1#top'))[0].source, 'etc/site/index.html', '상위 경로 표시와 질의 문자열은 뗀다');
+});
+
+test('개선 보드: 완료로 적은 항목이 재검사에서 다시 걸리면 작업 상태는 완료로 두고 재검사 판정에 다시 발견을 적는다', () => {
+  const found = boardItems(report());
+  const board = mergeBoard([], [...found, boardRow('main.html', 'link-name', '#gone'), boardRow('main.html', 'button-name', '#fixed'), boardRow('other.html', 'label', 'input[속성]')]).items;
+  for (const item of board) item.state = 'done';
+  board[0].assignee = '개발팀';
+  const seen = observeBoard(board, { ...report(), source: board[0].source }, [{ kind: 'missing', area: 'link-name', selector: '#gone' }, { kind: 'fixed', area: 'button-name', selector: '#fixed' }]);
+  const by = (selector, source = board[0].source) => seen.items.find((i) => i.selector === selector && i.source === source);
+  assert.deepEqual([seen.items[0].state, seen.items[0].check, seen.items[0].assignee], ['done', 'found', '개발팀']);
+  assert.equal(by('#gone').check, 'missing', '수정본에서 자리를 찾지 못한 줄은 통과로 적지 않는다');
+  assert.equal(by('#fixed').check, 'pass');
+  assert.equal(by('input[속성]', 'other.html').check, 'none', '다른 화면의 줄은 건드리지 않는다');
+  assert.equal(seen.changed, found.length + 2);
+  assert.equal(new Set(seen.items.map(keyOf)).size, seen.items.length);
 });
 
 test('개선 보드 내보내기: 표를 깨는 글자와 수식으로 읽힐 칸을 막는다', () => {
@@ -177,14 +239,23 @@ test('변경 기록: 맨 위가 엔진 버전과 같고, 모양이 틀리거나 
   const read = async (path) => JSON.parse(await readFile(new URL(`../../${path}`, import.meta.url), 'utf8'));
   const changes = await read('frontend-vanilla-js/changelog/changes.json');
   assert.equal(changes[0].version, (await read('project/engine-typescript/core/package.json')).version);
-  const html = renderChanges([{ version: '1.0.0', date: '2026-01-02', title: '<b>제목</b>', kind: '종류', items: ['a & b'] }]);
-  assert.match(html, /&lt;b&gt;제목&lt;\/b&gt;/);
+  const item = { id: 'change-0123456789', area: 'score', brief: '짧은 설명', text: 'a & b' };
+  const entry = { version: '1.0.0', date: '2026-01-02', title: '제목', kind: '종류', summary: '<b>요약</b>', items: [item] };
+  const html = renderChanges([entry]);
+  assert.match(html, /&lt;b&gt;요약&lt;\/b&gt;/);
   assert.match(html, /a &amp; b/);
+  assert.match(html, /id="v-1-0-0"/, '버전마다 예전과 같은 주소를 갖는다');
+  assert.match(html, /id="change-0123456789"[^>]*data-area="score"/);
   assert.throws(() => checkChanges([]));
-  assert.throws(() => checkChanges([{ version: '1.0', date: '2026-01-02', title: 't', kind: 'k', items: ['a'] }]));
-  assert.throws(() => checkChanges([{ version: '1.0.0', date: '2026-01-02', title: 't', kind: 'k', items: [] }]));
-  const older = { version: '1.0.0', date: '2026-01-01', title: 't', kind: 'k', items: ['a'] };
-  const newer = { ...older, version: '1.1.0', date: '2026-01-02' };
+  assert.throws(() => checkChanges([{ ...entry, version: '1.0' }]));
+  assert.throws(() => checkChanges([{ ...entry, items: [] }]));
+  // 요약이 없거나, 분야가 여섯 개 밖이거나, 항목 주소가 겹치면 멈춘다
+  assert.throws(() => checkChanges([{ ...entry, summary: '' }]));
+  assert.throws(() => checkChanges([{ ...entry, items: [{ ...item, area: 'etc' }] }]));
+  assert.throws(() => checkChanges([{ ...entry, items: [item, { ...item }] }]));
+  assert.throws(() => checkChanges([{ ...entry, items: [{ ...item, id: 'change-1' }] }]));
+  const older = { ...entry, date: '2026-01-01', items: [{ ...item, id: 'change-aaaaaaaaaa' }] };
+  const newer = { ...older, version: '1.1.0', date: '2026-01-02', items: [{ ...item, id: 'change-bbbbbbbbbb' }] };
   assert.doesNotThrow(() => checkChanges([newer, older]));
   assert.throws(() => checkChanges([older, newer]), /새 기록이 위에/);
   // 버전은 날짜당 한 번만 올린다. 같은 날짜나 같은 버전의 기록이 둘이면 멈춘다
@@ -193,7 +264,11 @@ test('변경 기록: 맨 위가 엔진 버전과 같고, 모양이 틀리거나 
   assert.equal(new Set(changes.map((entry) => entry.date)).size, changes.length);
   const built = await readFile(new URL('../../dist/site/changelog/index.html', import.meta.url), 'utf8');
   assert.equal(/<!-- @/.test(built), false);
-  assert.ok(built.includes(`엔진 ${changes[0].version}`));
+  assert.ok(built.includes(`<strong>${changes[0].version}</strong>`));
+  // 세부 변경은 날짜별 화면에 한 번씩만 실린다
+  const total = changes.reduce((sum, each) => sum + each.items.length, 0);
+  assert.equal((built.match(/<li id="change-/g) || []).length, total);
+  assert.equal(new Set(changes.flatMap((each) => each.items.map((one) => one.id))).size, total);
 });
 
 // ── 검사 프레임에서 도는 수집기 ─────────────────────────────────────────────

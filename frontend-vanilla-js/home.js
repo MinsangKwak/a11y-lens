@@ -40,7 +40,8 @@ const showRecent = () => {
   $('resume-work').href = active ? '/try/?resume=1' : '/try/?kind=sample&view=result';
   $('resume-work').textContent = active ? t('결과 이어보기') : t('예제 결과 보기');
 };
-$('quick-start').addEventListener('submit', (event) => {
+// 주소 입력은 로그인이 켜진 빌드에만 있다
+document.getElementById('quick-start')?.addEventListener('submit', (event) => {
   event.preventDefault();
   const url = document.getElementById('quick-url')?.value.trim();
   if (url) {
@@ -50,8 +51,7 @@ $('quick-start').addEventListener('submit', (event) => {
     if (writeSession(SESSION_KEYS.urlStart, intent)) input.set('start', intent);
     location.assign('/try/?kind=url#' + input);
   } else {
-    const kind = document.getElementById('quick-kind')?.value;
-    location.assign(kind ? `/try/?kind=${kind}` : '/try/');
+    location.assign('/try/?kind=url');
   }
 });
 window.addEventListener('storage', (event) => {

@@ -31,7 +31,7 @@ const start = async (build) => {
   servers.push(served);
   return served.base;
 };
-const SURFACE = { light: 'rgb(238, 240, 251)', dark: 'rgb(11, 16, 34)' };
+const SURFACE = { light: 'rgb(250, 249, 246)', dark: 'rgb(24, 23, 36)' };
 
 test('두 빌드의 모든 화면은 밝은 색과 어두운 색 모두에서 명암비 미달이 없다', async () => {
   for (const build of ['site', 'site-account']) {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="liquid-glass">
+<html lang="ko" data-theme="paper">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,80 +19,63 @@
     <main id="main" class="desk">
       <section class="desk-start" aria-labelledby="title">
         <div class="desk-intro">
-          <h1 id="title">웹 접근성 검사</h1>
-          <p class="desk-lead">읽기 어려운 글자와 접근성 오류를 찾고,<br class="desk-break" /> 수정 전후의 화면을 비교하세요.</p>
-          <div class="desk-quick" role="group" aria-labelledby="quick-free">
-            <p id="quick-free" class="kms-field__label">로그인 없이 바로 검사</p>
-            <div class="desk-fields">
-              <a id="resume-work" class="kms-btn" href="/try/?kind=sample&amp;view=result">예제 결과 보기</a>
-              <a class="kms-btn kms-btn--secondary" href="/try/?kind=html">HTML 붙여넣기</a>
-            </div>
-            <p class="kms-field__hint">예제와 HTML은 이 브라우저에서 검사하고 서버로 보내지 않습니다.</p>
+          <p class="eyebrow">A11y Lens <span aria-hidden="true">/</span> 웹 접근성 검사</p>
+          <h1 id="title">어디를 고치면<br class="desk-break" /> 더 잘 보일까요?</h1>
+          <p class="desk-lead">읽기 어려운 글자와 이름 없는 버튼을 찾고,<br class="desk-break" /> 수정 전후의 결과를 비교하세요.</p>
+          <div class="desk-actions">
+            <a id="resume-work" class="kms-btn" href="/try/?kind=sample&amp;view=result">예제 결과 보기</a>
+            <a class="kms-btn kms-btn--secondary" href="/try/">내 화면 검사하기</a>
           </div>
-          <form id="quick-start" class="desk-form kms-field" action="/try/" method="get" novalidate>
-<!-- @login -->
-            <label for="quick-url" class="kms-field__label">사이트 주소로 검사</label>
-            <p class="desk-note kms-field__hint" id="quick-note">주소와 ZIP 파일은 로그인한 뒤에 검사합니다. 횟수는 <a href="/pricing/">이용 한도</a>에 있습니다.</p>
-            <div class="desk-fields">
-              <input class="kms-input" id="quick-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://example.com" aria-describedby="quick-note" />
-              <button class="kms-btn kms-btn--secondary" type="submit">로그인 후 검사</button>
-            </div>
-            <p class="desk-note kms-field__hint"><a href="/try/?kind=zip">ZIP 파일로 검사</a></p>
-<!-- @/login -->
-<!-- @nologin -->
-            <label for="quick-kind" class="kms-field__label">다른 검사 대상</label>
-            <div class="desk-fields">
-              <select class="kms-input kms-input--select" id="quick-kind" name="kind" aria-describedby="quick-note"><option value="zip">사이트 ZIP 파일</option><option value="html">HTML 붙여넣기</option><option value="sample">준비된 예제</option></select>
-              <button class="kms-btn kms-btn--secondary" type="submit">검사 시작하기</button>
-            </div>
-            <p class="desk-note kms-field__hint" id="quick-note">ZIP과 HTML은 이 브라우저에서 검사합니다. 처음이라면 <a href="/demo/">데모</a>부터 보세요.</p>
-<!-- @/nologin -->
-          </form>
+          <p class="desk-note hint">예제와 HTML은 로그인 없이 이 브라우저에서 검사하고 서버로 보내지 않습니다.</p>
         </div>
-        <div class="contrast-proof kms-panel" role="group" aria-labelledby="proof-title">
-          <h2 id="proof-title" class="kms-panel__title">명암비 미리보기</h2>
+        <div class="contrast-proof" role="group" aria-labelledby="proof-title">
+          <div class="proof-head">
+            <h2 id="proof-title">명암비 실험실</h2>
+            <p>흰색 배경</p>
+          </div>
           <div class="proof-sheet">
-            <span class="proof-glyph" id="ruler-sample" aria-hidden="true">가Aa</span>
-            <div class="proof-values">
-              <span id="ruler-ratio">4.54 : 1</span>
-              <span id="ruler-hex">#767676</span>
-            </div>
+            <span class="proof-glyph" id="ruler-sample" aria-hidden="true">가나다 Aa</span>
+          </div>
+          <div class="proof-values">
+            <span id="ruler-ratio">4.54 : 1</span>
+            <p id="ruler-out" class="proof-verdict"><span id="ruler-normal">본문 통과</span><span id="ruler-large">큰 글씨 통과</span></p>
           </div>
           <div class="proof-control">
-            <label for="ruler-gray" class="kms-field__label">흰 바탕 위 글자 밝기</label>
-            <input id="ruler-gray" type="range" min="0" max="255" step="1" value="118" aria-valuetext="#767676, 4.54 : 1" aria-describedby="ruler-out" />
-            <p id="ruler-out" class="proof-verdict"><span id="ruler-normal">본문 통과</span><span id="ruler-large">큰 글씨 통과</span></p>
+            <input id="ruler-gray" type="range" aria-label="흰 바탕 위 글자 밝기" min="0" max="255" step="1" value="118" aria-valuetext="#767676, 4.54 : 1" aria-describedby="ruler-out" />
+            <p class="proof-foot"><span>글자색 <strong id="ruler-hex">#767676</strong></span><span>본문 기준 4.5 : 1</span></p>
           </div>
         </div>
       </section>
 
-      <section class="desk-index" aria-label="도구와 안내">
-        <div class="desk-column kms-panel">
-          <h2 class="kms-panel__title">접근성 점검</h2>
-          <ul class="desk-directory">
-            <li><a href="/try/?kind=sample&amp;view=structure">예제로 문서 구조 살펴보기</a></li>
-            <li><a href="/contrast/">명암비 계산</a></li>
-            <li><a href="/checklist/">수동 점검표</a></li>
-          </ul>
-        </div>
-        <div class="desk-column kms-panel">
-          <h2 class="kms-panel__title">화면·코드 검토</h2>
-          <ul class="desk-directory">
-            <li><a href="/reference/">코드 레퍼런스</a></li>
-            <li><a href="/reference/#design">시안과 구현 비교</a></li>
-            <li><a href="/first-click/">첫클릭 테스트</a></li>
-          </ul>
-        </div>
-        <div class="desk-column kms-panel">
-          <h2 class="kms-panel__title">기록·안내</h2>
-          <ul class="desk-directory">
-            <li><a href="/history/">최근 작업 전체 보기</a></li>
-            <li><a href="/guide/">사용 안내</a></li>
+      <section class="desk-sources" aria-labelledby="sources-title">
+        <div class="section-heading">
+          <h2 id="sources-title">검사할 자료를 고르세요</h2>
 <!-- @login -->
-            <li><a href="/account/">내 계정</a></li>
+          <a class="desk-text-link" href="/pricing/">이용 한도</a>
 <!-- @/login -->
-          </ul>
         </div>
+        <ul class="desk-source-list">
+          <li><a href="/try/?kind=html"><strong>HTML 붙여넣기</strong><span>코드 일부를 이 브라우저에서 검사합니다.</span></a></li>
+<!-- @login -->
+          <li><a href="/try/?kind=url"><strong>사이트 주소</strong><span>로그인 후 공개 페이지를 검사합니다.</span></a></li>
+          <li><a href="/try/?kind=zip"><strong>ZIP 파일</strong><span>로그인 후 여러 화면을 한 번에 검사합니다.</span></a></li>
+<!-- @/login -->
+<!-- @nologin -->
+          <li><a href="/try/?kind=zip"><strong>ZIP 파일</strong><span>여러 화면을 이 브라우저에서 한 번에 검사합니다.</span></a></li>
+          <li><a href="/demo/"><strong>데모</strong><span>예제로 검사부터 보고서까지 따라가 봅니다.</span></a></li>
+<!-- @/nologin -->
+        </ul>
+        <p class="desk-more"><a href="/try/?kind=sample&amp;view=structure">예제로 문서 구조 살펴보기</a></p>
+<!-- @login -->
+        <form id="quick-start" class="desk-form" action="/try/" method="get" novalidate>
+          <label for="quick-url">검사할 주소를 알고 있다면</label>
+          <div class="desk-fields">
+            <input class="kms-input" id="quick-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://example.com" aria-describedby="quick-note" />
+            <button class="kms-btn kms-btn--secondary" type="submit">로그인 후 검사</button>
+          </div>
+          <p class="hint" id="quick-note">주소 검사는 로그인한 뒤에 시작합니다. 입력한 주소는 로그인하는 동안 이 탭에만 둡니다.</p>
+        </form>
+<!-- @/login -->
       </section>
 
       <section class="desk-history kms-panel" aria-labelledby="recent-title" id="recent-section" hidden>

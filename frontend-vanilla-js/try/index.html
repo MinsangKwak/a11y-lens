@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="liquid-glass">
+<html lang="ko" data-theme="paper">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -272,7 +272,6 @@
         </details>
         <div id="result-actions" class="result-actions" role="group" aria-label="결과 전달과 다음 작업">
           <button id="copy-request" type="button" class="kms-btn kms-btn--small" disabled>수정 요청서 복사</button>
-          <button id="to-board" type="button" class="kms-btn kms-btn--secondary kms-btn--small" disabled>개선 보드로 보내기</button>
           <button class="kms-btn kms-btn--secondary kms-btn--small" id="again" type="button">수정본으로 다시 검사</button>
           <details id="export-menu" class="export-menu">
             <summary class="kms-btn kms-btn--secondary kms-btn--small">내보내기</summary>
@@ -349,6 +348,7 @@
             </div>
             <div class="result-search field"><label for="result-query">검사 항목 검색</label><input class="kms-input" id="result-query" type="search" autocomplete="off" placeholder="문구, 선택자, 규칙 이름으로 찾기" /></div>
             <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
+            <a class="board-jump" href="#board-send-title">보드에 추가로 이동</a>
             <div id="sec-axe">
               <h4>접근성 규칙 위반</h4>
               <ul id="issues" class="list"></ul>
@@ -374,6 +374,21 @@
             </details>
           </div>
           <div class="preview">
+          <section id="board-send" class="board-send" aria-labelledby="board-send-title">
+            <h4 id="board-send-title" tabindex="-1">보드에 추가</h4>
+            <fieldset id="board-scope-box" class="board-scope" hidden>
+              <legend>보낼 범위</legend>
+              <label class="kms-check choice"><input class="kms-check__input" type="radio" name="board-scope" value="visible" checked /><span id="board-scope-visible">현재 목록</span></label>
+              <label class="kms-check choice"><input class="kms-check__input" type="radio" name="board-scope" value="all" /><span id="board-scope-all">전체 결과</span></label>
+            </fieldset>
+            <p id="board-plan" class="hint"></p>
+            <p id="board-sent" class="status" role="status" aria-live="polite"></p>
+            <div class="row-actions">
+              <a id="board-manual" href="/checklist/" hidden>수동 점검표에서 확인</a>
+              <a id="board-open" href="/board/">개선 보드 보기</a>
+              <button id="to-board" type="button" class="kms-btn" disabled>보드에 추가</button>
+            </div>
+          </section>
             <h3 id="preview-title" tabindex="-1">검사 대상 화면</h3>
             <a class="jump-preview" href="#result-title">발견한 항목으로 돌아가기</a>
             <div id="viewport-review" hidden></div>
